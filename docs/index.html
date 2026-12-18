@@ -7,10 +7,11 @@
     <style>
       body { max-width: 1160px; margin: auto; padding: clamp(1rem, 4vw, 3rem) 4%; font: 17px/1.6 "NVIDIA Sans", Arial, sans-serif; color: #1a1a1a; }
       header, #feedback { border-top: 6px solid #76b900; padding-top: 1.25rem; }
-      h1, h2, h3 { margin: 0; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+      h1, h2, h3, h4 { margin: 0; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
       h1 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); }
       h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
-      h3 { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1.5rem; font-size: clamp(1.35rem, 2.3vw, 1.65rem); }
+      h3 { border-top: 3px solid #76b900; margin-top: 2rem; padding-top: 1rem; font-size: 1.8rem; scroll-margin-top: 1rem; }
+      h4 { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1.5rem; font-size: clamp(1.35rem, 2.3vw, 1.65rem); }
       p { margin: .9rem 0; }
       a { color: inherit; text-underline-offset: .2em; }
       a:hover, a:focus-visible { text-decoration-color: #76b900; text-decoration-thickness: 3px; }
@@ -21,6 +22,7 @@
       #feedback { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 5%; scroll-margin-top: 1rem; }
       #feedback nav { align-self: start; position: sticky; top: 1.5rem; display: grid; gap: .75rem; font-size: 1rem; }
       #feedback nav strong { text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
+      @media (max-height: 590px) { #feedback nav { position: static; } }
       article { overflow-wrap: anywhere; }
       table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
       th, td { text-align: right; padding: .7rem .6rem; border-bottom: 1px solid #e0e0e0; }
@@ -41,7 +43,7 @@
         body { padding: 0; font-size: 11pt; }
         #feedback { display: block; break-before: page; }
         header nav, #feedback nav, footer, figcaption { display: none; }
-        h2, h3 { break-after: avoid; }
+        h2, h3, h4 { break-after: avoid; }
         table, pre { break-inside: avoid; }
         pre { color: inherit; background: none; }
       }
@@ -51,9 +53,10 @@
     <main>
       <header id="top">
         <h1>CUDA-X Data Science — Advent of Code 2026</h1>
-        <nav aria-label="Day 1 benchmarks and feedback">
-          <a href="./day-01.html">pandas, NumPy, cuDF and CuPy</a>
-          <a href="./day-01-engines.html">Polars and DuckDB with Sirius</a>
+        <nav aria-label="Benchmarks and feedback">
+          <a href="./day-01.html">Day 1 · pandas, NumPy, cuDF and CuPy</a>
+          <a href="./day-01-engines.html">Day 1 · Polars and DuckDB</a>
+          <a href="./day-02.html">Day 2 · Fulminating Farmland</a>
           <a href="#feedback">CUDA-X feedback</a>
         </nav>
       </header>
@@ -65,17 +68,25 @@
       </figure>
       <section id="feedback" aria-labelledby="feedback-title">
         <nav aria-label="Feedback topics">
-          <strong>Day 1 feedback</strong>
+          <strong><a href="#day-1">Day 1 feedback</a></strong>
           <a href="#cudf">cuDF frequency counts</a>
           <a href="#cupy">CuPy kernels</a>
           <a href="#transfers">Data transfers</a>
           <a href="#polars">Polars GPU</a>
           <a href="#sirius">DuckDB with Sirius</a>
           <a href="#reproduce">Reproduce the results</a>
+          <strong><a href="#day-2">Day 2 feedback</a></strong>
+          <a href="#day-2-pinned">Pinned buffers</a>
+          <a href="#day-2-graphs">CUDA graph capture</a>
+          <a href="#day-2-cudf">cuDF comparisons</a>
+          <a href="#day-2-search">Early exits</a>
+          <a href="#day-2-reproduce">Reproduce Day 2</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Robot waypoints</a></p>
+<h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>6.05 ms</strong> with the data already on an NVIDIA L4,
 compared with <strong>0.258 ms</strong> in pandas. At 10 million synthetic rows, cuDF beat
@@ -85,7 +96,7 @@ much work cuDF can skip when the caller needs only three results.</p>
 has 500 distinct IDs ranging from 103 to 998. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">synthetic benchmark</a>
 scales to 10 million rows but uses only IDs 1–100. That difference matters for
 both histogram size and transfer cost.</p>
-<h3 id="cudf">1. Reduce the cost of counting and selecting a few IDs in cuDF</h3>
+<h4 id="cudf">1. Reduce the cost of counting and selecting a few IDs in cuDF</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">Part 1 code</a> calls <code>series.value_counts().index[:3].to_numpy()</code>.
 The application needs three IDs, while the expression asks cuDF to produce
 all counts in frequency order.</p>
@@ -136,7 +147,7 @@ requested IDs. Preserve the API's handling of nulls and
 ties. For the puzzle, skip absent IDs and check the fourth count to detect a
 tie at the cutoff. Track latency on the two small inputs and guard against
 regressions on large or sparse inputs.</p>
-<h3 id="cupy">2. Make repeated small GPU operations easier to write</h3>
+<h4 id="cupy">2. Make repeated small GPU operations easier to write</h4>
 <p>For Part 2, we needed the three least frequent IDs <strong>among IDs present</strong>.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">puzzle measurements</a> start with the same
 host <code>uint16</code> array and end with a Python answer.</p>
@@ -175,7 +186,7 @@ graph-compatible histogram and selection operation that accepts a known bin
 count and reusable output buffers. In the CuPy example, add buffer reuse,
 fusion, and graph replay one at a time. Report setup time and how many calls
 it takes to beat NumPy including setup.</p>
-<h3 id="transfers">3. Show when data movement changes the recommendation</h3>
+<h4 id="transfers">3. Show when data movement changes the recommendation</h4>
 <p>At 10 million synthetic rows, the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">Part 1 histogram</a>
 took NumPy <strong>19.85 ms</strong>. CuPy took <strong>24.72 ms</strong> with a 64-bit upload,
 <strong>11.77 ms</strong> with conversion to 8 bits and upload, and <strong>2.38 ms</strong> with
@@ -188,7 +199,7 @@ schema does not guarantee that the values fit. Demonstrate buffer
 reuse before recommending pinned memory. In the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_io.py">upload test</a>,
 reusing the GPU destination reduced the 1,993-ID copy from 116.95 to 24.49 µs.
 Pinning the source as well brought it to 23.04 µs.</p>
-<h3 id="polars">4. Explain why Polars GPU performance depends on the source</h3>
+<h4 id="polars">4. Explain why Polars GPU performance depends on the source</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_engines.py">Polars query</a> grouped the same 10 million IDs, sorted
 by count, and returned three rows. Changing the source reversed the result.</p>
 <table>
@@ -225,7 +236,7 @@ as the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/result
 2.48 ms via cuDF Parquet, 1.34 ms via cuDF CSV, and 0.316 ms via NumPy text
 parsing plus CuPy upload. A guide should distinguish reading existing Parquet
 from converting an array for one query.</p>
-<h3 id="sirius">5. Make GPU execution verifiable in the Sirius integration</h3>
+<h4 id="sirius">5. Make GPU execution verifiable in the Sirius integration</h4>
 <p>On 10 million Parquet rows, <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-duckdb.json">DuckDB with Sirius</a>
 took <strong>18.90 ms</strong> versus <strong>45.06 ms</strong> on DuckDB CPU. To verify execution we
 disabled fallback and matched a completion message in DuckDB logs during a
@@ -235,7 +246,7 @@ aborted the process with Sirius backend <code>1290c3ea84</code>.</p>
 fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.</p>
-<h3 id="reproduce">Reproduce the measurements</h3>
+<h4 id="reproduce">Reproduce the measurements</h4>
 <p>Follow the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">environment setup</a> and run
 the following from the repository root. The first command includes the
 example, puzzle, and synthetic sizes. The engine runs use the example and
@@ -252,6 +263,106 @@ engines used 11 trials. Part 2 and loading used 101. The solver timings
 exclude file reads, imports, and graph setup. The Parquet queries include
 reads with potentially warm caches. Recheck on other hardware, ID ranges,
 and frequency distributions before choosing any automatic CPU/GPU threshold.</p>
+<h3 id="day-2">Day 2</h3>
+<p><strong>Make the cost of preparing GPU input visible.</strong> On <a href="https://adventofcode.com/2026/day/2">Day 2</a>,
+we counted how often a robot crossed the start of a repeating color sequence.
+At 10 million synthetic instructions, the same CuPy kernel went from
+<strong>0.58× to 1.90×</strong> the speed of NumPy when the input was already in pinned
+host memory. The CPU won both parts on the 994-instruction puzzle.</p>
+<h4 id="day-2-pinned">1. Show when a pinned buffer pays off</h4>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Part 1 benchmark</a> used one byte per instruction. Each row
+compares NumPy and the fused CuPy kernel at 10 million instructions.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Starting point</th>
+<th style="text-align:right" scope="col">NumPy (µs)</th>
+<th style="text-align:right" scope="col">CuPy (µs)</th>
+<th style="text-align:right" scope="col">CPU time ÷ GPU time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordinary host array</td>
+<td style="text-align:right">1,530.48</td>
+<td style="text-align:right">2,640.56</td>
+<td style="text-align:right">0.58×</td>
+</tr>
+<tr>
+<td>Same pinned host array for both</td>
+<td style="text-align:right">1,618.11</td>
+<td style="text-align:right">853.87</td>
+<td style="text-align:right">1.90×</td>
+</tr>
+<tr>
+<td>NumPy on host, CuPy already on GPU</td>
+<td style="text-align:right">1,530.48</td>
+<td style="text-align:right">34.26</td>
+<td style="text-align:right">44.67×</td>
+</tr>
+</tbody>
+</table>
+<p>Both host cases include the upload. In the first, each solve also copies
+the input into a reusable pinned buffer. Only the last row skips the upload.
+One million instructions was the first tested size where CuPy beat NumPy
+from pinned memory. From ordinary memory, NumPy won at every tested size.</p>
+<p><strong>Add a CuPy example that reads directly into a reusable pinned array.</strong>
+Compare it with copying an existing NumPy array into that buffer. Report
+the time to fill the buffer, upload, run the kernel, and return the result.
+Include allocation in a separate first-call measurement so readers can
+decide whether reuse makes sense.</p>
+<h4 id="day-2-graphs">2. Make CUDA graph capture easier to debug in CuPy</h4>
+<p>On the 994 instructions, the ordinary CuPy comparison and count took
+<strong>275.94 µs</strong>. A fused kernel with reusable buffers and graph replay took
+<strong>16.01 µs</strong> including upload. NumPy took <strong>2.65 µs</strong>. The GPU comparison
+changes several things at once, so it cannot tell us the benefit of replay
+alone.</p>
+<p>While building <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py"><code>FusedDistance</code></a>, CuPy 14.3.0 rejected
+<code>ndarray.get(out=..., stream=..., blocking=False)</code> during stream capture,
+even with a pinned destination. We used <code>cupy.cuda.runtime.memcpyAsync</code>
+with fixed addresses to capture the copy back to the CPU.</p>
+<p><strong>Document a supported way to capture an asynchronous result copy.</strong> When
+capture fails, point users to that example in the error message. Explain
+which buffers must stay alive and when the host can read the result. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day02.py">replay test</a> changes inputs without rebuilding the
+graph and checks for stale results around warp and block boundaries.</p>
+<h4 id="day-2-cudf">3. Profile adjacent comparisons and scalar reads in cuDF</h4>
+<p>Part 1 uses <code>shift(1, fill_value=0)</code>, compares neighbors, and reads both the
+sum and the last color into Python. On the puzzle input, pandas took
+<strong>165.56 µs</strong> and cuDF took <strong>2,550.78 µs</strong> including upload. Starting with
+a cuDF Series already on the GPU still took <strong>2,413.84 µs</strong>. At 10 million
+synthetic instructions, cuDF beat pandas by <strong>1.74×</strong> including upload.</p>
+<p><strong>Measure the shift, comparison, reduction, and scalar reads separately.</strong>
+Try returning both values in one transfer. Then test a fused comparison
+and reduction that avoids materializing the shifted column and Boolean mask.
+Track allocations and synchronizations as well as elapsed time. The current
+measurements cover the whole solve and cannot isolate any one cost.</p>
+<h4 id="day-2-search">4. Test early exits before recommending a GPU reduction</h4>
+<p>In Part 2, the program length and the last color in the greedy ordering
+determine the distance. If orange appears anywhere, it comes last. Python
+found it at the fourth instruction in the puzzle, taking <strong>0.477 µs</strong>.
+The CuPy reduction took <strong>17.236 µs</strong> even with the data on the GPU.</p>
+<p>At 10 million synthetic instructions, cuDF ran <strong>7.02×</strong> as fast as pandas,
+yet the direct byte search still won. The generator restarts with seed
+2026 at each size, so the synthetic programs share a prefix. Regenerating
+them locally with NumPy 2.5.5 placed the first orange eighth at every size.</p>
+<p><strong>Vary match position as well as input length.</strong> Test orange first, last,
+and absent, plus all-red programs. Compare single programs with batches
+of independent programs and report the cost of validating the input
+separately. The current byte search assumes valid input.</p>
+<h4 id="day-2-reproduce">Reproduce Day 2</h4>
+<p>Use the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">CUDA environment</a> from Day 1.
+These commands run both parts on the public examples and synthetic programs,
+then check graph replay. Add <code>--input inputs/day02.txt</code> to the first command
+to include a local waypoint program.</p>
+<pre><code class="language-sh">.venv/bin/python day02.py --gpu --seed 2026 --repeats 21
+DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
+</code></pre>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">saved L4 timings</a> are medians of 21 solves after
+three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
+integer and includes GPU synchronization where applicable. File reads,
+validation, color encoding, reusable buffer allocation, and CUDA graph setup
+were outside the timer.</p>
           <!-- End feedback -->
         </article>
       </section>

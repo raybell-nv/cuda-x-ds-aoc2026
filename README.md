@@ -2,6 +2,8 @@
 
 How large does an Advent of Code input have to be before a GPU beats a CPU?
 
+[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Day 1 · Dusty Shed](#day-1-part-1) · [Day 2 · Fulminating Farmland](#day-2-fulminating-farmland)
+
 ![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.](docs/day-01-speedup.png)
 
 [Download PNG](docs/day-01-speedup.png) · [Download SVG](docs/day-01-speedup.svg) · [Day 1 input](inputs/day01.txt) · [Puzzle timings](results/day01-puzzle.json) · [CUDA-X feedback](feedback.md)
@@ -189,6 +191,48 @@ host memory, replays a CUDA graph and returns a Python integer. The default
 benchmark reports the median of 101 calls per method after five warm-ups.
 It includes host staging and GPU synchronization. File reads, imports,
 compilation, graph setup and verification against `Counter` are outside the timer.
+
+## Day 2. Fulminating Farmland
+
+[Puzzle](https://adventofcode.com/2026/day/2) · [Solver](day02.py) ·
+[HTML report](docs/day-02.html) · [Timing samples](results/day02-l4.json) ·
+[Day 2 CUDA-X feedback](feedback.md#day-2)
+
+**Part 1.** Number the waypoints `roygbv` from 0 to 5 and start at 0. Each
+move adds the change in rank plus six when the new rank is less than or
+equal to the previous rank. The changes cancel except for the final rank.
+Count those crossings and multiply by six, then add the final rank. The
+CuPy kernel uses a warp vote to count 32 comparisons at once.
+
+**Part 2.** Repeating the current color travels six steps, so the greedy
+robot uses up each color before moving on. Its groups occur in the order
+`rvbgyo`, skipping absent colors. For a nonempty program of length `n`,
+the answer is `6 * (n - 1) + last`, where `last` is the first available
+color's position in `oygbvr`, numbered from 1. Python can test membership
+in the original bytes and stop at the first match.
+
+The CPU was fastest for both parts on the 994 instructions. With 10 million
+synthetic instructions, Part 1 on the L4 was **1.90× faster than NumPy** when
+both started with the same pinned host array. From ordinary host memory the
+extra staging copy brought the speedup down to **0.58×**. The direct Part 2
+byte search was faster than every GPU method at all tested sizes.
+
+Save a one-line program in `inputs/day02.txt` for the optional input case.
+Omit `--input inputs/day02.txt` to run just the examples and generated data.
+Use `--part 1` or `--part 2` to run a single part.
+
+```sh
+uv run day02.py --input inputs/day02.txt --sizes
+uv run --with numpy --with pandas python -m unittest discover -s tests
+```
+
+With the [Day 1 CUDA environment](#reproduce-the-benchmark), run both parts
+through 10 million instructions and check CUDA graph replay on changing inputs.
+
+```sh
+.venv/bin/python day02.py --gpu --input inputs/day02.txt --output inputs/day02-run.json
+DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
+```
 
 ## Share HTML with GitHub Pages
 

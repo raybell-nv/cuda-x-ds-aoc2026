@@ -19,14 +19,29 @@ def render(markdown):
     parser = MarkdownIt("commonmark", {"html": False}).enable("table")
     tokens = parser.parse(markdown)
     # Keep topic links stable when a heading is reworded.
-    ids = ("feedback-title", "cudf", "cupy", "transfers", "polars", "sirius", "reproduce")
+    ids = (
+        "feedback-title",
+        "day-1",
+        "cudf",
+        "cupy",
+        "transfers",
+        "polars",
+        "sirius",
+        "reproduce",
+        "day-2",
+        "day-2-pinned",
+        "day-2-graphs",
+        "day-2-cudf",
+        "day-2-search",
+        "day-2-reproduce",
+    )
     headings = [token for token in tokens if token.type == "heading_open"]
     for heading, anchor in zip(headings, ids, strict=True):
         heading.attrSet("id", anchor)
 
     for token in tokens:
         if token.type in ("heading_open", "heading_close"):
-            token.tag = {"h1": "h2", "h2": "h3"}[token.tag]
+            token.tag = {"h1": "h2", "h2": "h3", "h3": "h4"}[token.tag]
         elif token.type == "th_open":
             token.attrSet("scope", "col")
         for child in token.children or []:

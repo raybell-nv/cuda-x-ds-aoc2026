@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 2 · Fulminating Farmland | CUDA-X Data Science</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: #1a1a1a; font: 17px/1.55 "NVIDIA Sans", Arial, sans-serif; }
+    main { max-width: 1000px; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { border-top: 6px solid #76b900; padding-top: 1rem; }
+    nav { font-size: .93rem; font-weight: 700; }
+    a { color: inherit; text-underline-offset: .2em; }
+    a:hover, a:focus-visible { text-decoration: 3px underline #76b900; }
+    h1, h2 { line-height: 1.15; letter-spacing: -.025em; text-wrap: balance; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin: .45em 0; }
+    h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 1.6em 0 .5em; }
+    p { margin: .7em 0; }
+    figure { margin: 1.25rem 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: .55rem .65rem; border-bottom: 1px solid #e0e0e0; }
+    tr > :first-child { text-align: left; }
+    thead th { background: #f7f7f7; border-bottom: 2px solid #76b900; vertical-align: bottom; }
+    tbody th { font-weight: 400; }
+    .chart { table-layout: fixed; }
+    .chart thead th { text-align: left; }
+    .chart tr > :first-child { width: 22%; }
+    .chart td { --color: #4b4b4b; }
+    .chart td:last-child { --color: #76b900; }
+    .chart span { display: block; position: relative; margin-right: 3.5rem; text-align: right; }
+    .chart span::before { content: ""; display: block; position: absolute; height: 60%; top: 20%; width: calc(var(--x) * 50%); background: var(--color); }
+    .chart span::after { content: ""; position: absolute; inset: -.55rem auto -.55rem 50%; border-left: 1px dashed #757575; }
+    .chart b { position: relative; left: 3.5rem; font-weight: 700; }
+    figcaption, footer { font-size: .93rem; color: #4b4b4b; margin-top: .75rem; }
+    footer { border-top: 1px solid #757575; padding-top: 1rem; margin-top: 2rem; }
+    @media (max-width: 620px) {
+      table { font-size: .86rem; line-height: 1.35; }
+      th, td { padding: .55rem .25rem; }
+      .chart tr > :first-child { width: 29%; }
+      .chart span { margin: 0; padding-bottom: .8rem; }
+      .chart b { left: 0; }
+      .chart span::before { top: auto; bottom: 0; height: .55rem; }
+      .chart span::after { top: auto; bottom: -.12rem; height: .8rem; }
+    }
+    @media print { main { padding: 0; } figure, table { break-inside: avoid; } .chart { print-color-adjust: exact; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <nav><a href="./index.html">Advent of Code 2026</a> · <a href="https://adventofcode.com/2026/day/2">Day 2 · Fulminating Farmland</a> · <a href="./index.html#day-2">Day 2 CUDA-X feedback</a></nav>
+    <h1>When does a GPU help with the robot’s route?</h1>
+    <p>The CPU won both parts on the 994-instruction program. At 10 million synthetic instructions,
+    the same CuPy kernel went from <strong>0.58× to 1.90×</strong> the speed of NumPy on Part 1
+    when the input started in pinned host memory.</p>
+  </header>
+  <h2>Part 1 · Count laps instead of walking the route</h2>
+  <p>The waypoints repeat in the order <code>roygbv</code>. Assign them ranks 0 through 5.
+  Starting from red, count a lap whenever the next rank is less than or equal to the previous one.
+  Multiply the lap count by six and add the final rank. Each GPU warp checks 32 adjacent pairs at a time.</p>
+  <figure>
+    <table class="chart" aria-label="Part 1 CuPy speedup over NumPy including GPU upload">
+      <thead><tr><th scope="col">Instructions</th><th scope="col">Ordinary host memory</th><th scope="col">Pinned host memory</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">994</th><td><span style="--x: 0.165282"><b>0.17×</b></span></td><td><span style="--x: 0.138715"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">1,000</th><td><span style="--x: 0.173752"><b>0.17×</b></span></td><td><span style="--x: 0.141788"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">10,000</th><td><span style="--x: 0.165274"><b>0.17×</b></span></td><td><span style="--x: 0.173467"><b>0.17×</b></span></td></tr>
+        <tr><th scope="row">100,000</th><td><span style="--x: 0.390882"><b>0.39×</b></span></td><td><span style="--x: 0.529716"><b>0.53×</b></span></td></tr>
+        <tr><th scope="row">1 million</th><td><span style="--x: 0.831990"><b>0.83×</b></span></td><td><span style="--x: 1.325841"><b>1.33×</b></span></td></tr>
+        <tr><th scope="row">3 million</th><td><span style="--x: 0.883102"><b>0.88×</b></span></td><td><span style="--x: 1.729481"><b>1.73×</b></span></td></tr>
+        <tr><th scope="row">10 million</th><td><span style="--x: 0.579605"><b>0.58×</b></span></td><td><span style="--x: 1.895023"><b>1.90×</b></span></td></tr>
+      </tbody>
+    </table>
+    <figcaption>Each column runs from 0× to 2×. The dashed line marks equal times at 1×.
+    Higher is faster for the GPU. Only the 994-instruction row uses the puzzle program.</figcaption>
+  </figure>
+  <p>Both columns include the GPU upload. With ordinary memory, each call first copies the array into
+  a pinned buffer. In the second column, NumPy and CuPy both start with that buffer ready.
+  One million instructions was the first tested size where this paid off.</p>
+  <p>Keeping 10 million instructions on the L4 between calls reduced the Part 1 time to
+  <strong>34.26 µs</strong>, compared with <strong>1,530.48 µs</strong> for NumPy.
+  This 44.67× speedup excludes the initial upload.</p>
+
+  <h2>Part 2 · Stop searching at orange</h2>
+  <p>Repeating a color moves the robot a full lap. The greedy rule therefore consumes each
+  available color in groups, in the order <code>rvbgyo</code>. The final color determines the
+  distance once the program length is known.</p>
+  <p>For a validated program, Python can search the original bytes in the order <code>oygbvr</code>
+  and stop at the first match. Orange appears near the start of the puzzle input, so this
+  took <strong>0.477 µs</strong>. When orange is absent, the search has to read the whole program
+  before trying yellow.</p>
+
+  <h2>Median time on the 994-instruction program</h2>
+  <table aria-label="Puzzle solve times in microseconds">
+    <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">NumPy</th><td>2.646</td><td>4.251</td></tr>
+      <tr><th scope="row">pandas</th><td>165.557</td><td>309.733</td></tr>
+      <tr><th scope="row">Python byte search</th><td>—</td><td>0.477</td></tr>
+      <tr><th scope="row">cuDF with upload</th><td>2,550.784</td><td>2,455.248</td></tr>
+      <tr><th scope="row">CuPy with upload</th><td>275.942</td><td>246.936</td></tr>
+      <tr><th scope="row">Fused CuPy with upload</th><td>16.009</td><td>20.239</td></tr>
+      <tr><th scope="row">Fused CuPy already on GPU</th><td>9.441</td><td>17.236</td></tr>
+    </tbody>
+  </table>
+  <p>At 10 million synthetic instructions, cuDF beat pandas by 1.74× on Part 1 and 7.02×
+  on Part 2, including uploads. The direct byte search still led Part 2 at every size tested.</p>
+  <footer>
+    <b>Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13</b><br>
+    NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00
+    <p>Each median covers 21 runs after three warm-ups. We timed each solve through the Python
+    answer, including GPU synchronization. File reads, validation, color encoding, buffer allocation
+    for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six colors
+    with equal probability and seed 2026.</p>
+    <a href="./index.html#day-2">Read the Day 2 CUDA-X feedback</a> · <a href="./index.html">Day 1 chart and feedback</a>
+  </footer>
+</main>
+</body>
+</html>

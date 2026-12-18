@@ -1,5 +1,9 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Robot waypoints](#day-2)
+
+## Day 1
+
 **Prioritize small frequency queries in cuDF.** Finding the three most common
 IDs in 1,993 rows took **6.05 ms** with the data already on an NVIDIA L4,
 compared with **0.258 ms** in pandas. At 10 million synthetic rows, cuDF beat
@@ -11,7 +15,7 @@ has 500 distinct IDs ranging from 103 to 998. The [synthetic benchmark](day01.py
 scales to 10 million rows but uses only IDs 1–100. That difference matters for
 both histogram size and transfer cost.
 
-## 1. Reduce the cost of counting and selecting a few IDs in cuDF
+### 1. Reduce the cost of counting and selecting a few IDs in cuDF
 
 The [Part 1 code](day01.py) calls `series.value_counts().index[:3].to_numpy()`.
 The application needs three IDs, while the expression asks cuDF to produce
@@ -37,7 +41,7 @@ ties. For the puzzle, skip absent IDs and check the fourth count to detect a
 tie at the cutoff. Track latency on the two small inputs and guard against
 regressions on large or sparse inputs.
 
-## 2. Make repeated small GPU operations easier to write
+### 2. Make repeated small GPU operations easier to write
 
 For Part 2, we needed the three least frequent IDs **among IDs present**.
 The [puzzle measurements](results/day01-puzzle.json) start with the same
@@ -61,7 +65,7 @@ count and reusable output buffers. In the CuPy example, add buffer reuse,
 fusion, and graph replay one at a time. Report setup time and how many calls
 it takes to beat NumPy including setup.
 
-## 3. Show when data movement changes the recommendation
+### 3. Show when data movement changes the recommendation
 
 At 10 million synthetic rows, the [Part 1 histogram](results/day01-l4.json)
 took NumPy **19.85 ms**. CuPy took **24.72 ms** with a 64-bit upload,
@@ -77,7 +81,7 @@ reuse before recommending pinned memory. In the [upload test](day01_io.py),
 reusing the GPU destination reduced the 1,993-ID copy from 116.95 to 24.49 µs.
 Pinning the source as well brought it to 23.04 µs.
 
-## 4. Explain why Polars GPU performance depends on the source
+### 4. Explain why Polars GPU performance depends on the source
 
 The [Polars query](day01_engines.py) grouped the same 10 million IDs, sorted
 by count, and returned three rows. Changing the source reversed the result.
@@ -99,7 +103,7 @@ Writing Parquet was outside the timer. For the tiny puzzle file,
 parsing plus CuPy upload. A guide should distinguish reading existing Parquet
 from converting an array for one query.
 
-## 5. Make GPU execution verifiable in the Sirius integration
+### 5. Make GPU execution verifiable in the Sirius integration
 
 On 10 million Parquet rows, [DuckDB with Sirius](results/day01-duckdb.json)
 took **18.90 ms** versus **45.06 ms** on DuckDB CPU. To verify execution we
@@ -112,7 +116,7 @@ fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.
 
-## Reproduce the measurements
+### Reproduce the measurements
 
 Follow the [environment setup](README.md#reproduce-the-benchmark) and run
 the following from the repository root. The first command includes the
@@ -133,3 +137,101 @@ engines used 11 trials. Part 2 and loading used 101. The solver timings
 exclude file reads, imports, and graph setup. The Parquet queries include
 reads with potentially warm caches. Recheck on other hardware, ID ranges,
 and frequency distributions before choosing any automatic CPU/GPU threshold.
+
+## Day 2
+
+**Make the cost of preparing GPU input visible.** On [Day 2](https://adventofcode.com/2026/day/2),
+we counted how often a robot crossed the start of a repeating color sequence.
+At 10 million synthetic instructions, the same CuPy kernel went from
+**0.58× to 1.90×** the speed of NumPy when the input was already in pinned
+host memory. The CPU won both parts on the 994-instruction puzzle.
+
+### 1. Show when a pinned buffer pays off
+
+The [Part 1 benchmark](day02.py) used one byte per instruction. Each row
+compares NumPy and the fused CuPy kernel at 10 million instructions.
+
+| Starting point | NumPy (µs) | CuPy (µs) | CPU time ÷ GPU time |
+| --- | ---: | ---: | ---: |
+| Ordinary host array | 1,530.48 | 2,640.56 | 0.58× |
+| Same pinned host array for both | 1,618.11 | 853.87 | 1.90× |
+| NumPy on host, CuPy already on GPU | 1,530.48 | 34.26 | 44.67× |
+
+Both host cases include the upload. In the first, each solve also copies
+the input into a reusable pinned buffer. Only the last row skips the upload.
+One million instructions was the first tested size where CuPy beat NumPy
+from pinned memory. From ordinary memory, NumPy won at every tested size.
+
+**Add a CuPy example that reads directly into a reusable pinned array.**
+Compare it with copying an existing NumPy array into that buffer. Report
+the time to fill the buffer, upload, run the kernel, and return the result.
+Include allocation in a separate first-call measurement so readers can
+decide whether reuse makes sense.
+
+### 2. Make CUDA graph capture easier to debug in CuPy
+
+On the 994 instructions, the ordinary CuPy comparison and count took
+**275.94 µs**. A fused kernel with reusable buffers and graph replay took
+**16.01 µs** including upload. NumPy took **2.65 µs**. The GPU comparison
+changes several things at once, so it cannot tell us the benefit of replay
+alone.
+
+While building [`FusedDistance`](day02.py), CuPy 14.3.0 rejected
+`ndarray.get(out=..., stream=..., blocking=False)` during stream capture,
+even with a pinned destination. We used `cupy.cuda.runtime.memcpyAsync`
+with fixed addresses to capture the copy back to the CPU.
+
+**Document a supported way to capture an asynchronous result copy.** When
+capture fails, point users to that example in the error message. Explain
+which buffers must stay alive and when the host can read the result. The
+[replay test](tests/test_day02.py) changes inputs without rebuilding the
+graph and checks for stale results around warp and block boundaries.
+
+### 3. Profile adjacent comparisons and scalar reads in cuDF
+
+Part 1 uses `shift(1, fill_value=0)`, compares neighbors, and reads both the
+sum and the last color into Python. On the puzzle input, pandas took
+**165.56 µs** and cuDF took **2,550.78 µs** including upload. Starting with
+a cuDF Series already on the GPU still took **2,413.84 µs**. At 10 million
+synthetic instructions, cuDF beat pandas by **1.74×** including upload.
+
+**Measure the shift, comparison, reduction, and scalar reads separately.**
+Try returning both values in one transfer. Then test a fused comparison
+and reduction that avoids materializing the shifted column and Boolean mask.
+Track allocations and synchronizations as well as elapsed time. The current
+measurements cover the whole solve and cannot isolate any one cost.
+
+### 4. Test early exits before recommending a GPU reduction
+
+In Part 2, the program length and the last color in the greedy ordering
+determine the distance. If orange appears anywhere, it comes last. Python
+found it at the fourth instruction in the puzzle, taking **0.477 µs**.
+The CuPy reduction took **17.236 µs** even with the data on the GPU.
+
+At 10 million synthetic instructions, cuDF ran **7.02×** as fast as pandas,
+yet the direct byte search still won. The generator restarts with seed
+2026 at each size, so the synthetic programs share a prefix. Regenerating
+them locally with NumPy 2.5.5 placed the first orange eighth at every size.
+
+**Vary match position as well as input length.** Test orange first, last,
+and absent, plus all-red programs. Compare single programs with batches
+of independent programs and report the cost of validating the input
+separately. The current byte search assumes valid input.
+
+### Reproduce Day 2
+
+Use the [CUDA environment](README.md#reproduce-the-benchmark) from Day 1.
+These commands run both parts on the public examples and synthetic programs,
+then check graph replay. Add `--input inputs/day02.txt` to the first command
+to include a local waypoint program.
+
+```sh
+.venv/bin/python day02.py --gpu --seed 2026 --repeats 21
+DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
+```
+
+The [saved L4 timings](results/day02-l4.json) are medians of 21 solves after
+three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
+integer and includes GPU synchronization where applicable. File reads,
+validation, color encoding, reusable buffer allocation, and CUDA graph setup
+were outside the timer.
