@@ -10,6 +10,10 @@ Run `uv run day01_chart.py` with NVIDIA Sans or Arial installed to rebuild both
 formats from the saved samples in `results/`. The chart compares each GPU
 method to the CPU library below it. Values above 1× favor the GPU.
 
+Read the [feedback on GitHub Pages](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#feedback).
+After editing [feedback.md](feedback.md), run `uv run render_feedback.py`
+and commit the updated `docs/index.html` with the Markdown.
+
 ## Day 1, Part 1
 
 [Dusty Shed](https://adventofcode.com/2026/day/1) asks for the product of the

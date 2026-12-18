@@ -5,20 +5,260 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science — Advent of Code 2026</title>
     <style>
-      body { max-width: 1160px; margin: auto; padding: 2rem 4%; font: 1rem/1.5 "NVIDIA Sans", Arial, sans-serif; color: #1a1a1a; }
+      body { max-width: 1160px; margin: auto; padding: clamp(1rem, 4vw, 3rem) 4%; font: 17px/1.6 "NVIDIA Sans", Arial, sans-serif; color: #1a1a1a; }
+      header, #feedback { border-top: 6px solid #76b900; padding-top: 1.25rem; }
+      h1, h2, h3 { margin: 0; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
+      h1 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); }
+      h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
+      h3 { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1.5rem; font-size: clamp(1.35rem, 2.3vw, 1.65rem); }
+      p { margin: .9rem 0; }
+      a { color: inherit; text-underline-offset: .2em; }
+      a:hover, a:focus-visible { text-decoration-color: #76b900; text-decoration-thickness: 3px; }
+      header nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 1rem 0; font-weight: 700; }
+      figure { margin: 0 0 2rem; }
       img { display: block; width: 100%; height: auto; }
-      a { color: inherit; text-underline-offset: .18em; }
+      figcaption { font-size: .95rem; color: #313131; }
+      #feedback { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 5%; scroll-margin-top: 1rem; }
+      #feedback nav { align-self: start; position: sticky; top: 1.5rem; display: grid; gap: .75rem; font-size: 1rem; }
+      #feedback nav strong { text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
+      article { overflow-wrap: anywhere; }
+      table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
+      th, td { text-align: right; padding: .7rem .6rem; border-bottom: 1px solid #e0e0e0; }
+      thead th { background: #f7f7f7; border-bottom: 2px solid #76b900; vertical-align: bottom; }
+      tr > :first-child { text-align: left; }
+      td:not(:first-child) { white-space: nowrap; }
+      code { font: .88em/1.55 "Roboto Mono", Consolas, monospace; }
+      pre { background: #1a1a1a; color: #fff; padding: 1rem; white-space: pre-wrap; }
+      footer { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1rem; }
+      @media (max-width: 800px) {
+        #feedback { display: block; }
+        #feedback nav { display: flex; flex-wrap: wrap; position: static; gap: .4rem 1rem; margin-bottom: 1.5rem; }
+        #feedback nav strong { width: 100%; }
+        table { font-size: clamp(.8rem, 3.6vw, 1rem); }
+        td, th { padding: .6rem .2rem; }
+      }
+      @media print {
+        body { padding: 0; font-size: 11pt; }
+        #feedback { display: block; break-before: page; }
+        header nav, #feedback nav, footer, figcaption { display: none; }
+        h2, h3 { break-after: avoid; }
+        table, pre { break-inside: avoid; }
+        pre { color: inherit; background: none; }
+      }
     </style>
   </head>
   <body>
     <main>
-      <h1>CUDA-X Data Science — Advent of Code 2026</h1>
-      <a href="./day-01-speedup.svg">
-        <img src="./day-01-speedup.svg" width="2560" height="1440" alt="Day 1 speedups on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 puzzle IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.">
-      </a>
-      <p>Download the Day 1 chart as <a href="./day-01-speedup.png" download>PNG</a> or <a href="./day-01-speedup.svg" download>SVG</a>.</p>
-      <p><a href="./day-01.html">Day 1, Part 1 · Counting IDs with pandas, NumPy, cuDF and CuPy</a></p>
-      <p><a href="./day-01-engines.html">Day 1, Part 1 · Polars GPU and DuckDB with Sirius</a></p>
+      <header id="top">
+        <h1>CUDA-X Data Science — Advent of Code 2026</h1>
+        <nav aria-label="Day 1 benchmarks and feedback">
+          <a href="./day-01.html">pandas, NumPy, cuDF and CuPy</a>
+          <a href="./day-01-engines.html">Polars and DuckDB with Sirius</a>
+          <a href="#feedback">CUDA-X feedback</a>
+        </nav>
+      </header>
+      <figure>
+        <a href="./day-01-speedup.svg">
+          <img src="./day-01-speedup.svg" width="2560" height="1440" alt="Day 1 speedups on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 puzzle IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.">
+        </a>
+        <figcaption>Download the Day 1 chart as <a href="./day-01-speedup.png" download>PNG</a> or <a href="./day-01-speedup.svg" download>SVG</a>.</figcaption>
+      </figure>
+      <section id="feedback" aria-labelledby="feedback-title">
+        <nav aria-label="Feedback topics">
+          <strong>Day 1 feedback</strong>
+          <a href="#cudf">cuDF frequency counts</a>
+          <a href="#cupy">CuPy kernels</a>
+          <a href="#transfers">Data transfers</a>
+          <a href="#polars">Polars GPU</a>
+          <a href="#sirius">DuckDB with Sirius</a>
+          <a href="#reproduce">Reproduce the results</a>
+        </nav>
+        <article>
+          <!-- Generated from feedback.md by render_feedback.py -->
+<h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
+<p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
+IDs in 1,993 rows took <strong>6.05 ms</strong> with the data already on an NVIDIA L4,
+compared with <strong>0.258 ms</strong> in pandas. At 10 million synthetic rows, cuDF beat
+pandas even including the upload. The first question for maintainers is how
+much work cuDF can skip when the caller needs only three results.</p>
+<p>These observations come from Advent of Code 2026 Day 1. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/inputs/day01.txt">puzzle input</a>
+has 500 distinct IDs ranging from 103 to 998. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">synthetic benchmark</a>
+scales to 10 million rows but uses only IDs 1–100. That difference matters for
+both histogram size and transfer cost.</p>
+<h3 id="cudf">1. Reduce the cost of counting and selecting a few IDs in cuDF</h3>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">Part 1 code</a> calls <code>series.value_counts().index[:3].to_numpy()</code>.
+The application needs three IDs, while the expression asks cuDF to produce
+all counts in frequency order.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Part 1 input</th>
+<th style="text-align:right" scope="col">pandas</th>
+<th style="text-align:right" scope="col">cuDF from host</th>
+<th style="text-align:right" scope="col">cuDF already on GPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>21 example IDs</td>
+<td style="text-align:right">0.177 ms</td>
+<td style="text-align:right">5.82 ms</td>
+<td style="text-align:right">5.75 ms</td>
+</tr>
+<tr>
+<td>1,993 puzzle IDs</td>
+<td style="text-align:right">0.258 ms</td>
+<td style="text-align:right">6.59 ms</td>
+<td style="text-align:right">6.05 ms</td>
+</tr>
+<tr>
+<td>1 million synthetic IDs</td>
+<td style="text-align:right">5.80 ms</td>
+<td style="text-align:right">9.90 ms</td>
+<td style="text-align:right">7.77 ms</td>
+</tr>
+<tr>
+<td>10 million synthetic IDs</td>
+<td style="text-align:right">50.87 ms</td>
+<td style="text-align:right">32.15 ms</td>
+<td style="text-align:right">14.64 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Profile Python dispatch, counting, sorting, and returning the result separately.
+Compare the current expression with
+<code>series.value_counts(sort=False).nlargest(3).index.to_numpy()</code> and try
+<code>nsmallest(3)</code> for Part 2. If ranking contributes little, prioritize the
+overhead shared by both paths. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">synthetic timings</a>
+and <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">puzzle timings</a> cover the whole operation.</p>
+<p>For bounded integer keys, test a histogram followed by selection of just the
+requested IDs. Preserve the API's handling of nulls and
+ties. For the puzzle, skip absent IDs and check the fourth count to detect a
+tie at the cutoff. Track latency on the two small inputs and guard against
+regressions on large or sparse inputs.</p>
+<h3 id="cupy">2. Make repeated small GPU operations easier to write</h3>
+<p>For Part 2, we needed the three least frequent IDs <strong>among IDs present</strong>.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">puzzle measurements</a> start with the same
+host <code>uint16</code> array and end with a Python answer.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Part 2 implementation</th>
+<th style="text-align:right" scope="col">Median time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cuDF <code>value_counts</code> and slice</td>
+<td style="text-align:right">5,882.68 µs</td>
+</tr>
+<tr>
+<td>CuPy <code>bincount</code>, <code>where</code>, and <code>argpartition</code></td>
+<td style="text-align:right">1,210.93 µs</td>
+</tr>
+<tr>
+<td>NumPy with the same histogram operations</td>
+<td style="text-align:right">17.52 µs</td>
+</tr>
+<tr>
+<td><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_part2.py">Custom CuPy kernel</a> with CUDA graph replay</td>
+<td style="text-align:right">11.97 µs</td>
+</tr>
+</tbody>
+</table>
+<p>The custom kernel delivered a <strong>1.46× speedup over NumPy</strong> using a single
+CUDA block, 1,024 bins, mapped pinned memory, and a reusable graph for a
+fixed input length. It also computes the product on the GPU. We changed
+these together, so the contribution of each optimization remains unknown.</p>
+<p><strong>Give Python users a reusable alternative to writing a CUDA kernel.</strong> Test a
+graph-compatible histogram and selection operation that accepts a known bin
+count and reusable output buffers. In the CuPy example, add buffer reuse,
+fusion, and graph replay one at a time. Report setup time and how many calls
+it takes to beat NumPy including setup.</p>
+<h3 id="transfers">3. Show when data movement changes the recommendation</h3>
+<p>At 10 million synthetic rows, the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">Part 1 histogram</a>
+took NumPy <strong>19.85 ms</strong>. CuPy took <strong>24.72 ms</strong> with a 64-bit upload,
+<strong>11.77 ms</strong> with conversion to 8 bits and upload, and <strong>2.38 ms</strong> with
+64-bit IDs already on the GPU. The smaller upload moved 10 MB instead of 80 MB.
+The range check was outside the timer. The real puzzle IDs would overflow
+<code>uint8</code>.</p>
+<p><strong>Show upload bytes, input type, and where the data starts</strong> alongside each
+speedup in performance guides. Include a range check and time it when the
+schema does not guarantee that the values fit. Demonstrate buffer
+reuse before recommending pinned memory. In the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_io.py">upload test</a>,
+reusing the GPU destination reduced the 1,993-ID copy from 116.95 to 24.49 µs.
+Pinning the source as well brought it to 23.04 µs.</p>
+<h3 id="polars">4. Explain why Polars GPU performance depends on the source</h3>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_engines.py">Polars query</a> grouped the same 10 million IDs, sorted
+by count, and returned three rows. Changing the source reversed the result.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Source</th>
+<th style="text-align:right" scope="col">Polars CPU</th>
+<th style="text-align:right" scope="col">Polars GPU via cuDF</th>
+<th style="text-align:right" scope="col">CPU time ÷ GPU time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NumPy array in host memory</td>
+<td style="text-align:right">45.81 ms</td>
+<td style="text-align:right">63.34 ms</td>
+<td style="text-align:right">0.72×</td>
+</tr>
+<tr>
+<td>Existing Parquet file</td>
+<td style="text-align:right">81.25 ms</td>
+<td style="text-align:right">39.31 ms</td>
+<td style="text-align:right">2.07×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Include the cost of moving data in cudf-polars query profiles.</strong> Show
+the input source, bytes copied, and time spent planning, reading,
+transferring, and executing. Compare rebuilding the LazyFrame on each call,
+as the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-polars.json">benchmark</a> does, with reusing one. Keep
+<code>GPUEngine(raise_on_fail=True)</code> enabled so a fallback cannot hide a regression.</p>
+<p>Writing Parquet was outside the timer. For the tiny puzzle file,
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">loading into a synchronized GPU array</a> took
+2.48 ms via cuDF Parquet, 1.34 ms via cuDF CSV, and 0.316 ms via NumPy text
+parsing plus CuPy upload. A guide should distinguish reading existing Parquet
+from converting an array for one query.</p>
+<h3 id="sirius">5. Make GPU execution verifiable in the Sirius integration</h3>
+<p>On 10 million Parquet rows, <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-duckdb.json">DuckDB with Sirius</a>
+took <strong>18.90 ms</strong> versus <strong>45.06 ms</strong> on DuckDB CPU. To verify execution we
+disabled fallback and matched a completion message in DuckDB logs during a
+separate probe. A <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#polars-and-duckdb-with-sirius">native table probe</a>
+aborted the process with Sirius backend <code>1290c3ea84</code>.</p>
+<p><strong>Report the execution engine and fallback reason per query</strong> in structured
+fields that callers can check without parsing logs. Test the same query on
+Parquet and a native table in separate processes. With fallback disabled,
+an unsupported plan should return a clear error and leave the connection usable.</p>
+<h3 id="reproduce">Reproduce the measurements</h3>
+<p>Follow the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">environment setup</a> and run
+the following from the repository root. The first command includes the
+example, puzzle, and synthetic sizes. The engine runs use the example and
+synthetic sizes only.</p>
+<pre><code class="language-sh">.venv/bin/python day01.py --gpu --input inputs/day01.txt
+.venv/bin/python day01_part2.py inputs/day01.txt --benchmark
+.venv/bin/python day01_io.py inputs/day01.txt
+.venv/bin/python day01_engines.py polars --output inputs/day01-polars.json
+.venv/bin/python day01_engines.py duckdb --output inputs/day01-duckdb.json
+</code></pre>
+<p>Results are warm medians on one Intel Xeon and NVIDIA L4 machine with
+cuDF and cudf-polars 26.12, CuPy 14.3.0, and CUDA 13. Part 1 and the query
+engines used 11 trials. Part 2 and loading used 101. The solver timings
+exclude file reads, imports, and graph setup. The Parquet queries include
+reads with potentially warm caches. Recheck on other hardware, ID ranges,
+and frequency distributions before choosing any automatic CPU/GPU threshold.</p>
+          <!-- End feedback -->
+        </article>
+      </section>
+      <footer>
+        <a href="#top">Back to the chart</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/feedback.md">View feedback on GitHub</a>
+      </footer>
     </main>
   </body>
 </html>
