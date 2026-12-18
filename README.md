@@ -4,7 +4,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 
 ![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.](docs/day-01-speedup.png)
 
-[Download PNG](docs/day-01-speedup.png) · [Download SVG](docs/day-01-speedup.svg) · [Puzzle timings](results/day01-puzzle.json)
+[Download PNG](docs/day-01-speedup.png) · [Download SVG](docs/day-01-speedup.svg) · [Day 1 input](inputs/day01.txt) · [Puzzle timings](results/day01-puzzle.json) · [CUDA-X feedback](feedback.md)
 
 Run `uv run day01_chart.py` with NVIDIA Sans or Arial installed to rebuild both
 formats from the saved samples in `results/`. The chart compares each GPU
@@ -98,9 +98,12 @@ benchmarks seeded synthetic arrays from 1,000 to 10 million rows. The three
 leading IDs account for 10%, 8%, and 6% of rows. The rest are drawn uniformly
 from the other 97 IDs. This keeps the ID range small as the row count grows.
 
-For your own input, put one ID per line in `inputs/day01.txt`. Add
-`--input inputs/day01.txt --sizes` to either command to run just the example
-and that file. Use `--sizes 10000 1000000` to select synthetic sizes.
+The [Day 1 input](inputs/day01.txt) contains all 1,993 IDs used for the puzzle
+benchmarks. To check the example and this file on CPU, run
+`uv run --python 3.12 day01.py --input inputs/day01.txt --sizes`.
+To try a different input, save one ID per line in `inputs/local.txt` and change
+the `--input` path. Git ignores all other files in `inputs/`.
+Use `--sizes 10000 1000000` to select synthetic sizes.
 
 ### Loading IDs onto the GPU
 
@@ -205,5 +208,5 @@ GitHub Pages publishes `docs/` on `main`, with Jekyll processing disabled by
 `docs/.nojekyll`. Check deployments in the repository's **Actions** tab and
 configuration under **Settings → Pages**.
 
-Published files may be publicly accessible even though this repository is
-private. Only place content intended for sharing in `docs/`.
+Both this repository and its Pages site are public. GitHub Pages serves
+`docs/`, and readers can access other tracked files through the repository.

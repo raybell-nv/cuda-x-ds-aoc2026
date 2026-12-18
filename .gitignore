@@ -1,4 +1,5 @@
-inputs/
+/inputs/*
+!/inputs/day01.txt
 .venv/
 day01-results.json
 /day01-polars.json
