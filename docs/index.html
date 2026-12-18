@@ -15,7 +15,15 @@
       p { margin: .9rem 0; }
       a { color: inherit; text-underline-offset: .2em; }
       a:hover, a:focus-visible { text-decoration-color: #76b900; text-decoration-thickness: 3px; }
-      header nav { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 1rem 0; font-weight: 700; }
+      header nav { margin: 1.25rem 0; }
+      header ul { list-style: none; padding: 0; margin: 0 0 1rem; border-top: 1px solid #ccc; }
+      header li { display: grid; grid-template-columns: 5rem 1fr; gap: .75rem; padding: 1rem 0; border-bottom: 1px solid #ccc; }
+      header h2 { font-size: 1.35rem; }
+      header p { margin: 0 0 .35rem; text-wrap: pretty; }
+      .links { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font-size: 1rem; font-weight: 700; }
+      @media (max-width: 600px) {
+        header li { grid-template-columns: 1fr; gap: .35rem; }
+      }
       figure { margin: 0 0 2rem; }
       img { display: block; width: 100%; height: auto; }
       figcaption { font-size: .95rem; color: #313131; }
@@ -54,10 +62,33 @@
       <header id="top">
         <h1>CUDA-X Data Science — Advent of Code 2026</h1>
         <nav aria-label="Benchmarks and feedback">
-          <a href="./day-01.html">Day 1 · pandas, NumPy, cuDF and CuPy</a>
-          <a href="./day-01-engines.html">Day 1 · Polars and DuckDB</a>
-          <a href="./day-02.html">Day 2 · Robot waypoints</a>
-          <a href="#feedback">CUDA-X feedback</a>
+          <ul>
+            <li>
+              <h2>Day 1</h2>
+              <div>
+                <p>Multiply the three most common IDs in the list. Repeat with the three rarest.</p>
+                <div class="links">
+                  <a href="./day-01.html">Part 1 · pandas, NumPy, cuDF, CuPy</a>
+                  <a href="./day-01-engines.html">Part 1 · Polars and DuckDB</a>
+                  <a href="#cupy">Part 2 · CuPy kernel</a>
+                </div>
+              </div>
+            </li>
+            <li>
+              <h2>Day 2</h2>
+              <div>
+                <p>Measure how far a robot travels between colored waypoints. Then reorder its instructions to make each move as long as possible.</p>
+                <div class="links">
+                  <a href="./day-02.html">Parts 1 and 2 · CPU vs. GPU</a>
+                  <a href="./day-02.html#speedup">Part 1 · Speedup chart</a>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <div class="links">
+            <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/summary.md">CUDA-X libraries for all 12 puzzles</a>
+            <a href="#feedback">CUDA-X feedback</a>
+          </div>
         </nav>
       </header>
       <figure>

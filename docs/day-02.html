@@ -16,7 +16,8 @@
     h1 { font-size: clamp(2rem, 4.5vw, 3rem); margin: .45em 0; }
     h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 1.6em 0 .5em; }
     p { margin: .7em 0; }
-    figure { margin: 1.25rem 0; }
+    figure { margin: 1.25rem 0; scroll-margin-top: 1rem; }
+    caption { text-align: left; font-weight: 700; margin-bottom: .5rem; }
     table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-numeric: tabular-nums; }
     th, td { text-align: right; padding: .55rem .65rem; border-bottom: 1px solid #e0e0e0; }
     tr > :first-child { text-align: left; }
@@ -58,8 +59,9 @@
   <p>The waypoints repeat in the order <code>roygbv</code>. Assign them ranks 0 through 5.
   Starting from red, count a lap whenever the next rank is less than or equal to the previous one.
   Multiply the lap count by six and add the final rank. Each GPU warp checks 32 adjacent pairs at a time.</p>
-  <figure>
-    <table class="chart" aria-label="Part 1 CuPy speedup over NumPy including GPU upload">
+  <figure id="speedup">
+    <table class="chart">
+      <caption>Part 1 · CuPy speedup over NumPy including GPU upload</caption>
       <thead><tr><th scope="col">Instructions</th><th scope="col">Ordinary host memory</th><th scope="col">Pinned host memory</th></tr></thead>
       <tbody>
         <tr><th scope="row">994</th><td><span style="--x: 0.165282"><b>0.17×</b></span></td><td><span style="--x: 0.138715"><b>0.14×</b></span></td></tr>

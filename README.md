@@ -2,7 +2,12 @@
 
 How large does an Advent of Code input have to be before a GPU beats a CPU?
 
-[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Day 1 · Dusty Shed](#day-1-part-1) · [Day 2 · Fulminating Farmland](#day-2-fulminating-farmland)
+| Day | Puzzle | Benchmarks |
+| --- | --- | --- |
+| **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
+| **Day 2** | Measure how far a robot travels between colored waypoints. Then reorder its instructions to make each move as long as possible. | [Parts 1 and 2](#day-2-robot-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-02.html#speedup) |
+
+[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/)
 
 ![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.](docs/day-01-speedup.png)
 
@@ -18,7 +23,7 @@ and commit the updated `docs/index.html` with the Markdown.
 
 ## Day 1, Part 1
 
-[Dusty Shed](https://adventofcode.com/2026/day/1) asks for the product of the
+[Day 1, Part 1](https://adventofcode.com/2026/day/1) asks for the product of the
 three most frequent IDs. [day01.py](day01.py) compares pandas and native NVIDIA
 cuDF using the same `value_counts()` operation. NumPy and CuPy use
 `bincount` and `argpartition` to find the same three IDs. Both switch to
@@ -192,7 +197,7 @@ benchmark reports the median of 101 calls per method after five warm-ups.
 It includes host staging and GPU synchronization. File reads, imports,
 compilation, graph setup and verification against `Counter` are outside the timer.
 
-## Day 2. Fulminating Farmland
+## Day 2. Robot waypoints
 
 [Puzzle](https://adventofcode.com/2026/day/2) · [Solver](day02.py) ·
 [HTML report](docs/day-02.html) · [Timing samples](results/day02-l4.json) ·
