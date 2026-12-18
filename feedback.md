@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Robot waypoints](#day-2)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2)
 
 ## Day 1
 
@@ -141,10 +141,10 @@ and frequency distributions before choosing any automatic CPU/GPU threshold.
 ## Day 2
 
 **Make the cost of preparing GPU input visible.** On [Day 2](https://adventofcode.com/2026/day/2),
-we counted how often a robot crossed the start of a repeating color sequence.
+we calculated how far an object traveled by comparing consecutive waypoint labels.
 At 10 million synthetic instructions, the same CuPy kernel went from
 **0.58× to 1.90×** the speed of NumPy when the input was already in pinned
-host memory. The CPU won both parts on the 994-instruction puzzle.
+host memory. The CPU won both parts on the 994-instruction input.
 
 ### 1. Show when a pinned buffer pays off
 
@@ -190,7 +190,7 @@ graph and checks for stale results around warp and block boundaries.
 ### 3. Profile adjacent comparisons and scalar reads in cuDF
 
 Part 1 uses `shift(1, fill_value=0)`, compares neighbors, and reads both the
-sum and the last color into Python. On the puzzle input, pandas took
+sum and the final waypoint rank into Python. On the original input, pandas took
 **165.56 µs** and cuDF took **2,550.78 µs** including upload. Starting with
 a cuDF Series already on the GPU still took **2,413.84 µs**. At 10 million
 synthetic instructions, cuDF beat pandas by **1.74×** including upload.
@@ -203,20 +203,21 @@ measurements cover the whole solve and cannot isolate any one cost.
 
 ### 4. Test early exits before recommending a GPU reduction
 
-In Part 2, the program length and the last color in the greedy ordering
-determine the distance. If orange appears anywhere, it comes last. Python
-found it at the fourth instruction in the puzzle, taking **0.477 µs**.
+In Part 2, the number of targets and the final waypoint label determine
+the distance. If the label `o` appears anywhere, it comes last. Python
+found it at the fourth instruction in the original input, taking **0.477 µs**.
 The CuPy reduction took **17.236 µs** even with the data on the GPU.
 
 At 10 million synthetic instructions, cuDF ran **7.02×** as fast as pandas,
 yet the direct byte search still won. The generator restarts with seed
 2026 at each size, so the synthetic programs share a prefix. Regenerating
-them locally with NumPy 2.5.5 placed the first orange eighth at every size.
+them locally with NumPy 2.5.5 put the first `o` at position eight in every input.
 
-**Vary match position as well as input length.** Test orange first, last,
-and absent, plus all-red programs. Compare single programs with batches
-of independent programs and report the cost of validating the input
-separately. The current byte search assumes valid input.
+**Vary match position as well as input length.** Test inputs where `o` comes
+first, comes last, or is absent. Include inputs containing only `r`.
+Compare single programs with batches of independent programs and report
+the cost of validating the input separately. The current byte search assumes
+valid input.
 
 ### Reproduce Day 2
 
@@ -233,5 +234,5 @@ DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
 The [saved L4 timings](results/day02-l4.json) are medians of 21 solves after
 three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
 integer and includes GPU synchronization where applicable. File reads,
-validation, color encoding, reusable buffer allocation, and CUDA graph setup
+validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.

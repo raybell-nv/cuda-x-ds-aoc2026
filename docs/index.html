@@ -77,7 +77,7 @@
             <li>
               <h2>Day 2</h2>
               <div>
-                <p>Measure how far a robot travels between colored waypoints. Then reorder its instructions to make each move as long as possible.</p>
+                <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
                 <div class="links">
                   <a href="./day-02.html">Parts 1 and 2 · CPU vs. GPU</a>
                   <a href="./day-02.html#speedup">Part 1 · Speedup chart</a>
@@ -116,7 +116,7 @@
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Robot waypoints</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>6.05 ms</strong> with the data already on an NVIDIA L4,
@@ -296,10 +296,10 @@ reads with potentially warm caches. Recheck on other hardware, ID ranges,
 and frequency distributions before choosing any automatic CPU/GPU threshold.</p>
 <h3 id="day-2">Day 2</h3>
 <p><strong>Make the cost of preparing GPU input visible.</strong> On <a href="https://adventofcode.com/2026/day/2">Day 2</a>,
-we counted how often a robot crossed the start of a repeating color sequence.
+we calculated how far an object traveled by comparing consecutive waypoint labels.
 At 10 million synthetic instructions, the same CuPy kernel went from
 <strong>0.58× to 1.90×</strong> the speed of NumPy when the input was already in pinned
-host memory. The CPU won both parts on the 994-instruction puzzle.</p>
+host memory. The CPU won both parts on the 994-instruction input.</p>
 <h4 id="day-2-pinned">1. Show when a pinned buffer pays off</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Part 1 benchmark</a> used one byte per instruction. Each row
 compares NumPy and the fused CuPy kernel at 10 million instructions.</p>
@@ -359,7 +359,7 @@ which buffers must stay alive and when the host can read the result. The
 graph and checks for stale results around warp and block boundaries.</p>
 <h4 id="day-2-cudf">3. Profile adjacent comparisons and scalar reads in cuDF</h4>
 <p>Part 1 uses <code>shift(1, fill_value=0)</code>, compares neighbors, and reads both the
-sum and the last color into Python. On the puzzle input, pandas took
+sum and the final waypoint rank into Python. On the original input, pandas took
 <strong>165.56 µs</strong> and cuDF took <strong>2,550.78 µs</strong> including upload. Starting with
 a cuDF Series already on the GPU still took <strong>2,413.84 µs</strong>. At 10 million
 synthetic instructions, cuDF beat pandas by <strong>1.74×</strong> including upload.</p>
@@ -369,18 +369,19 @@ and reduction that avoids materializing the shifted column and Boolean mask.
 Track allocations and synchronizations as well as elapsed time. The current
 measurements cover the whole solve and cannot isolate any one cost.</p>
 <h4 id="day-2-search">4. Test early exits before recommending a GPU reduction</h4>
-<p>In Part 2, the program length and the last color in the greedy ordering
-determine the distance. If orange appears anywhere, it comes last. Python
-found it at the fourth instruction in the puzzle, taking <strong>0.477 µs</strong>.
+<p>In Part 2, the number of targets and the final waypoint label determine
+the distance. If the label <code>o</code> appears anywhere, it comes last. Python
+found it at the fourth instruction in the original input, taking <strong>0.477 µs</strong>.
 The CuPy reduction took <strong>17.236 µs</strong> even with the data on the GPU.</p>
 <p>At 10 million synthetic instructions, cuDF ran <strong>7.02×</strong> as fast as pandas,
 yet the direct byte search still won. The generator restarts with seed
 2026 at each size, so the synthetic programs share a prefix. Regenerating
-them locally with NumPy 2.5.5 placed the first orange eighth at every size.</p>
-<p><strong>Vary match position as well as input length.</strong> Test orange first, last,
-and absent, plus all-red programs. Compare single programs with batches
-of independent programs and report the cost of validating the input
-separately. The current byte search assumes valid input.</p>
+them locally with NumPy 2.5.5 put the first <code>o</code> at position eight in every input.</p>
+<p><strong>Vary match position as well as input length.</strong> Test inputs where <code>o</code> comes
+first, comes last, or is absent. Include inputs containing only <code>r</code>.
+Compare single programs with batches of independent programs and report
+the cost of validating the input separately. The current byte search assumes
+valid input.</p>
 <h4 id="day-2-reproduce">Reproduce Day 2</h4>
 <p>Use the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">CUDA environment</a> from Day 1.
 These commands run both parts on the public examples and synthetic programs,
@@ -392,7 +393,7 @@ DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">saved L4 timings</a> are medians of 21 solves after
 three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
 integer and includes GPU synchronization where applicable. File reads,
-validation, color encoding, reusable buffer allocation, and CUDA graph setup
+validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.</p>
           <!-- End feedback -->
         </article>

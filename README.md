@@ -5,7 +5,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | Day | Puzzle | Benchmarks |
 | --- | --- | --- |
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
-| **Day 2** | Measure how far a robot travels between colored waypoints. Then reorder its instructions to make each move as long as possible. | [Parts 1 and 2](#day-2-robot-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-02.html#speedup) |
+| **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-02.html#speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/)
 
@@ -197,24 +197,24 @@ benchmark reports the median of 101 calls per method after five warm-ups.
 It includes host staging and GPU synchronization. File reads, imports,
 compilation, graph setup and verification against `Counter` are outside the timer.
 
-## Day 2. Robot waypoints
+## Day 2. Distance between waypoints
 
-[Puzzle](https://adventofcode.com/2026/day/2) · [Solver](day02.py) ·
+[Problem](https://adventofcode.com/2026/day/2) · [Solver](day02.py) ·
 [HTML report](docs/day-02.html) · [Timing samples](results/day02-l4.json) ·
 [Day 2 CUDA-X feedback](feedback.md#day-2)
 
-**Part 1.** Number the waypoints `roygbv` from 0 to 5 and start at 0. Each
-move adds the change in rank plus six when the new rank is less than or
-equal to the previous rank. The changes cancel except for the final rank.
-Count those crossings and multiply by six, then add the final rank. The
-CuPy kernel uses a warp vote to count 32 comparisons at once.
+**Part 1.** An object starts at `r` and moves forward to each target in order.
+The waypoint labels `roygbv` repeat every six steps. Number them from 0 to 5.
+Count how often the next rank is less than or equal to the current rank.
+Multiply that count by six and add the final rank to get the total distance.
+The CuPy kernel uses a warp vote to count 32 comparisons at once.
 
-**Part 2.** Repeating the current color travels six steps, so the greedy
-robot uses up each color before moving on. Its groups occur in the order
-`rvbgyo`, skipping absent colors. For a nonempty program of length `n`,
-the answer is `6 * (n - 1) + last`, where `last` is the first available
-color's position in `oygbvr`, numbered from 1. Python can test membership
-in the original bytes and stop at the first match.
+**Part 2.** Choose the farthest remaining target at each step. Matching
+labels give the longest move, so the targets form groups in the order
+`rvbgyo`, skipping absent labels. For `n` targets, the distance is
+`6 * (n - 1) + last`, where `last` is the one-based position of the first
+label in `oygbvr` that appears in the input. Python can search the original
+bytes and stop at the first match.
 
 The CPU was fastest for both parts on the 994 instructions. With 10 million
 synthetic instructions, Part 1 on the L4 was **1.90× faster than NumPy** when

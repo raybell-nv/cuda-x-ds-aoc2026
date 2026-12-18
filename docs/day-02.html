@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Day 2 · Robot waypoints | CUDA-X Data Science</title>
+  <title>Day 2 · Distance between waypoints | CUDA-X Data Science</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #fff; color: #1a1a1a; font: 17px/1.55 "NVIDIA Sans", Arial, sans-serif; }
@@ -49,16 +49,18 @@
 <body>
 <main>
   <header>
-    <nav><a href="./index.html">Advent of Code 2026</a> · <a href="https://adventofcode.com/2026/day/2">Day 2 puzzle</a> · <a href="./index.html#day-2">Day 2 CUDA-X feedback</a></nav>
-    <h1>When does a GPU help with the robot’s route?</h1>
+    <nav><a href="./index.html">Benchmark index</a> · <a href="https://adventofcode.com/2026/day/2">Original problem</a> · <a href="./index.html#day-2">Day 2 CUDA-X feedback</a></nav>
+    <h1>Day 2 · Distance between waypoints</h1>
+    <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
     <p>The CPU won both parts on the 994-instruction program. At 10 million synthetic instructions,
     the same CuPy kernel went from <strong>0.58× to 1.90×</strong> the speed of NumPy on Part 1
     when the input started in pinned host memory.</p>
   </header>
-  <h2>Part 1 · Count laps instead of walking the route</h2>
-  <p>The waypoints repeat in the order <code>roygbv</code>. Assign them ranks 0 through 5.
-  Starting from red, count a lap whenever the next rank is less than or equal to the previous one.
-  Multiply the lap count by six and add the final rank. Each GPU warp checks 32 adjacent pairs at a time.</p>
+  <h2>Part 1 · Calculate distance in the given order</h2>
+  <p>The object starts at <code>r</code> and moves forward to each target in order.
+  The labels <code>roygbv</code> repeat every six steps. Number them from 0 to 5.
+  Count how often the next rank is less than or equal to the current rank.
+  Multiply that count by six and add the final rank. Each GPU warp checks 32 adjacent pairs at a time.</p>
   <figure id="speedup">
     <table class="chart">
       <caption>Part 1 · CuPy speedup over NumPy including GPU upload</caption>
@@ -74,7 +76,7 @@
       </tbody>
     </table>
     <figcaption>Each column runs from 0× to 2×. The dashed line marks equal times at 1×.
-    Higher is faster for the GPU. Only the 994-instruction row uses the puzzle program.</figcaption>
+    Higher is faster for the GPU. The 994-instruction row uses the original input. All other rows use synthetic data.</figcaption>
   </figure>
   <p>Both columns include the GPU upload. With ordinary memory, each call first copies the array into
   a pinned buffer. In the second column, NumPy and CuPy both start with that buffer ready.
@@ -83,17 +85,17 @@
   <strong>34.26 µs</strong>, compared with <strong>1,530.48 µs</strong> for NumPy.
   This 44.67× speedup excludes the initial upload.</p>
 
-  <h2>Part 2 · Stop searching at orange</h2>
-  <p>Repeating a color moves the robot a full lap. The greedy rule therefore consumes each
-  available color in groups, in the order <code>rvbgyo</code>. The final color determines the
-  distance once the program length is known.</p>
-  <p>For a validated program, Python can search the original bytes in the order <code>oygbvr</code>
-  and stop at the first match. Orange appears near the start of the puzzle input, so this
-  took <strong>0.477 µs</strong>. When orange is absent, the search has to read the whole program
-  before trying yellow.</p>
+  <h2>Part 2 · Choose the farthest remaining target</h2>
+  <p>Matching labels give the longest move, so the targets form groups in the order
+  <code>rvbgyo</code>, skipping absent labels. The number of targets and the final label
+  determine the total distance.</p>
+  <p>Python checks the labels in reverse order, <code>oygbvr</code>, and stops at the first
+  one present in the input. It found <code>o</code> at the fourth instruction in
+  <strong>0.477 µs</strong>. If <code>o</code> is absent, the search reads the entire input
+  before checking for <code>y</code>.</p>
 
   <h2>Median time on the 994-instruction program</h2>
-  <table aria-label="Puzzle solve times in microseconds">
+  <table aria-label="Solve times for the original input in microseconds">
     <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
     <tbody>
       <tr><th scope="row">NumPy</th><td>2.646</td><td>4.251</td></tr>
@@ -111,8 +113,8 @@
     <b>Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13</b><br>
     NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00
     <p>Each median covers 21 runs after three warm-ups. We timed each solve through the Python
-    answer, including GPU synchronization. File reads, validation, color encoding, buffer allocation
-    for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six colors
+    answer, including GPU synchronization. File reads, validation, label encoding, buffer allocation
+    for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six labels
     with equal probability and seed 2026.</p>
     <a href="./index.html#day-2">Read the Day 2 CUDA-X feedback</a> · <a href="./index.html">Day 1 chart and feedback</a>
   </footer>
