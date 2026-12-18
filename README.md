@@ -5,7 +5,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | Day | Puzzle | Benchmarks |
 | --- | --- | --- |
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
-| **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-02.html#speedup) |
+| **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run both days](#reproduce-the-benchmark)
 
@@ -18,8 +18,7 @@ formats from the saved samples in `results/`. The chart compares each GPU
 method to the CPU library below it. Values above 1× favor the GPU.
 
 Read the [feedback on GitHub Pages](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#feedback).
-After editing [feedback.md](feedback.md), run `uv run render_feedback.py`
-and commit the updated `docs/index.html` with the Markdown.
+See [how to update the page](#share-html-with-github-pages) after changing the chart or Markdown.
 
 ## Day 1, Part 1
 
@@ -29,7 +28,7 @@ cuDF using the same `value_counts()` operation. NumPy and CuPy use
 `bincount` and `argpartition` to find the same three IDs. Both switch to
 `unique(return_counts=True)` for negative IDs or a large ID range.
 
-[View the HTML report](docs/day-01.html) · [Raw timings and versions](results/day01-l4.json)
+[View the HTML report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-arrays) · [Raw timings and versions](results/day01-l4.json)
 
 On the same Intel Xeon and NVIDIA L4 machine, NumPy was fastest on the public
 example (5.054 µs) and on the 1,993-ID puzzle input (10.745 µs).
@@ -49,7 +48,7 @@ With the original 64-bit IDs already on the GPU, CuPy took 2.16 ms.
 
 ### Polars and DuckDB with Sirius
 
-[View the query engine report](docs/day-01-engines.html) · [Polars timings](results/day01-polars.json) · [DuckDB timings](results/day01-duckdb.json)
+[View the query engine report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-engines) · [Polars timings](results/day01-polars.json) · [DuckDB timings](results/day01-duckdb.json)
 
 The same L4 and four CPU threads processed the same IDs as above. These
 medians for 10 million synthetic rows include reading Parquet where indicated.
@@ -195,7 +194,7 @@ compilation, graph setup and verification against `Counter` are outside the time
 ## Day 2. Distance between waypoints
 
 [Problem](https://adventofcode.com/2026/day/2) · [Solver](day02.py) ·
-[HTML report](docs/day-02.html) · [Timing samples](results/day02-l4.json) ·
+[HTML report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) · [Timing samples](results/day02-l4.json) ·
 [Day 2 CUDA-X feedback](feedback.md#day-2)
 
 **Part 1.** An object starts at `r` and moves forward to each target in order.
@@ -232,21 +231,22 @@ and GPU through 10 million instructions.
 
 ## Share HTML with GitHub Pages
 
-Site: https://raybell-nv.github.io/cuda-x-ds-aoc2026/
+The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
+page. Use the navigation links to share a section such as
+[Day 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01),
+[Day 2](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) or the
+[library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
+Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
-1. Add your HTML file and any assets to `docs/`, for example `docs/day-01.html`.
-2. Commit and push to `main`.
-3. After the Pages deployment finishes, share
-   `https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-01.html`.
+1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
+   Leave the three generated blocks to the renderer.
+2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
+   chart, [summary.md](summary.md) or [feedback.md](feedback.md), run
+   `uv run render_feedback.py` to refresh all three blocks.
+3. Commit the updated sources and generated files, then push to `main`.
 
-For a shorter URL, use `docs/day-01/index.html` and share
-`https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-01/`.
-Add links to `docs/index.html` to list pages on the homepage.
-
-Use relative asset links, such as `./assets/chart.png`, so they work under the
-repository's URL prefix. Commit any scripts, stylesheets, images, and data that
-the page needs. Pages serves static files; Python and other server-side code must
-run elsewhere or produce HTML ahead of time.
+The old `day-01.html`, `day-01-engines.html` and `day-02.html` URLs redirect to the
+matching sections. Keep these files so existing links continue to work.
 
 GitHub Pages publishes `docs/` on `main`, with Jekyll processing disabled by
 `docs/.nojekyll`. Check deployments in the repository's **Actions** tab and

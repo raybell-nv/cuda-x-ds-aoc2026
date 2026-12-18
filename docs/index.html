@@ -3,100 +3,4393 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CUDA-X Data Science — Advent of Code 2026</title>
+    <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
+    <meta name="description" content="Compare CPU and GPU performance for counting IDs and calculating distances between waypoints. Benchmarks on an Intel Xeon and NVIDIA L4.">
     <style>
-      body { max-width: 1160px; margin: auto; padding: clamp(1rem, 4vw, 3rem) 4%; font: 17px/1.6 "NVIDIA Sans", Arial, sans-serif; color: #1a1a1a; }
-      header, #feedback { border-top: 6px solid #76b900; padding-top: 1.25rem; }
-      h1, h2, h3, h4 { margin: 0; line-height: 1.18; letter-spacing: -.025em; text-wrap: balance; }
-      h1 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); }
-      h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
-      h3 { border-top: 3px solid #76b900; margin-top: 2rem; padding-top: 1rem; font-size: 1.8rem; scroll-margin-top: 1rem; }
-      h4 { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1.5rem; font-size: clamp(1.35rem, 2.3vw, 1.65rem); }
-      p { margin: .9rem 0; }
-      a { color: inherit; text-underline-offset: .2em; }
-      a:hover, a:focus-visible { text-decoration-color: #76b900; text-decoration-thickness: 3px; }
-      header nav { margin: 1.25rem 0; }
-      header ul { list-style: none; padding: 0; margin: 0 0 1rem; border-top: 1px solid #ccc; }
-      header li { display: grid; grid-template-columns: 5rem 1fr; gap: .75rem; padding: 1rem 0; border-bottom: 1px solid #ccc; }
-      header h2 { font-size: 1.35rem; }
-      header p { margin: 0 0 .35rem; text-wrap: pretty; }
-      .links { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font-size: 1rem; font-weight: 700; }
-      @media (max-width: 600px) {
-        header li { grid-template-columns: 1fr; gap: .35rem; }
-      }
-      figure { margin: 0 0 2rem; }
-      img { display: block; width: 100%; height: auto; }
-      figcaption { font-size: .95rem; color: #313131; }
-      #feedback { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 5%; scroll-margin-top: 1rem; }
-      #feedback nav { align-self: start; position: sticky; top: 1.5rem; display: grid; gap: .75rem; font-size: 1rem; }
+      * { box-sizing: border-box; }
+      :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
+      body { margin: 0 auto; max-width: 1192px; padding: 0 clamp(1rem, 4vw, 3rem) 2rem; color: #1a1a1a; background: white; font: 17px/1.55 "NVIDIA Sans", Arial, sans-serif; }
+      h1, h2, h3, h4 { line-height: 1.16; margin: 0; text-wrap: balance; letter-spacing: -.025em; }
+      h1 { font-size: clamp(2rem, 4.4vw, 3.3rem); }
+      h2 { font-size: clamp(1.75rem, 3.1vw, 2.35rem); }
+      h3 { font-size: clamp(1.4rem, 2.3vw, 1.75rem); margin: 2rem 0 .65rem; }
+      h4 { font-size: 1.25rem; margin: 1.7rem 0 .5rem; }
+      p { margin: .8rem 0; max-width: 88ch; text-wrap: pretty; }
+      a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+      a:hover, a:focus-visible { text-decoration: underline 3px var(--green); }
+      :focus-visible { outline: 2px solid #4b7500; outline-offset: 4px; }
+      code { font: .9em/1.45 "Roboto Mono", Consolas, monospace; overflow-wrap: anywhere; }
+      pre { padding: 1rem; background: #1a1a1a; color: white; white-space: pre-wrap; }
+      header { border-top: 6px solid var(--green); padding: clamp(1rem, 2.8vw, 2rem) 0 1.2rem; }
+      .meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .93rem; margin-bottom: .65rem; }
+      .meta b { text-transform: uppercase; font-size: .85rem; letter-spacing: .09em; }
+      header p { margin: .55rem 0 0; font-size: 1.12rem; color: #454545; }
+      .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 3vw, 2.5rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
+      .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
+      .sections a:last-child { margin-left: auto; }
+      .sections a:hover, .sections a:focus-visible, .sections a[aria-current] { box-shadow: inset 0 -4px var(--green); }
+      .links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; font-weight: 700; font-size: 1rem; }
+      main > section { padding-top: 1.35rem; margin-top: 2.8rem; border-top: 5px solid var(--green); }
+      main > section > .links { margin: .9rem 0; }
+      #overview { margin: 1.35rem 0 0; padding: 0; border: 0; }
+      #overview table { margin: 0; }
+      #overview :is(td,th) { text-align: left; vertical-align: top; padding: .85rem .75rem; }
+      #overview td:first-of-type { width: 52%; line-height: 1.5; }
+      #overview td a { font-weight: 700; }
+      #overview th[scope=row] { font-weight: 700; font-size: 1.16rem; }
+      #overview .time { display: block; margin-top: .22rem; }
+      #overview .context { display: block; color: #555; font-size: .87rem; margin-top: .24rem; white-space: nowrap; }
+      table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
+      th, td { text-align: right; padding: .65rem .55rem; border-bottom: 1px solid #e0e0e0; }
+      thead th { background: #f5f5f5; vertical-align: bottom; border-bottom: 2px solid var(--green); }
+      tr > :first-child, caption { text-align: left; }
+      caption { font-weight: 700; margin-bottom: .65rem; }
+      tbody th { font-weight: 400; }
+      tbody tr:hover { background: #f8f8f8; }
+      figure { margin: 1.4rem 0; }
+      figcaption, small, .sources { font-size: .94rem; color: #444; }
+      figcaption { margin-top: .6rem; }
+      .overview-chart { margin: .8rem 0 1.6rem; }
+      .overview-chart figcaption { text-align: right; }
+      .plot { overflow: auto; }
+      svg { width: 100%; height: auto; display: block; }
+      .zoom { display: none; }
+      svg text { font-family: "NVIDIA Sans", Arial, sans-serif !important; }
+      svg * { stroke-linejoin: round; stroke-linecap: butt; }
+      .findings { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin: 1.5rem 0 1rem; }
+      .findings div { border-top: 1px solid #999; padding-top: .7rem; }
+      .findings strong { display: block; font-size: 2rem; line-height: 1.35; letter-spacing: -.03em; }
+      #day-01 > article, #day-02 > article { padding: 1.4rem 0 .7rem; border-top: 1px solid var(--rule); margin-top: 1.9rem; }
+      article > h3:first-child, #feedback h2, #summary h2 { margin-top: 0; }
+      details { border-block: 1px solid var(--rule); margin: 1rem 0; }
+      summary { cursor: pointer; font-weight: 700; padding: .9rem 0; }
+      summary::marker { color: #568700; }
+      .breakdown thead tr:first-child th:not([rowspan]) { text-align: center; border-left: 1px solid #ddd; }
+      .breakdown thead tr+tr th { text-align: right; }
+      .breakdown tbody td { white-space: nowrap; }
+      .sources { margin-top: 1.2rem; }
+      .chart { table-layout: fixed; margin-bottom: .75rem; }
+      .chart th { text-align: left; }
+      .chart tr > :first-child { width: 22%; }
+      .chart td { --color: #4b4b4b; }
+      .chart td:last-child { --color: var(--green); }
+      .chart span { display: block; position: relative; margin-right: 3.5rem; }
+      .chart span::before { content: ""; position: absolute; inset: 20% auto 20% 0; width: calc(var(--x) * 50%); background: var(--color); }
+      .chart span::after { content: ""; position: absolute; inset: -.65rem auto -.65rem 50%; border-left: 1px dashed #757575; }
+      .chart b { position: relative; left: 3.5rem; }
+      #summary :is(th,td) { text-align: left; vertical-align: top; padding: .9rem .8rem; }
+      #summary tr > :first-child { font-weight: 700; }
+      #summary th:first-child { width: 13%; }
+      #summary th:nth-child(2) { width: 34%; }
+      #feedback { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,3fr); gap: 4%; }
+      #feedback nav { position: sticky; top: calc(var(--bar) + 1rem); align-self: start; display: grid; gap: .6rem; font-size: .97rem; }
       #feedback nav strong { text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
-      @media (max-height: 590px) { #feedback nav { position: static; } }
-      article { overflow-wrap: anywhere; }
-      table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
-      th, td { text-align: right; padding: .7rem .6rem; border-bottom: 1px solid #e0e0e0; }
-      thead th { background: #f7f7f7; border-bottom: 2px solid #76b900; vertical-align: bottom; }
-      tr > :first-child { text-align: left; }
-      td:not(:first-child) { white-space: nowrap; }
-      code { font: .88em/1.55 "Roboto Mono", Consolas, monospace; }
-      pre { background: #1a1a1a; color: #fff; padding: 1rem; white-space: pre-wrap; }
-      footer { border-top: 1px solid #ccc; margin-top: 2rem; padding-top: 1rem; }
-      @media (max-width: 800px) {
+      #feedback nav strong:not(:first-child) { margin-top: .75rem; }
+      #feedback article { overflow-wrap: anywhere; }
+      #feedback h3 { border-top: 3px solid var(--green); padding-top: 1rem; }
+      #feedback h4 { border-top: 1px solid var(--rule); padding-top: 1.2rem; }
+      #feedback td:not(:first-child) { white-space: nowrap; }
+      footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; }
+      @media screen and (max-width: 920px) {
+        .breakdown, .breakdown tbody { display: block; }
+        .breakdown thead, #overview thead, #summary thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+        .breakdown tbody tr { display: grid; margin: 1rem 0; }
+        .breakdown tbody th { background: #f5f5f5; font-weight: 700; border-bottom: 2px solid var(--green); }
+        .breakdown tbody th::after { content: " rows"; }
+        .breakdown tbody td { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem .5rem; }
+        .breakdown tbody td::before { content: attr(data-label); text-align: left; white-space: normal; }
+        #overview table, #overview tbody, #summary table, #summary tbody { display: block; }
+        #overview tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+        #overview tbody tr:first-child { padding-top: 0; }
+        #overview tbody :is(td,th) { border: none; padding: 0; width: auto; }
+        #overview tbody th, #overview tbody td:first-of-type { grid-column: 1 / -1; width: auto; }
+        #overview .context { display: inline; margin-left: .7rem; font-weight: 400; }
+        #overview td[data-label]::before { content: attr(data-label); display: block; font-size: .85rem; margin: 0 0 .15rem; }
+        #summary tbody tr { display: grid; padding: 1rem 0; gap: .45rem; border-bottom: 1px solid var(--rule); }
+        #summary tbody tr > td { width: auto; padding: 0; border: none; }
         #feedback { display: block; }
-        #feedback nav { display: flex; flex-wrap: wrap; position: static; gap: .4rem 1rem; margin-bottom: 1.5rem; }
+        #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
         #feedback nav strong { width: 100%; }
+      }
+      @media (max-height: 730px) { #feedback nav { position: static; } }
+      @media screen and (max-width: 720px) {
+        :root { --bar: 3rem; }
+        .sections { justify-content: space-between; gap: 0; font-size: clamp(.8rem, 3.4vw, 1rem); }
+        .sections a:last-child { margin-left: 0; }
+        .sections .wide { display: none; }
+        main > section { margin-top: 2rem; }
+        .meta { font-size: .84rem; }
+        .meta b { font-size: .76rem; }
+        .links { gap: .5rem 1rem; }
+        .findings { grid-template-columns: 1fr; gap: .6rem; }
+        .findings div { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: .4rem; }
+        .findings strong { font-size: 1.35rem; }
+        .findings small { grid-column: 1 / -1; }
         table { font-size: clamp(.8rem, 3.6vw, 1rem); }
-        td, th { padding: .6rem .2rem; }
+        td, th { padding: .55rem .24rem; }
+        #overview table, #summary table { font-size: 1rem; }
+        .chart tr > :first-child { width: 29%; }
+        .chart span { margin: 0; padding-bottom: .8rem; }
+        .chart b { left: 0; }
+        .chart span::before { inset: auto auto 0 0; height: .55rem; }
+        .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
+        .overview-chart figcaption { text-align: left; }
+        .zoom { display: block; margin: .5rem 0; padding: .4rem .7rem; font: inherit; font-size: .9rem; font-weight: 700; border: 1px solid #767676; background: white; color: inherit; cursor: pointer; }
+        .zoom[aria-pressed="true"] + .plot svg { min-width: 830px; }
       }
       @media print {
-        body { padding: 0; font-size: 11pt; }
-        #feedback { display: block; break-before: page; }
-        header nav, #feedback nav, footer, figcaption { display: none; }
-        h2, h3, h4 { break-after: avoid; }
-        table, pre { break-inside: avoid; }
+        body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
+        nav, footer, .links, .meta a, .overview-chart figcaption { display: none !important; }
+        #feedback { display: block; }
+        main > section:not(#overview), #day-01 > article { break-before: page; }
+        h2, h3, h4, summary { break-after: avoid; }
+        table, figure, .findings, pre, tr { break-inside: avoid; }
+        #summary table { break-inside: auto; }
+        td, th { padding: .35rem; font-size: 9pt; }
         pre { color: inherit; background: none; }
+        .plot svg { min-width: 0; max-height: 320px; }
+        details::details-content { content-visibility: visible; }
       }
     </style>
   </head>
-  <body>
+  <body id="top">
+    <header>
+      <div class="meta">
+        <b>Advent of Code 2026</b>
+        <a href="" download="cuda-x-benchmarks.html">Download HTML</a>
+      </div>
+      <h1>CUDA-X Data Science benchmarks</h1>
+      <p>How large does the input need to be before an NVIDIA L4 beats an Intel Xeon?</p>
+    </header>
+    <nav class="sections" aria-label="Report sections">
+      <a href="#top" aria-current="location">Overview</a>
+      <a href="#day-01">Day 1</a>
+      <a href="#day-02">Day 2</a>
+      <a href="#summary">Libraries</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#run">Run<span class="wide"> benchmarks</span></a>
+    </nav>
     <main>
-      <header id="top">
-        <h1>CUDA-X Data Science — Advent of Code 2026</h1>
-        <nav aria-label="Benchmarks and feedback">
-          <ul>
-            <li>
-              <h2>Day 1</h2>
-              <div>
-                <p>Multiply the three most common IDs in the list. Repeat with the three rarest.</p>
-                <div class="links">
-                  <a href="./day-01.html">Part 1 · pandas, NumPy, cuDF, CuPy</a>
-                  <a href="./day-01-engines.html">Part 1 · Polars and DuckDB</a>
-                  <a href="#cupy">Part 2 · CuPy kernel</a>
-                </div>
-              </div>
-            </li>
-            <li>
-              <h2>Day 2</h2>
-              <div>
-                <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
-                <div class="links">
-                  <a href="./day-02.html">Parts 1 and 2 · CPU vs. GPU</a>
-                  <a href="./day-02.html#speedup">Part 1 · Speedup chart</a>
-                </div>
-              </div>
-            </li>
-          </ul>
-          <div class="links">
-            <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/summary.md">CUDA-X libraries for all 12 puzzles</a>
-            <a href="#feedback">CUDA-X feedback</a>
-          </div>
+      <section id="overview" aria-label="Fastest methods on the original inputs">
+        <table aria-label="Fastest methods and median times on the original inputs">
+          <thead>
+            <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">Fastest · Part 1</th><th scope="col">Fastest · Part 2</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a href="#day-01">Day 1</a><span class="context">1,993 IDs</span></th>
+              <td>Multiply the three most common IDs in the list. Repeat with the three rarest.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-01-arrays">NumPy</a><span class="time">10.745 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-01-part-2">Fused CuPy</a><span class="time">11.842 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-02">Day 2</a><span class="context">994 instructions</span></th>
+              <td>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-02-part-1">NumPy</a><span class="time">2.685 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-02-part-2">Python byte search</a><span class="time">0.499 µs</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="day-01" aria-labelledby="day-01-title">
+        <h2 id="day-01-title">Day 1 · Counting IDs</h2>
+        <nav class="links" aria-label="Day 1 sections">
+          <a href="#day-01-arrays">Arrays and DataFrames</a>
+          <a href="#day-01-engines">Polars and DuckDB</a>
+          <a href="#day-01-part-2">Rarest IDs</a>
+          <a href="#day-1">Day 1 feedback</a>
         </nav>
-      </header>
-      <figure>
-        <a href="./day-01-speedup.svg">
-          <img src="./day-01-speedup.svg" width="2560" height="1440" alt="Day 1 speedups on an NVIDIA L4. The fused Part 2 kernel achieved 1.48× versus NumPy on 1,993 puzzle IDs. Part 1 ranged from 0.75× to 2.29× on 10 million synthetic IDs.">
-        </a>
-        <figcaption>Download the Day 1 chart as <a href="./day-01-speedup.png" download>PNG</a> or <a href="./day-01-speedup.svg" download>SVG</a>.</figcaption>
-      </figure>
+        <figure class="overview-chart">
+          <div class="plot" tabindex="0" role="img" aria-label="The custom CuPy kernel reached 1.48 times NumPy’s speed on 1,993 IDs in Part 2. Part 1 ratios ranged from 0.75 to 2.29 on 10 million synthetic IDs.">
+<!-- Begin chart -->
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1152pt" height="648pt" viewBox="0 0 1152 648" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>GPU Speedup on Day 1 of Advent of Code 2026</title>
+ <g id="overview-figure_1">
+  <g id="overview-patch_1">
+   <path d="M 0 648
+L 1152 648
+L 1152 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="overview-axes_1">
+   <g id="overview-line2d_1">
+    <path d="M 284.500253 544.644
+L 284.500253 155.4552
+" style="fill: none; stroke: #e0e0e0; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_2">
+    <path d="M 823.752911 544.644
+L 823.752911 155.4552
+" style="fill: none; stroke: #e0e0e0; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_3">
+    <path d="M 115.2 469.8
+L 1105.92 469.8
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke: #4b4b4b; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_4">
+    <path d="M 115.2 424.604348
+L 1105.92 424.604348
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_5">
+    <path d="M 115.2 379.408696
+L 1105.92 379.408696
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke-dasharray: 6,4.8; stroke-dashoffset: 0; stroke: #4b4b4b; stroke-width: 1.2"/>
+   </g>
+   <g id="overview-line2d_6">
+    <path d="M 115.2 334.213043
+L 1105.92 334.213043
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_7">
+    <path d="M 115.2 289.017391
+L 1105.92 289.017391
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="overview-line2d_8">
+    <path d="M 115.2 243.821739
+L 1105.92 243.821739
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.8; stroke-linecap: square"/>
+   </g>
+   <g id="overview-patch_2">
+    <path d="M 188.50407 469.8
+L 217.466563 469.8
+L 217.466563 335.793098
+L 188.50407 335.793098
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_3">
+    <path d="M 351.533943 469.8
+L 380.496436 469.8
+L 380.496436 312.869058
+L 351.533943 312.869058
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_4">
+    <path d="M 476.941538 469.8
+L 505.904031 469.8
+L 505.904031 319.177505
+L 476.941538 319.177505
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_5">
+    <path d="M 602.349133 469.8
+L 631.311626 469.8
+L 631.311626 397.272198
+L 602.349133 397.272198
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_6">
+    <path d="M 727.756728 469.8
+L 756.719221 469.8
+L 756.719221 402.318601
+L 727.756728 402.318601
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_7">
+    <path d="M 890.786602 469.8
+L 919.749095 469.8
+L 919.749095 262.7791
+L 890.786602 262.7791
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+   <g id="overview-patch_8">
+    <path d="M 1016.194197 469.8
+L 1045.15669 469.8
+L 1045.15669 305.778644
+L 1016.194197 305.778644
+z
+" clip-path="url(#overview-p3db1c7bac2)" style="fill: #76b900"/>
+   </g>
+  </g>
+  <g id="overview-text_1">
+   <!-- GPU Speedup on Day 1 of Advent of Code 2026 -->
+   <g style="fill: #1a1a1a" transform="translate(57.6 58.471) scale(0.32 -0.32)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-90" d="M 2464 -90
+Q 333 -90 333 2099
+L 333 2349
+Q 333 3046 579 3542
+Q 826 4038 1286 4304
+Q 1747 4570 2394 4570
+L 2451 4570
+Q 3098 4570 3542 4291
+Q 3987 4013 4186 3494
+L 3328 3194
+Q 3149 3750 2445 3750
+L 2400 3750
+Q 1850 3750 1558 3395
+Q 1267 3040 1267 2362
+L 1267 2074
+Q 1267 1382 1555 1056
+Q 1843 730 2458 730
+L 2496 730
+Q 2746 730 2970 768
+Q 3194 806 3360 883
+L 3360 1709
+L 2400 1709
+L 2509 2490
+L 4256 2490
+L 4256 429
+Q 3930 173 3482 41
+Q 3034 -90 2515 -90
+L 2464 -90
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-99" d="M 531 0
+L 531 4480
+L 2227 4480
+Q 2746 4480 3126 4304
+Q 3507 4128 3715 3805
+Q 3923 3482 3923 3027
+L 3923 2906
+Q 3923 2208 3462 1827
+Q 3002 1446 2227 1446
+L 1466 1446
+L 1466 0
+L 531 0
+z
+M 1466 2253
+L 2202 2253
+Q 2534 2253 2761 2400
+Q 2989 2547 2989 2886
+L 2989 3046
+Q 2989 3373 2761 3523
+Q 2534 3674 2202 3674
+L 1466 3674
+L 1466 2253
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-9e" d="M 4128 4480
+L 4128 1760
+Q 4128 883 3654 396
+Q 3181 -90 2304 -90
+L 2240 -90
+Q 1370 -90 893 396
+Q 416 883 416 1760
+L 416 4480
+L 1350 4480
+L 1350 1741
+Q 1350 1210 1587 970
+Q 1824 730 2246 730
+L 2298 730
+Q 2720 730 2957 970
+Q 3194 1210 3194 1741
+L 3194 4480
+L 4128 4480
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-3" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-9c" d="M 1965 -90
+Q 563 -90 179 902
+L 966 1306
+Q 1190 710 1965 710
+L 2048 710
+Q 2861 710 2861 1235
+L 2861 1299
+Q 2861 1504 2720 1651
+Q 2579 1798 2317 1830
+L 1619 1914
+Q 979 1990 646 2313
+Q 314 2637 314 3194
+L 314 3270
+Q 314 3667 518 3958
+Q 723 4250 1097 4410
+Q 1472 4570 1978 4570
+L 2074 4570
+Q 2688 4570 3110 4323
+Q 3533 4077 3718 3610
+L 2899 3264
+Q 2726 3770 2067 3770
+L 1984 3770
+Q 1638 3770 1443 3635
+Q 1248 3501 1248 3277
+L 1248 3213
+Q 1248 2822 1786 2752
+L 2483 2669
+Q 3136 2592 3465 2240
+Q 3795 1888 3795 1325
+L 3795 1248
+Q 3795 608 3347 259
+Q 2899 -90 2061 -90
+L 1965 -90
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b3" d="M 416 -1280
+L 416 3302
+L 1197 3302
+L 1197 2893
+Q 1536 3392 2240 3392
+L 2285 3392
+Q 2688 3392 2998 3203
+Q 3309 3014 3485 2646
+Q 3661 2278 3661 1741
+L 3661 1549
+Q 3661 1024 3485 656
+Q 3309 288 2998 99
+Q 2688 -90 2285 -90
+L 2240 -90
+Q 1645 -90 1312 307
+L 1312 -1280
+L 416 -1280
+z
+M 1997 678
+L 2048 678
+Q 2355 678 2560 883
+Q 2765 1088 2765 1542
+L 2765 1754
+Q 2765 2208 2560 2416
+Q 2355 2624 2048 2624
+L 1997 2624
+Q 1830 2624 1667 2537
+Q 1504 2451 1401 2262
+Q 1299 2074 1299 1754
+L 1299 1549
+Q 1299 1235 1404 1043
+Q 1510 851 1673 764
+Q 1837 678 1997 678
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-a8" d="M 1830 -90
+Q 1075 -90 659 339
+Q 243 768 243 1549
+L 243 1741
+Q 243 2522 665 2957
+Q 1088 3392 1830 3392
+L 1882 3392
+Q 2586 3392 2979 2966
+Q 3373 2541 3373 1792
+L 3373 1389
+L 1126 1389
+Q 1171 627 1830 627
+L 1920 627
+Q 2426 627 2630 966
+L 3277 538
+Q 3098 243 2742 76
+Q 2387 -90 1926 -90
+L 1830 -90
+z
+M 1133 1990
+L 2502 1990
+L 2502 2010
+Q 2502 2675 1882 2675
+L 1830 2675
+Q 1216 2675 1133 1990
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-a7" d="M 1619 -90
+Q 1222 -90 908 99
+Q 595 288 419 659
+Q 243 1030 243 1562
+L 243 1754
+Q 243 2285 419 2649
+Q 595 3014 908 3203
+Q 1222 3392 1619 3392
+L 1664 3392
+Q 2259 3392 2592 2995
+L 2592 4672
+L 3488 4672
+L 3488 0
+L 2707 0
+L 2707 410
+Q 2368 -90 1664 -90
+L 1619 -90
+z
+M 1856 678
+L 1907 678
+Q 2080 678 2240 764
+Q 2400 851 2502 1043
+Q 2605 1235 2605 1549
+L 2605 1754
+Q 2605 2067 2499 2259
+Q 2394 2451 2234 2537
+Q 2074 2624 1907 2624
+L 1856 2624
+Q 1549 2624 1344 2419
+Q 1139 2214 1139 1760
+L 1139 1549
+Q 1139 1094 1344 886
+Q 1549 678 1856 678
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b8" d="M 1562 -90
+Q 1018 -90 698 259
+Q 378 608 378 1254
+L 378 3302
+L 1274 3302
+L 1274 1376
+Q 1274 1043 1402 860
+Q 1530 678 1805 678
+L 1856 678
+Q 2010 678 2150 761
+Q 2291 845 2384 1021
+Q 2477 1197 2477 1472
+L 2477 3302
+L 3373 3302
+L 3373 0
+L 2592 0
+L 2592 410
+Q 2432 166 2182 38
+Q 1933 -90 1626 -90
+L 1562 -90
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b2" d="M 1856 -90
+Q 1395 -90 1030 102
+Q 666 294 454 662
+Q 243 1030 243 1555
+L 243 1747
+Q 243 2278 454 2643
+Q 666 3008 1030 3200
+Q 1395 3392 1856 3392
+L 1901 3392
+Q 2362 3392 2726 3200
+Q 3091 3008 3302 2643
+Q 3514 2278 3514 1747
+L 3514 1555
+Q 3514 1030 3302 662
+Q 3091 294 2726 102
+Q 2362 -90 1901 -90
+L 1856 -90
+z
+M 1856 678
+L 1901 678
+Q 2214 678 2416 883
+Q 2618 1088 2618 1536
+L 2618 1766
+Q 2618 2214 2416 2419
+Q 2214 2624 1901 2624
+L 1856 2624
+Q 1542 2624 1340 2419
+Q 1139 2214 1139 1766
+L 1139 1536
+Q 1139 1088 1340 883
+Q 1542 678 1856 678
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b1" d="M 416 0
+L 416 3302
+L 1197 3302
+L 1197 2893
+Q 1363 3130 1622 3261
+Q 1882 3392 2202 3392
+L 2266 3392
+Q 2829 3392 3158 3043
+Q 3488 2694 3488 2048
+L 3488 0
+L 2592 0
+L 2592 1926
+Q 2592 2259 2454 2441
+Q 2317 2624 2022 2624
+L 1971 2624
+Q 1811 2624 1660 2541
+Q 1510 2458 1411 2285
+Q 1312 2112 1312 1830
+L 1312 0
+L 416 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-8d" d="M 531 0
+L 531 4480
+L 2317 4480
+Q 2995 4480 3459 4217
+Q 3923 3955 4163 3481
+Q 4403 3008 4403 2368
+L 4403 2118
+Q 4403 1133 3865 566
+Q 3328 0 2317 0
+L 531 0
+z
+M 1466 806
+L 2291 806
+Q 2861 806 3165 1123
+Q 3469 1440 3469 2099
+L 3469 2387
+Q 3469 3021 3165 3347
+Q 2861 3674 2291 3674
+L 1466 3674
+L 1466 806
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-a4" d="M 1370 -90
+Q 838 -90 547 172
+Q 256 435 256 909
+Q 256 1344 521 1606
+Q 787 1869 1293 1933
+L 2330 2067
+L 2330 2093
+Q 2330 2675 1798 2675
+L 1734 2675
+Q 1498 2675 1338 2588
+Q 1178 2502 1069 2285
+L 384 2643
+Q 531 2982 880 3187
+Q 1229 3392 1728 3392
+L 1824 3392
+Q 3226 3392 3226 2080
+L 3226 0
+L 2445 0
+L 2445 416
+Q 2291 179 2019 44
+Q 1747 -90 1402 -90
+L 1370 -90
+z
+M 2330 1466
+L 1645 1370
+Q 1350 1325 1235 1245
+Q 1120 1165 1120 986
+Q 1120 813 1251 713
+Q 1382 614 1600 614
+L 1651 614
+Q 1971 614 2150 800
+Q 2330 986 2330 1306
+L 2330 1466
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-bc" d="M 448 -1280
+L 448 -525
+L 678 -525
+Q 960 -525 1097 -435
+Q 1235 -346 1318 -83
+L 1344 6
+L 70 3302
+L 1037 3302
+L 1805 973
+L 2490 3302
+L 3392 3302
+L 2227 -45
+Q 2093 -435 1955 -678
+Q 1818 -922 1648 -1053
+Q 1478 -1184 1251 -1232
+Q 1024 -1280 704 -1280
+L 448 -1280
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-21" d="M 1645 0
+L 1645 3616
+L 877 3616
+L 986 4403
+L 2560 4403
+L 2560 0
+L 1645 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-a9" d="M 787 0
+L 787 2554
+L 128 2554
+L 128 3302
+L 787 3302
+L 787 3443
+Q 787 4058 1094 4384
+Q 1402 4710 2118 4710
+L 2688 4710
+L 2688 3955
+L 2150 3955
+Q 1901 3955 1792 3830
+Q 1683 3706 1683 3475
+L 1683 3302
+L 2688 3302
+L 2579 2554
+L 1683 2554
+L 1683 0
+L 787 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-8a" d="M 77 0
+L 1805 4480
+L 2643 4480
+L 4378 0
+L 3366 0
+L 3046 902
+L 1350 902
+L 1030 0
+L 77 0
+z
+M 1626 1670
+L 2771 1670
+L 2202 3277
+L 1626 1670
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b9" d="M 1312 0
+L 70 3302
+L 1018 3302
+L 1728 1094
+L 2458 3302
+L 3347 3302
+L 2106 0
+L 1312 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b7" d="M 2003 -38
+Q 1318 -38 1033 256
+Q 749 550 749 1133
+L 749 2554
+L 58 2554
+L 58 3302
+L 749 3302
+L 749 4243
+L 1645 4243
+L 1645 3302
+L 2662 3302
+L 2554 2554
+L 1645 2554
+L 1645 1165
+Q 1645 928 1763 822
+Q 1882 717 2086 717
+L 2662 717
+L 2662 -38
+L 2003 -38
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-8c" d="M 2368 -90
+Q 1370 -90 851 492
+Q 333 1075 333 2118
+L 333 2368
+Q 333 3046 569 3539
+Q 806 4032 1260 4301
+Q 1715 4570 2368 4570
+L 2419 4570
+Q 3104 4570 3558 4269
+Q 4013 3968 4198 3418
+L 3328 3110
+Q 3238 3443 2998 3596
+Q 2758 3750 2419 3750
+L 2381 3750
+Q 1856 3750 1561 3411
+Q 1267 3072 1267 2387
+L 1267 2099
+Q 1267 1389 1552 1059
+Q 1837 730 2381 730
+L 2419 730
+Q 2765 730 3014 880
+Q 3264 1030 3366 1363
+L 4218 1030
+Q 4026 499 3565 204
+Q 3104 -90 2419 -90
+L 2368 -90
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-22" d="M 384 0
+L 384 678
+Q 384 1139 608 1510
+Q 832 1882 1242 2099
+L 1990 2502
+Q 2502 2771 2502 3162
+L 2502 3226
+Q 2502 3430 2336 3564
+Q 2170 3699 1914 3699
+L 1882 3699
+Q 1581 3699 1405 3584
+Q 1229 3469 1146 3219
+L 378 3558
+Q 691 4480 1888 4480
+L 1958 4480
+Q 2624 4480 3014 4147
+Q 3405 3814 3405 3251
+L 3405 3149
+Q 3405 2714 3184 2410
+Q 2963 2106 2432 1818
+L 1773 1459
+Q 1389 1248 1363 806
+L 3418 806
+L 3418 0
+L 384 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-20" d="M 1894 -77
+Q 1030 -77 582 451
+Q 134 979 134 1965
+L 134 2438
+Q 134 3430 582 3955
+Q 1030 4480 1894 4480
+L 1952 4480
+Q 2816 4480 3264 3955
+Q 3712 3430 3712 2438
+L 3712 1965
+Q 3712 979 3264 451
+Q 2816 -77 1952 -77
+L 1894 -77
+z
+M 1894 723
+L 1952 723
+Q 2797 723 2797 1978
+L 2797 2426
+Q 2797 3680 1952 3680
+L 1894 3680
+Q 1050 3680 1050 2426
+L 1050 1978
+Q 1050 723 1894 723
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-26" d="M 2003 -77
+Q 282 -77 282 1933
+L 282 2432
+Q 282 3437 717 3958
+Q 1152 4480 1990 4480
+L 2042 4480
+Q 3110 4480 3418 3686
+L 2643 3379
+Q 2509 3699 2022 3699
+L 1984 3699
+Q 1178 3699 1178 2515
+L 1178 2451
+Q 1344 2662 1606 2780
+Q 1869 2899 2189 2899
+L 2234 2899
+Q 2630 2899 2940 2716
+Q 3251 2534 3430 2217
+Q 3610 1901 3610 1498
+L 3610 1395
+Q 3610 966 3411 633
+Q 3213 301 2861 112
+Q 2509 -77 2054 -77
+L 2003 -77
+z
+M 1926 691
+L 1965 691
+Q 2291 691 2499 880
+Q 2707 1069 2707 1370
+L 2707 1459
+Q 2707 1760 2499 1949
+Q 2291 2138 1965 2138
+L 1926 2138
+Q 1600 2138 1392 1949
+Q 1184 1760 1184 1459
+L 1184 1370
+Q 1184 1069 1392 880
+Q 1600 691 1926 691
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-90"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(72.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9e" transform="translate(137.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(208.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9c" transform="translate(233.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b3" transform="translate(296.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(357.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(413.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a7" transform="translate(469.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(530.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b3" transform="translate(589.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(650.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(675.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b1" transform="translate(734.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(794.609375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8d" transform="translate(819.609375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(892.609375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bc" transform="translate(946.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1001 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-21" transform="translate(1026 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1086 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(1111 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a9" transform="translate(1168.703125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1211.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8a" transform="translate(1236.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a7" transform="translate(1305.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b9" transform="translate(1366.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(1417.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b1" transform="translate(1473.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(1533.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1578.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(1603.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a9" transform="translate(1661.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1703.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8c" transform="translate(1728.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(1797.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a7" transform="translate(1856.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(1917.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1973.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-22" transform="translate(1998.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-20" transform="translate(2058.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-22" transform="translate(2118.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-26" transform="translate(2178.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_2">
+   <!-- Part 2 took 11.84 microseconds on an NVIDIA L4 and 17.56 microseconds on an Intel Xeon. -->
+   <g style="fill: #4b4b4b" transform="translate(57.6 100.792) scale(0.16 -0.16)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-99" d="M 608 0
+L 608 4480
+L 2182 4480
+Q 2944 4480 3363 4137
+Q 3782 3795 3782 3168
+L 3782 3014
+Q 3782 2387 3356 2041
+Q 2931 1696 2182 1696
+L 1139 1696
+L 1139 0
+L 608 0
+z
+M 1139 2150
+L 2176 2150
+Q 2688 2150 2969 2361
+Q 3251 2573 3251 3002
+L 3251 3174
+Q 3251 3603 2969 3814
+Q 2688 4026 2176 4026
+L 1139 4026
+L 1139 2150
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a4" d="M 1357 -77
+Q 832 -77 550 172
+Q 269 422 269 890
+Q 269 1274 509 1520
+Q 749 1766 1216 1830
+L 2496 2003
+L 2496 2029
+Q 2496 2906 1715 2906
+L 1645 2906
+Q 1030 2906 806 2432
+L 397 2630
+Q 544 2963 867 3148
+Q 1190 3334 1645 3334
+L 1741 3334
+Q 2362 3334 2685 3008
+Q 3008 2682 3008 2061
+L 3008 0
+L 2541 0
+L 2541 582
+Q 2394 275 2093 99
+Q 1792 -77 1414 -77
+L 1357 -77
+z
+M 2496 1613
+L 1434 1459
+Q 1062 1408 915 1286
+Q 768 1165 768 915
+Q 768 640 944 493
+Q 1120 346 1453 346
+L 1517 346
+Q 1958 346 2227 627
+Q 2496 909 2496 1376
+L 2496 1613
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b5" d="M 512 0
+L 512 3258
+L 979 3258
+L 979 2573
+Q 1094 2893 1328 3088
+Q 1562 3283 2010 3283
+L 2310 3283
+L 2310 2816
+L 1984 2816
+Q 1568 2816 1296 2531
+Q 1024 2246 1024 1658
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b7" d="M 1862 -26
+Q 1299 -26 1062 236
+Q 826 499 826 954
+L 826 2835
+L 128 2835
+L 128 3258
+L 826 3258
+L 826 4243
+L 1338 4243
+L 1338 3258
+L 2464 3258
+L 2394 2835
+L 1338 2835
+L 1338 986
+Q 1338 678 1478 540
+Q 1619 403 1914 403
+L 2464 403
+L 2464 -26
+L 1862 -26
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-3" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-22" d="M 454 0
+L 454 538
+Q 454 1491 1306 1933
+L 2163 2381
+Q 2810 2714 2810 3245
+L 2810 3334
+Q 2810 3648 2573 3840
+Q 2336 4032 1952 4032
+L 1901 4032
+Q 1510 4032 1273 3885
+Q 1037 3738 909 3418
+L 467 3610
+Q 800 4480 1901 4480
+L 1971 4480
+Q 2381 4480 2685 4339
+Q 2989 4198 3158 3945
+Q 3328 3693 3328 3347
+L 3328 3238
+Q 3328 2816 3113 2521
+Q 2899 2227 2387 1965
+L 1555 1536
+Q 1261 1389 1126 1133
+Q 992 877 992 493
+L 992 461
+L 3354 461
+L 3354 0
+L 454 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b2" d="M 1818 -77
+Q 1395 -77 1059 112
+Q 723 301 528 659
+Q 333 1018 333 1517
+L 333 1741
+Q 333 2240 528 2598
+Q 723 2957 1059 3145
+Q 1395 3334 1818 3334
+L 1882 3334
+Q 2310 3334 2646 3145
+Q 2982 2957 3177 2601
+Q 3373 2246 3373 1747
+L 3373 1510
+Q 3373 1011 3177 656
+Q 2982 301 2646 112
+Q 2310 -77 1882 -77
+L 1818 -77
+z
+M 1824 365
+L 1875 365
+Q 2291 365 2576 653
+Q 2861 941 2861 1510
+L 2861 1747
+Q 2861 2317 2576 2605
+Q 2291 2893 1875 2893
+L 1824 2893
+Q 1414 2893 1129 2605
+Q 845 2317 845 1747
+L 845 1510
+Q 845 941 1129 653
+Q 1414 365 1824 365
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-ae" d="M 512 0
+L 512 4672
+L 1024 4672
+L 1024 1786
+L 2637 3258
+L 3309 3258
+L 1946 2022
+L 3411 0
+L 2790 0
+L 1568 1709
+L 1024 1216
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-21" d="M 1850 0
+L 1850 3955
+L 1139 3955
+L 1203 4403
+L 2374 4403
+L 2374 0
+L 1850 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-4" d="M 422 0
+L 422 646
+L 1024 646
+L 1024 0
+L 422 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-28" d="M 1869 -77
+Q 1126 -77 729 259
+Q 333 595 333 1158
+L 333 1280
+Q 333 1619 518 1900
+Q 704 2182 1018 2310
+Q 749 2432 598 2685
+Q 448 2938 448 3232
+L 448 3334
+Q 448 3853 832 4166
+Q 1216 4480 1875 4480
+L 1965 4480
+Q 2624 4480 3008 4166
+Q 3392 3853 3392 3334
+L 3392 3232
+Q 3392 2938 3241 2685
+Q 3091 2432 2822 2310
+Q 3136 2182 3321 1900
+Q 3507 1619 3507 1280
+L 3507 1158
+Q 3507 595 3110 259
+Q 2714 -77 1971 -77
+L 1869 -77
+z
+M 1882 371
+L 1958 371
+Q 2470 371 2726 601
+Q 2982 832 2982 1171
+L 2982 1280
+Q 2982 1619 2729 1849
+Q 2477 2080 1965 2080
+L 1875 2080
+Q 1370 2080 1114 1849
+Q 858 1619 858 1280
+L 858 1171
+Q 858 832 1114 601
+Q 1370 371 1882 371
+z
+M 1894 2509
+L 1946 2509
+Q 2400 2509 2637 2707
+Q 2874 2906 2874 3226
+L 2874 3315
+Q 2874 3635 2634 3833
+Q 2394 4032 1946 4032
+L 1894 4032
+Q 1446 4032 1206 3833
+Q 966 3635 966 3315
+L 966 3226
+Q 966 2906 1206 2707
+Q 1446 2509 1894 2509
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-24" d="M 2528 0
+L 2528 1005
+L 256 1005
+L 256 1382
+L 2522 4403
+L 3021 4403
+L 3021 1440
+L 3622 1440
+L 3565 1005
+L 3021 1005
+L 3021 0
+L 2528 0
+z
+M 2528 1440
+L 2528 3725
+L 813 1440
+L 2528 1440
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b0" d="M 512 0
+L 512 3258
+L 979 3258
+L 979 2675
+Q 1114 2976 1366 3155
+Q 1619 3334 1971 3334
+L 2029 3334
+Q 2829 3334 3078 2643
+Q 3219 2957 3491 3145
+Q 3763 3334 4128 3334
+L 4186 3334
+Q 4723 3334 5030 2995
+Q 5338 2656 5338 2003
+L 5338 0
+L 4826 0
+L 4826 1920
+Q 4826 2400 4646 2646
+Q 4467 2893 4083 2893
+L 4038 2893
+Q 3821 2893 3622 2768
+Q 3424 2643 3302 2396
+Q 3181 2150 3181 1779
+L 3181 0
+L 2669 0
+L 2669 1920
+Q 2669 2400 2489 2646
+Q 2310 2893 1926 2893
+L 1882 2893
+Q 1664 2893 1469 2768
+Q 1274 2643 1149 2396
+Q 1024 2150 1024 1779
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-ac" d="M 512 0
+L 512 3258
+L 1024 3258
+L 1024 0
+L 512 0
+z
+M 499 3942
+L 499 4525
+L 1037 4525
+L 1037 3942
+L 499 3942
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a6" d="M 1830 -77
+Q 1146 -77 739 339
+Q 333 755 333 1510
+L 333 1747
+Q 333 2246 521 2601
+Q 710 2957 1049 3145
+Q 1389 3334 1830 3334
+L 1901 3334
+Q 2330 3334 2637 3132
+Q 2944 2931 3085 2598
+L 2675 2406
+Q 2566 2630 2374 2761
+Q 2182 2893 1901 2893
+L 1837 2893
+Q 1402 2893 1123 2605
+Q 845 2317 845 1747
+L 845 1510
+Q 845 934 1117 649
+Q 1389 365 1837 365
+L 1901 365
+Q 2195 365 2390 489
+Q 2586 614 2688 826
+L 3098 627
+Q 2957 314 2646 118
+Q 2336 -77 1901 -77
+L 1830 -77
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b6" d="M 1658 -77
+Q 589 -77 262 672
+L 672 877
+Q 800 608 1040 480
+Q 1280 352 1664 352
+L 1734 352
+Q 2502 352 2502 845
+L 2502 877
+Q 2502 1306 1997 1370
+L 1267 1472
+Q 838 1530 604 1747
+Q 371 1965 371 2336
+L 371 2406
+Q 371 2822 704 3078
+Q 1037 3334 1581 3334
+L 1664 3334
+Q 2112 3334 2445 3152
+Q 2778 2970 2906 2643
+L 2496 2458
+Q 2291 2906 1664 2906
+L 1587 2906
+Q 1254 2906 1059 2771
+Q 864 2637 864 2413
+L 864 2374
+Q 864 2176 982 2070
+Q 1101 1965 1370 1926
+L 2106 1824
+Q 2528 1766 2761 1529
+Q 2995 1293 2995 915
+L 2995 845
+Q 2995 390 2675 156
+Q 2355 -77 1741 -77
+L 1658 -77
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a8" d="M 1786 -77
+Q 1114 -77 723 339
+Q 333 755 333 1510
+L 333 1747
+Q 333 2240 512 2595
+Q 691 2950 1020 3142
+Q 1350 3334 1786 3334
+L 1837 3334
+Q 2266 3334 2576 3155
+Q 2886 2976 3059 2646
+Q 3232 2317 3232 1875
+L 3232 1485
+L 838 1485
+Q 845 915 1097 633
+Q 1350 352 1786 352
+L 1882 352
+Q 2202 352 2403 467
+Q 2605 582 2726 800
+L 3117 563
+Q 2950 269 2633 96
+Q 2317 -77 1882 -77
+L 1786 -77
+z
+M 845 1875
+L 2726 1875
+L 2726 1946
+Q 2726 2419 2486 2662
+Q 2246 2906 1837 2906
+L 1786 2906
+Q 1389 2906 1129 2643
+Q 870 2381 845 1875
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b1" d="M 512 0
+L 512 3258
+L 979 3258
+L 979 2675
+Q 1114 2970 1389 3152
+Q 1664 3334 2074 3334
+L 2131 3334
+Q 2688 3334 3024 2995
+Q 3360 2656 3360 2003
+L 3360 0
+L 2848 0
+L 2848 1920
+Q 2848 2400 2637 2646
+Q 2426 2893 2029 2893
+L 1984 2893
+Q 1728 2893 1510 2768
+Q 1293 2643 1158 2396
+Q 1024 2150 1024 1779
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a7" d="M 1734 -77
+Q 1331 -77 1014 105
+Q 698 288 515 646
+Q 333 1005 333 1517
+L 333 1747
+Q 333 2259 515 2614
+Q 698 2970 1014 3152
+Q 1331 3334 1734 3334
+L 1773 3334
+Q 2144 3334 2413 3177
+Q 2682 3021 2835 2758
+L 2835 4672
+L 3347 4672
+L 3347 0
+L 2880 0
+L 2880 563
+Q 2733 275 2454 99
+Q 2176 -77 1773 -77
+L 1734 -77
+z
+M 1818 365
+L 1875 365
+Q 2144 365 2361 486
+Q 2579 608 2707 864
+Q 2835 1120 2835 1530
+L 2835 1728
+Q 2835 2138 2704 2394
+Q 2573 2650 2355 2771
+Q 2138 2893 1875 2893
+L 1818 2893
+Q 1402 2893 1123 2614
+Q 845 2336 845 1747
+L 845 1517
+Q 845 928 1123 646
+Q 1402 365 1818 365
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-97" d="M 608 0
+L 608 4480
+L 1069 4480
+L 3597 902
+L 3597 4480
+L 4102 4480
+L 4102 0
+L 3642 0
+L 1120 3571
+L 1120 0
+L 608 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-9f" d="M 1818 0
+L 96 4480
+L 672 4480
+L 2061 691
+L 3456 4480
+L 4000 4480
+L 2278 0
+L 1818 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-92" d="M 608 0
+L 608 4480
+L 1139 4480
+L 1139 0
+L 608 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-8d" d="M 608 0
+L 608 4480
+L 2240 4480
+Q 3213 4480 3741 3923
+Q 4269 3366 4269 2387
+L 4269 2099
+Q 4269 1114 3741 557
+Q 3213 0 2240 0
+L 608 0
+z
+M 1139 461
+L 2234 461
+Q 2957 461 3347 877
+Q 3738 1293 3738 2086
+L 3738 2400
+Q 3738 3194 3347 3606
+Q 2957 4019 2234 4019
+L 1139 4019
+L 1139 461
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-8a" d="M 96 0
+L 1894 4480
+L 2355 4480
+L 4160 0
+L 3590 0
+L 3162 1107
+L 1069 1107
+L 640 0
+L 96 0
+z
+M 1242 1555
+L 2982 1555
+L 2112 3802
+L 1242 1555
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-95" d="M 608 0
+L 608 4480
+L 1139 4480
+L 1139 454
+L 3283 454
+L 3283 0
+L 608 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-27" d="M 1306 0
+L 1306 506
+Q 1306 902 1421 1273
+Q 1536 1645 1805 2131
+L 2784 3942
+L 467 3942
+L 467 4403
+L 3392 4403
+L 3392 4000
+L 2259 1920
+Q 2029 1498 1929 1165
+Q 1830 832 1830 474
+L 1830 0
+L 1306 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-25" d="M 1837 -77
+Q 1293 -77 909 124
+Q 525 326 378 698
+L 806 902
+Q 1030 371 1824 371
+L 1882 371
+Q 2355 371 2633 611
+Q 2912 851 2912 1248
+L 2912 1363
+Q 2912 1779 2617 2025
+Q 2323 2272 1811 2272
+L 1760 2272
+Q 1242 2272 832 2010
+L 531 2157
+L 634 4403
+L 3187 4403
+L 3187 3942
+L 1069 3942
+L 1018 2522
+Q 1395 2714 1882 2714
+L 1946 2714
+Q 2394 2714 2726 2547
+Q 3059 2381 3244 2080
+Q 3430 1779 3430 1376
+L 3430 1248
+Q 3430 640 3020 281
+Q 2611 -77 1914 -77
+L 1837 -77
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-26" d="M 1939 -77
+Q 1203 -77 784 384
+Q 365 845 365 1658
+L 365 2432
+Q 365 3430 781 3955
+Q 1197 4480 1984 4480
+L 2054 4480
+Q 3046 4480 3354 3718
+L 2893 3546
+Q 2784 3802 2579 3917
+Q 2374 4032 2035 4032
+L 1978 4032
+Q 864 4032 864 2438
+L 864 2285
+Q 1030 2566 1334 2720
+Q 1638 2874 2029 2874
+L 2093 2874
+Q 2515 2874 2838 2694
+Q 3162 2515 3344 2198
+Q 3526 1882 3526 1472
+L 3526 1350
+Q 3526 941 3331 617
+Q 3136 294 2793 108
+Q 2451 -77 2003 -77
+L 1939 -77
+z
+M 1914 365
+L 1978 365
+Q 2432 365 2720 637
+Q 3008 909 3008 1344
+L 3008 1453
+Q 3008 1888 2720 2160
+Q 2432 2432 1978 2432
+L 1914 2432
+Q 1453 2432 1168 2160
+Q 883 1888 883 1453
+L 883 1344
+Q 883 915 1168 640
+Q 1453 365 1914 365
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-af" d="M 512 0
+L 512 4672
+L 1024 4672
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a1" d="M 3450 0
+L 2099 1907
+L 749 0
+L 147 0
+L 1779 2298
+L 230 4480
+L 845 4480
+L 2118 2682
+L 3386 4480
+L 3987 4480
+L 2438 2298
+L 4070 0
+L 3450 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-99"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(59.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(113.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(154.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(196.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(222.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(282.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(308.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(350.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(408.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ae" transform="translate(466.28125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(521.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(546.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(606.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(666.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-28" transform="translate(689.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-24" transform="translate(749.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(809.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(835.265625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(925.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(949.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(1002.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(1039.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(1097.28125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(1148.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(1203.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(1256.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(1314.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(1373.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(1434.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1485.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(1510.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(1568.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1628.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(1654.28125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(1708.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1768.375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-97" transform="translate(1794.171875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-9f" transform="translate(1867.765625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(1931.765625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(1959.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(2032.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8a" transform="translate(2059.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2125.859375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-95" transform="translate(2151.65625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-24" transform="translate(2206.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2266.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(2292.546875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(2346.84375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(2406.640625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2466.9375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(2492.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-27" transform="translate(2552.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(2612.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-25" transform="translate(2635.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-26" transform="translate(2695.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2755.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(2781.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(2871.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(2895.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(2948.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(2985.34375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(3043.140625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(3094.046875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(3149.25 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(3202.15625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3259.953125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(3319.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(3380.046875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3430.953125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(3456.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3514.546875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3574.34375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(3600.140625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3654.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3714.234375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(3740.03125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3767.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(3825.625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(3868.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(3923.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3947.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a1" transform="translate(3973.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(4037.234375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(4092.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(4150.234375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(4210.03125 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_3">
+   <!-- Part 2 · Puzzle -->
+   <g style="fill: #1a1a1a" transform="translate(149.554066 165.592) scale(0.16 -0.16)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-b5" d="M 416 0
+L 416 3302
+L 1197 3302
+L 1197 2739
+Q 1331 3027 1536 3184
+Q 1741 3341 2093 3341
+L 2445 3341
+L 2445 2515
+L 2125 2515
+Q 1933 2515 1747 2438
+Q 1562 2362 1437 2173
+Q 1312 1984 1312 1651
+L 1312 0
+L 416 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-88" d="M 346 1792
+L 346 2765
+L 1286 2765
+L 1286 1792
+L 346 1792
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-bd" d="M 198 0
+L 198 678
+L 1728 2547
+L 237 2547
+L 237 3302
+L 2867 3302
+L 2867 2624
+L 1338 755
+L 2906 755
+L 2906 0
+L 198 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-af" d="M 416 0
+L 416 4672
+L 1312 4672
+L 1312 0
+L 416 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-99"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(60.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(116.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(159.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(204.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-22" transform="translate(229.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(289.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-88" transform="translate(314.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(340.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(365.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(428.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bd" transform="translate(487.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bd" transform="translate(536.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-af" transform="translate(584.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(611.796875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_4">
+   <!-- 1,993 IDs -->
+   <g style="fill: #4b4b4b" transform="translate(174.56102 191.17) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-6" d="M 506 -902
+L 314 -653
+L 493 -512
+Q 614 -422 659 -352
+Q 704 -282 704 -115
+L 704 0
+L 422 0
+L 422 646
+L 1024 646
+L 1024 -115
+Q 1024 -294 989 -406
+Q 954 -518 874 -601
+Q 794 -685 653 -794
+L 506 -902
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-29" d="M 1792 -77
+Q 794 -77 493 685
+L 947 858
+Q 1056 602 1264 486
+Q 1472 371 1805 371
+L 1869 371
+Q 2976 371 2976 1965
+L 2976 2125
+Q 2810 1843 2506 1689
+Q 2202 1536 1811 1536
+L 1747 1536
+Q 1331 1536 1004 1715
+Q 678 1894 496 2211
+Q 314 2528 314 2938
+L 314 3053
+Q 314 3469 509 3792
+Q 704 4115 1049 4297
+Q 1395 4480 1837 4480
+L 1907 4480
+Q 2643 4480 3059 4022
+Q 3475 3565 3475 2752
+L 3475 1971
+Q 3475 979 3059 451
+Q 2643 -77 1862 -77
+L 1792 -77
+z
+M 1869 1971
+L 1926 1971
+Q 2387 1971 2672 2246
+Q 2957 2522 2957 2957
+L 2957 3059
+Q 2957 3494 2672 3766
+Q 2387 4038 1926 4038
+L 1869 4038
+Q 1408 4038 1120 3766
+Q 832 3494 832 3059
+L 832 2957
+Q 832 2515 1120 2243
+Q 1408 1971 1869 1971
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-23" d="M 1805 -77
+Q 627 -77 320 646
+L 749 851
+Q 864 608 1113 489
+Q 1363 371 1792 371
+L 1850 371
+Q 2317 371 2592 588
+Q 2867 806 2867 1171
+L 2867 1280
+Q 2867 1645 2611 1862
+Q 2355 2080 1920 2080
+L 1242 2080
+L 1242 2522
+L 1914 2522
+Q 2310 2522 2534 2710
+Q 2758 2899 2758 3226
+L 2758 3315
+Q 2758 3648 2508 3840
+Q 2259 4032 1837 4032
+L 1786 4032
+Q 1005 4032 800 3514
+L 371 3712
+Q 525 4083 896 4281
+Q 1267 4480 1805 4480
+L 1875 4480
+Q 2298 4480 2611 4336
+Q 2925 4192 3097 3933
+Q 3270 3674 3270 3322
+L 3270 3219
+Q 3270 2931 3116 2691
+Q 2963 2451 2694 2323
+Q 3008 2189 3197 1917
+Q 3386 1645 3386 1293
+L 3386 1171
+Q 3386 595 2979 259
+Q 2573 -77 1875 -77
+L 1805 -77
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-21"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-6" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-29" transform="translate(82.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-29" transform="translate(142.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-23" transform="translate(202.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(262.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(288.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(315.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(386.390625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_5">
+   <!-- Part 1 · Host memory -->
+   <g style="fill: #1a1a1a" transform="translate(472.895332 165.352) scale(0.16 -0.16)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-91" d="M 531 0
+L 531 4480
+L 1466 4480
+L 1466 2682
+L 3373 2682
+L 3373 4480
+L 4307 4480
+L 4307 0
+L 3373 0
+L 3373 1875
+L 1466 1875
+L 1466 0
+L 531 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b6" d="M 1645 -90
+Q 493 -90 192 666
+L 890 1018
+Q 979 826 1158 733
+Q 1338 640 1651 640
+L 1734 640
+Q 2285 640 2285 928
+L 2285 954
+Q 2285 1197 1965 1242
+L 1299 1331
+Q 813 1402 553 1648
+Q 294 1894 294 2310
+L 294 2374
+Q 294 2848 656 3120
+Q 1018 3392 1619 3392
+L 1715 3392
+Q 2214 3392 2560 3197
+Q 2906 3002 3059 2643
+L 2349 2330
+Q 2195 2662 1709 2662
+L 1626 2662
+Q 1158 2662 1158 2387
+L 1158 2362
+Q 1158 2259 1228 2198
+Q 1299 2138 1459 2112
+L 2150 2016
+Q 2630 1952 2889 1680
+Q 3149 1408 3149 992
+L 3149 928
+Q 3149 422 2790 166
+Q 2432 -90 1741 -90
+L 1645 -90
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-b0" d="M 416 0
+L 416 3302
+L 1197 3302
+L 1197 2899
+Q 1357 3136 1600 3264
+Q 1843 3392 2150 3392
+L 2214 3392
+Q 2906 3392 3206 2854
+Q 3373 3110 3632 3251
+Q 3891 3392 4224 3392
+L 4288 3392
+Q 4826 3392 5142 3043
+Q 5459 2694 5459 2048
+L 5459 0
+L 4563 0
+L 4563 1926
+Q 4563 2259 4438 2441
+Q 4314 2624 4045 2624
+L 3994 2624
+Q 3776 2624 3581 2435
+Q 3386 2246 3386 1830
+L 3386 0
+L 2490 0
+L 2490 1926
+Q 2490 2259 2365 2441
+Q 2240 2624 1971 2624
+L 1920 2624
+Q 1702 2624 1507 2435
+Q 1312 2246 1312 1830
+L 1312 0
+L 416 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-99"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(60.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(116.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(159.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(204.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-21" transform="translate(229.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(289.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-88" transform="translate(314.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(340.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-91" transform="translate(365.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(440.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(499.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(552.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(597.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b0" transform="translate(622.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(713.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b0" transform="translate(769.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(860.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(919.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bc" transform="translate(961.296875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_6">
+   <!-- 10 million synthetic IDs -->
+   <g style="fill: #4b4b4b" transform="translate(483.374082 191.365) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-20" d="M 1882 -77
+Q 1101 -77 672 448
+Q 243 973 243 1920
+L 243 2483
+Q 243 3437 672 3958
+Q 1101 4480 1882 4480
+L 1958 4480
+Q 2739 4480 3164 3958
+Q 3590 3437 3590 2483
+L 3590 1920
+Q 3590 973 3164 448
+Q 2739 -77 1958 -77
+L 1882 -77
+z
+M 1882 390
+L 1958 390
+Q 2496 390 2781 787
+Q 3066 1184 3066 1933
+L 3066 2477
+Q 3066 3219 2781 3619
+Q 2496 4019 1958 4019
+L 1882 4019
+Q 1344 4019 1059 3619
+Q 774 3219 774 2477
+L 774 1933
+Q 774 1184 1059 787
+Q 1344 390 1882 390
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-bc" d="M 397 -1280
+L 397 -851
+L 576 -851
+Q 877 -851 1033 -716
+Q 1190 -582 1331 -198
+L 1402 -6
+L 115 3258
+L 659 3258
+L 1670 538
+L 2637 3258
+L 3155 3258
+L 1837 -218
+Q 1683 -634 1523 -867
+Q 1363 -1101 1152 -1190
+Q 941 -1280 627 -1280
+L 397 -1280
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-ab" d="M 512 0
+L 512 4672
+L 1024 4672
+L 1024 2752
+Q 1165 3014 1430 3174
+Q 1696 3334 2074 3334
+L 2131 3334
+Q 2688 3334 3024 2995
+Q 3360 2656 3360 2003
+L 3360 0
+L 2848 0
+L 2848 1920
+Q 2848 2400 2637 2646
+Q 2426 2893 2029 2893
+L 1984 2893
+Q 1728 2893 1510 2768
+Q 1293 2643 1158 2396
+Q 1024 2150 1024 1779
+L 1024 0
+L 512 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-21"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(120 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(145.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(236.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(260.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(284.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(308.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(332.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(390.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(450.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(475.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(526.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(577.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(635.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ab" transform="translate(679.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(738.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(794.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(836.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(860.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(913.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(939.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(966.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(1037.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_7">
+   <!-- Part 1 · Parquet -->
+   <g style="fill: #1a1a1a" transform="translate(908.532896 165.352) scale(0.16 -0.16)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-b4" d="M 2592 -1280
+L 2592 307
+Q 2259 -90 1664 -90
+L 1619 -90
+Q 1222 -90 908 99
+Q 595 288 419 656
+Q 243 1024 243 1555
+L 243 1747
+Q 243 2278 419 2646
+Q 595 3014 908 3203
+Q 1222 3392 1619 3392
+L 1664 3392
+Q 2368 3392 2707 2893
+L 2707 3302
+L 3488 3302
+L 3488 -1280
+L 2592 -1280
+z
+M 1856 678
+L 1907 678
+Q 2074 678 2234 764
+Q 2394 851 2499 1043
+Q 2605 1235 2605 1549
+L 2605 1754
+Q 2605 2067 2499 2259
+Q 2394 2451 2234 2537
+Q 2074 2624 1907 2624
+L 1856 2624
+Q 1549 2624 1344 2419
+Q 1139 2214 1139 1760
+L 1139 1549
+Q 1139 1088 1344 883
+Q 1549 678 1856 678
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-99"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(60.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(116.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(159.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(204.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-21" transform="translate(229.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(289.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-88" transform="translate(314.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(340.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(365.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(425.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(481.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b4" transform="translate(520.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(581.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(641.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(698.1875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_8">
+   <!-- 10 million synthetic IDs -->
+   <g style="fill: #4b4b4b" transform="translate(897.219146 191.365) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-21"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(120 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(145.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(236.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(260.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(284.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(308.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(332.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(390.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(450.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(475.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(526.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(577.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(635.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ab" transform="translate(679.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(738.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(794.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(836.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(860.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(913.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-92" transform="translate(939.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(966.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(1037.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_9">
+   <!-- 0× -->
+   <g style="fill: #4b4b4b" transform="translate(84.624 473.05) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-65" d="M 986 922
+L 685 1229
+L 1619 2163
+L 685 3104
+L 986 3405
+L 1926 2470
+L 2861 3405
+L 3162 3104
+L 2227 2163
+L 3162 1229
+L 2861 922
+L 1926 1862
+L 986 922
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-20"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-65" transform="translate(60 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_10">
+   <!-- 0.5× -->
+   <g style="fill: #4b4b4b" transform="translate(73.886812 427.854348) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-20"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-25" transform="translate(82.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-65" transform="translate(142.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_11">
+   <!-- 1× -->
+   <g style="fill: #1a1a1a" transform="translate(84.624 382.658696) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-65" d="M 1050 749
+L 506 1293
+L 1376 2163
+L 506 3034
+L 1050 3578
+L 1920 2707
+L 2790 3578
+L 3334 3034
+L 2464 2163
+L 3334 1293
+L 2790 749
+L 1920 1619
+L 1050 749
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-21"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(60 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_12">
+   <!-- 1.5× -->
+   <g style="fill: #4b4b4b" transform="translate(73.886812 337.463043) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-21"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-25" transform="translate(82.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-65" transform="translate(142.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_13">
+   <!-- 2× -->
+   <g style="fill: #4b4b4b" transform="translate(84.624 292.267391) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-22"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-65" transform="translate(60 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_14">
+   <!-- 2.5× -->
+   <g style="fill: #4b4b4b" transform="translate(73.886812 247.071739) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-22"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-25" transform="translate(82.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-65" transform="translate(142.59375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_15">
+   <g id="overview-patch_9">
+    <path d="M 181.572816 330.435098
+L 224.397816 330.435098
+L 224.397816 313.935098
+L 181.572816 313.935098
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 1.48× -->
+   <g style="fill: #1a1a1a" transform="translate(183.072816 325.935098) scale(0.15 -0.15)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-4" d="M 346 0
+L 346 973
+L 1286 973
+L 1286 0
+L 346 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-24" d="M 2304 0
+L 2304 813
+L 179 813
+L 179 1504
+L 2298 4403
+L 3142 4403
+L 3142 1562
+L 3718 1562
+L 3610 813
+L 3142 813
+L 3142 0
+L 2304 0
+z
+M 2304 1562
+L 2304 3251
+L 1069 1562
+L 2304 1562
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-28" d="M 1875 -77
+Q 1088 -77 656 262
+Q 224 602 224 1216
+L 224 1306
+Q 224 1632 368 1891
+Q 512 2150 794 2310
+Q 339 2630 339 3187
+L 339 3270
+Q 339 3821 758 4150
+Q 1178 4480 1882 4480
+L 1952 4480
+Q 2656 4480 3075 4150
+Q 3494 3821 3494 3270
+L 3494 3187
+Q 3494 2630 3040 2310
+Q 3322 2150 3466 1891
+Q 3610 1632 3610 1306
+L 3610 1216
+Q 3610 595 3178 259
+Q 2746 -77 1958 -77
+L 1875 -77
+z
+M 1894 704
+L 1939 704
+Q 2298 704 2499 851
+Q 2701 998 2701 1267
+L 2701 1338
+Q 2701 1600 2499 1750
+Q 2298 1901 1939 1901
+L 1894 1901
+Q 1542 1901 1337 1750
+Q 1133 1600 1133 1338
+L 1133 1267
+Q 1133 998 1334 851
+Q 1536 704 1894 704
+z
+M 1901 2630
+L 1933 2630
+Q 2240 2630 2416 2764
+Q 2592 2899 2592 3136
+L 2592 3206
+Q 2592 3443 2416 3577
+Q 2240 3712 1933 3712
+L 1901 3712
+Q 1594 3712 1418 3577
+Q 1242 3443 1242 3206
+L 1242 3136
+Q 1242 2899 1418 2764
+Q 1594 2630 1901 2630
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-21"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-24" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-28" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_16">
+   <!-- Fused CuPy -->
+   <g style="fill: #1a1a1a" transform="translate(167.052504 500.461) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-8f" d="M 531 0
+L 531 4480
+L 3507 4480
+L 3507 3686
+L 1466 3686
+L 1466 2541
+L 3110 2541
+L 3002 1747
+L 1466 1747
+L 1466 0
+L 531 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-8f"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(53.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(112.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(164.015625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a7" transform="translate(220.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(281.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8c" transform="translate(306.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(375.015625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(434.21875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bc" transform="translate(498.71875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_17">
+   <!-- NumPy -->
+   <g style="fill: #4b4b4b" transform="translate(181.042738 527.482) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-b8" d="M 1658 -77
+Q 1120 -77 793 262
+Q 467 602 467 1254
+L 467 3258
+L 979 3258
+L 979 1331
+Q 979 858 1180 611
+Q 1382 365 1760 365
+L 1811 365
+Q 2061 365 2269 489
+Q 2477 614 2601 860
+Q 2726 1107 2726 1478
+L 2726 3258
+L 3238 3258
+L 3238 0
+L 2771 0
+L 2771 576
+Q 2637 282 2374 102
+Q 2112 -77 1715 -77
+L 1658 -77
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-97"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(73.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(132.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(222.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(286.484375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_18">
+   <g id="overview-patch_10">
+    <path d="M 344.60269 307.511058
+L 387.42769 307.511058
+L 387.42769 291.011058
+L 344.60269 291.011058
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 1.74× -->
+   <g style="fill: #1a1a1a" transform="translate(346.10269 303.011058) scale(0.15 -0.15)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-27" d="M 1114 0
+L 1114 493
+Q 1114 826 1162 1104
+Q 1210 1382 1322 1660
+Q 1434 1939 1619 2266
+L 2381 3597
+L 378 3597
+L 378 4403
+L 3494 4403
+L 3494 3706
+L 2464 1971
+Q 2234 1587 2131 1232
+Q 2029 877 2029 467
+L 2029 0
+L 1114 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-21"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-27" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-24" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_19">
+   <!-- 8-bit CuPy -->
+   <g style="fill: #1a1a1a" transform="translate(332.63769 500.461) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-72" d="M 442 1446
+L 442 2285
+L 2374 2285
+L 2374 1446
+L 442 1446
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-a5" d="M 2240 -90
+Q 1536 -90 1197 410
+L 1197 0
+L 416 0
+L 416 4672
+L 1312 4672
+L 1312 2995
+Q 1645 3392 2240 3392
+L 2285 3392
+Q 2688 3392 2998 3203
+Q 3309 3014 3485 2646
+Q 3661 2278 3661 1747
+L 3661 1555
+Q 3661 1024 3485 656
+Q 3309 288 2998 99
+Q 2688 -90 2285 -90
+L 2240 -90
+z
+M 1997 678
+L 2048 678
+Q 2355 678 2560 886
+Q 2765 1094 2765 1542
+L 2765 1754
+Q 2765 2214 2560 2419
+Q 2355 2624 2048 2624
+L 1997 2624
+Q 1837 2624 1673 2537
+Q 1510 2451 1404 2262
+Q 1299 2074 1299 1754
+L 1299 1549
+Q 1299 1235 1404 1043
+Q 1510 851 1673 764
+Q 1837 678 1997 678
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-ac" d="M 416 0
+L 416 3302
+L 1312 3302
+L 1312 0
+L 416 0
+z
+M 403 3770
+L 403 4666
+L 1325 4666
+L 1325 3770
+L 403 3770
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-28"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-72" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a5" transform="translate(109 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(170 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(197 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(241.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8c" transform="translate(266.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(335.703125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(394.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bc" transform="translate(459.40625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_20">
+   <!-- NumPy -->
+   <g style="fill: #4b4b4b" transform="translate(344.072612 527.482) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-97"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(73.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(132.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(222.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(286.484375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_21">
+   <g id="overview-patch_11">
+    <path d="M 470.010285 313.819505
+L 512.835285 313.819505
+L 512.835285 297.319505
+L 470.010285 297.319505
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 1.67× -->
+   <g style="fill: #1a1a1a" transform="translate(471.510285 309.319505) scale(0.15 -0.15)">
+    <use xlink:href="#overview-NVIDIASans-Bold-21"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-26" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-27" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_22">
+   <!-- cuDF -->
+   <g style="fill: #1a1a1a" transform="translate(475.490675 500.266) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-a6" d="M 1862 -90
+Q 1120 -90 681 332
+Q 243 755 243 1555
+L 243 1747
+Q 243 2272 444 2640
+Q 646 3008 1011 3200
+Q 1376 3392 1862 3392
+L 1914 3392
+Q 2394 3392 2723 3161
+Q 3053 2931 3194 2554
+L 2470 2246
+Q 2394 2413 2256 2518
+Q 2118 2624 1914 2624
+L 1869 2624
+Q 1542 2624 1340 2416
+Q 1139 2208 1139 1766
+L 1139 1536
+Q 1139 1082 1334 880
+Q 1530 678 1869 678
+L 1914 678
+Q 2138 678 2285 774
+Q 2432 870 2515 1037
+L 3213 672
+Q 3072 346 2733 128
+Q 2394 -90 1914 -90
+L 1862 -90
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-a6"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(53 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8d" transform="translate(112.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8f" transform="translate(186.203125 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_23">
+   <!-- pandas -->
+   <g style="fill: #4b4b4b" transform="translate(469.329894 527.677) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-b3" d="M 512 -1280
+L 512 3258
+L 979 3258
+L 979 2701
+Q 1126 2989 1404 3161
+Q 1683 3334 2080 3334
+L 2125 3334
+Q 2534 3334 2848 3152
+Q 3162 2970 3344 2614
+Q 3526 2259 3526 1747
+L 3526 1510
+Q 3526 998 3344 643
+Q 3162 288 2848 105
+Q 2534 -77 2125 -77
+L 2080 -77
+Q 1715 -77 1443 76
+Q 1171 230 1024 493
+L 1024 -1280
+L 512 -1280
+z
+M 1984 365
+L 2042 365
+Q 2458 365 2736 646
+Q 3014 928 3014 1517
+L 3014 1747
+Q 3014 2336 2736 2614
+Q 2458 2893 2042 2893
+L 1984 2893
+Q 1722 2893 1501 2771
+Q 1280 2650 1152 2394
+Q 1024 2138 1024 1728
+L 1024 1530
+Q 1024 922 1305 643
+Q 1587 365 1984 365
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-b3"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(60.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(114.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(174.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(234.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(288.984375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_24">
+   <g id="overview-patch_12">
+    <path d="M 595.41788 391.914198
+L 638.24288 391.914198
+L 638.24288 375.414198
+L 595.41788 375.414198
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 0.80× -->
+   <g style="fill: #1a1a1a" transform="translate(596.91788 387.414198) scale(0.15 -0.15)">
+    <use xlink:href="#overview-NVIDIASans-Bold-20"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-28" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-20" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_25">
+   <!-- 64-bit CuPy -->
+   <g style="fill: #1a1a1a" transform="translate(579.55288 500.461) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Bold-26"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-24" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-72" transform="translate(120 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a5" transform="translate(169 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(230 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(257 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(301.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8c" transform="translate(326.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(395.703125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(454.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-bc" transform="translate(519.40625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_26">
+   <!-- NumPy -->
+   <g style="fill: #4b4b4b" transform="translate(594.887802 527.482) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-97"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(73.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(132.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(222.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(286.484375 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_27">
+   <g id="overview-patch_13">
+    <path d="M 720.825475 396.960601
+L 763.650475 396.960601
+L 763.650475 380.460601
+L 720.825475 380.460601
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 0.75× -->
+   <g style="fill: #1a1a1a" transform="translate(722.325475 392.460601) scale(0.15 -0.15)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-25" d="M 1875 -77
+Q 653 -77 314 774
+L 1062 1107
+Q 1229 704 1824 704
+L 1869 704
+Q 2189 704 2397 877
+Q 2605 1050 2605 1312
+L 2605 1389
+Q 2605 1690 2387 1878
+Q 2170 2067 1824 2067
+L 1766 2067
+Q 1370 2067 973 1786
+L 422 2029
+L 531 4403
+L 3264 4403
+L 3264 3597
+L 1286 3597
+L 1242 2618
+Q 1389 2714 1597 2771
+Q 1805 2829 2035 2829
+L 2106 2829
+Q 2515 2829 2832 2646
+Q 3149 2464 3328 2147
+Q 3507 1830 3507 1421
+L 3507 1312
+Q 3507 896 3312 582
+Q 3117 269 2768 96
+Q 2419 -77 1958 -77
+L 1875 -77
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-20"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-27" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-25" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_28">
+   <!-- Polars -->
+   <g style="fill: #1a1a1a" transform="translate(723.101568 500.461) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Bold-99"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(60.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-af" transform="translate(119.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(146.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(202.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(242.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_29">
+   <!-- Polars -->
+   <g style="fill: #4b4b4b" transform="translate(723.693678 527.677) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-99"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(59.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(117.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(141.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(195.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(234.390625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_30">
+   <g id="overview-patch_14">
+    <path d="M 883.855348 257.4211
+L 926.680348 257.4211
+L 926.680348 240.9211
+L 883.855348 240.9211
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 2.29× -->
+   <g style="fill: #1a1a1a" transform="translate(885.355348 252.9211) scale(0.15 -0.15)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-29" d="M 1798 -77
+Q 730 -77 422 717
+L 1197 1024
+Q 1331 704 1818 704
+L 1856 704
+Q 2662 704 2662 1888
+L 2662 1952
+Q 2496 1741 2233 1622
+Q 1971 1504 1651 1504
+L 1606 1504
+Q 1216 1504 902 1686
+Q 589 1869 409 2185
+Q 230 2502 230 2906
+L 230 3008
+Q 230 3443 428 3772
+Q 627 4102 979 4291
+Q 1331 4480 1786 4480
+L 1837 4480
+Q 3558 4480 3558 2470
+L 3558 1971
+Q 3558 966 3123 444
+Q 2688 -77 1850 -77
+L 1798 -77
+z
+M 1875 2266
+L 1914 2266
+Q 2240 2266 2448 2458
+Q 2656 2650 2656 2944
+L 2656 3034
+Q 2656 3334 2448 3523
+Q 2240 3712 1914 3712
+L 1875 3712
+Q 1549 3712 1341 3523
+Q 1133 3334 1133 3034
+L 1133 2944
+Q 1133 2650 1341 2458
+Q 1549 2266 1875 2266
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-22"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-22" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-29" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_31">
+   <!-- Sirius -->
+   <g style="fill: #1a1a1a" transform="translate(887.892536 500.454906) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Bold-9c"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(62.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(89.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(130.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(157.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(215.40625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_32">
+   <!-- DuckDB -->
+   <g style="fill: #4b4b4b" transform="translate(880.659254 527.677) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-8b" d="M 608 0
+L 608 4480
+L 2253 4480
+Q 2989 4480 3376 4182
+Q 3763 3885 3763 3347
+L 3763 3200
+Q 3763 2592 3194 2330
+Q 3571 2208 3763 1949
+Q 3955 1690 3955 1318
+L 3955 1165
+Q 3955 621 3568 310
+Q 3181 0 2445 0
+L 608 0
+z
+M 1139 454
+L 2438 454
+Q 2938 454 3181 636
+Q 3424 819 3424 1158
+L 3424 1325
+Q 3424 1677 3181 1865
+Q 2938 2054 2426 2054
+L 1139 2054
+L 1139 454
+z
+M 1139 2496
+L 2234 2496
+Q 2726 2496 2979 2675
+Q 3232 2854 3232 3187
+L 3232 3354
+Q 3232 4026 2246 4026
+L 1139 4026
+L 1139 2496
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(73 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(131.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ae" transform="translate(184.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(239.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8b" transform="translate(312.296875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_33">
+   <g id="overview-patch_15">
+    <path d="M 1009.262943 300.420644
+L 1052.087943 300.420644
+L 1052.087943 283.920644
+L 1009.262943 283.920644
+z
+" style="fill: #ffffff"/>
+   </g>
+   <!-- 1.81× -->
+   <g style="fill: #1a1a1a" transform="translate(1010.762943 295.920644) scale(0.15 -0.15)">
+    <use xlink:href="#overview-NVIDIASans-Bold-21"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(60 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-28" transform="translate(85.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-21" transform="translate(145.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(205.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_34">
+   <!-- Polars -->
+   <g style="fill: #1a1a1a" transform="translate(1011.539037 500.461) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Bold-99"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(60.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-af" transform="translate(119.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(146.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(202.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(242.5 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_35">
+   <!-- Polars -->
+   <g style="fill: #4b4b4b" transform="translate(1012.131146 527.677) scale(0.13 -0.13)">
+    <use xlink:href="#overview-NVIDIASans-Regular-99"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(59.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(117.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(141.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(195.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(234.390625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_36">
+   <!-- GPU -->
+   <g style="fill: #1a1a1a" transform="translate(75.15525 500.100375) scale(0.12 -0.12)">
+    <use xlink:href="#overview-NVIDIASans-Bold-90"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(72.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9e" transform="translate(137.90625 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_37">
+   <!-- CPU -->
+   <g style="fill: #4b4b4b" transform="translate(76.045875 527.309813) scale(0.12 -0.12)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-8c" d="M 2323 -77
+Q 1395 -77 899 496
+Q 403 1069 403 2099
+L 403 2387
+Q 403 3053 633 3542
+Q 864 4032 1296 4297
+Q 1728 4563 2323 4563
+L 2406 4563
+Q 3014 4563 3430 4281
+Q 3846 4000 4019 3482
+L 3533 3315
+Q 3411 3693 3116 3891
+Q 2822 4090 2406 4090
+L 2330 4090
+Q 1670 4090 1302 3648
+Q 934 3206 934 2400
+L 934 2086
+Q 934 1254 1292 822
+Q 1651 390 2330 390
+L 2406 390
+Q 2835 390 3139 579
+Q 3443 768 3565 1133
+L 4038 947
+Q 3859 461 3433 192
+Q 3008 -77 2406 -77
+L 2323 -77
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-9e" d="M 3968 4480
+L 3968 1754
+Q 3968 890 3526 406
+Q 3085 -77 2259 -77
+L 2176 -77
+Q 1350 -77 908 406
+Q 467 890 467 1754
+L 467 4480
+L 998 4480
+L 998 1741
+Q 998 1075 1299 732
+Q 1600 390 2182 390
+L 2253 390
+Q 2835 390 3136 732
+Q 3437 1075 3437 1741
+L 3437 4480
+L 3968 4480
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-8c"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(67.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-9e" transform="translate(132.1875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_38">
+   <!-- Speedup = CPU time ÷ GPU time. Above 1×, the GPU was faster. -->
+   <g style="fill: #1a1a1a" transform="translate(57.6 572.427594) scale(0.13 -0.13)">
+    <defs>
+     <path id="overview-NVIDIASans-Bold-5f" d="M 448 2400
+L 448 3168
+L 3392 3168
+L 3392 2400
+L 448 2400
+z
+M 448 1158
+L 448 1926
+L 3392 1926
+L 3392 1158
+L 448 1158
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-60" d="M 448 1779
+L 448 2547
+L 3392 2547
+L 3392 1779
+L 448 1779
+z
+M 1466 422
+L 1466 1370
+L 2374 1370
+L 2374 422
+L 1466 422
+z
+M 1466 2957
+L 1466 3904
+L 2374 3904
+L 2374 2957
+L 1466 2957
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-6" d="M 512 -1165
+L 230 -768
+L 467 -602
+Q 621 -493 697 -387
+Q 774 -282 774 -32
+L 774 0
+L 346 0
+L 346 973
+L 1286 973
+L 1286 -51
+Q 1286 -320 1219 -489
+Q 1152 -659 1024 -777
+Q 896 -896 710 -1024
+L 512 -1165
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-ab" d="M 416 0
+L 416 4672
+L 1312 4672
+L 1312 3002
+Q 1651 3392 2202 3392
+L 2266 3392
+Q 2829 3392 3158 3043
+Q 3488 2694 3488 2048
+L 3488 0
+L 2592 0
+L 2592 1926
+Q 2592 2259 2454 2441
+Q 2317 2624 2022 2624
+L 1971 2624
+Q 1811 2624 1660 2541
+Q 1510 2458 1411 2285
+Q 1312 2112 1312 1830
+L 1312 0
+L 416 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Bold-ba" d="M 205 3302
+L 1152 3302
+L 1702 1120
+L 2304 3302
+L 3098 3302
+L 3686 1171
+L 4237 3302
+L 5126 3302
+L 4115 0
+L 3302 0
+L 2669 2208
+L 2029 0
+L 1216 0
+L 205 3302
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Bold-9c"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b3" transform="translate(62.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(123.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(179.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a7" transform="translate(235.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b8" transform="translate(296.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b3" transform="translate(355.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(416.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-5f" transform="translate(441.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(501.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8c" transform="translate(526.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(595.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9e" transform="translate(661 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(732 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(757 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(801.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b0" transform="translate(828.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(920 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(976.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-60" transform="translate(1001.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1061.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-90" transform="translate(1086.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(1158.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9e" transform="translate(1224 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1295 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(1320 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ac" transform="translate(1364.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b0" transform="translate(1391.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(1483 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(1537.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1562.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-8a" transform="translate(1587.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a5" transform="translate(1657.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b2" transform="translate(1718.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b9" transform="translate(1773.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(1824.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(1880.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-21" transform="translate(1905.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-65" transform="translate(1965.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-6" transform="translate(2025.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(2050.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(2075.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ab" transform="translate(2124.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(2185.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(2241.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-90" transform="translate(2266.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-99" transform="translate(2338.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-9e" transform="translate(2404.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(2475.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-ba" transform="translate(2500.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(2579.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(2636.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-3" transform="translate(2688.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a9" transform="translate(2713.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a4" transform="translate(2754.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b6" transform="translate(2810.984375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b7" transform="translate(2863.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-a8" transform="translate(2908.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-b5" transform="translate(2964.78125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Bold-4" transform="translate(2999.28125 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_39">
+   <!-- Medians of 11 warm runs for Part 1 and 101 for Part 2. Timings include transfers, 8-bit conversion and Parquet reads where applicable. -->
+   <g style="fill: #4b4b4b" transform="translate(57.6 599.285625) scale(0.12 -0.12)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-96" d="M 608 0
+L 608 4480
+L 1210 4480
+L 2938 723
+L 4659 4480
+L 5248 4480
+L 5248 0
+L 4736 0
+L 4736 3514
+L 3117 0
+L 2739 0
+L 1120 3514
+L 1120 0
+L 608 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a9" d="M 896 0
+L 896 2835
+L 218 2835
+L 218 3258
+L 896 3258
+L 896 3584
+Q 896 4102 1165 4403
+Q 1434 4704 2016 4704
+L 2560 4704
+L 2560 4269
+L 2029 4269
+Q 1709 4269 1558 4099
+Q 1408 3930 1408 3603
+L 1408 3258
+L 2560 3258
+L 2496 2835
+L 1408 2835
+L 1408 0
+L 896 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-ba" d="M 179 3258
+L 717 3258
+L 1510 691
+L 2278 3258
+L 2733 3258
+L 3494 698
+L 4288 3258
+L 4794 3258
+L 3718 0
+L 3264 0
+L 2490 2554
+L 1715 0
+L 1261 0
+L 179 3258
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-9d" d="M 1594 0
+L 1594 4026
+L 154 4026
+L 154 4480
+L 3565 4480
+L 3565 4026
+L 2125 4026
+L 2125 0
+L 1594 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-aa" d="M 1805 -1370
+Q 858 -1370 525 -762
+L 896 -493
+Q 1037 -723 1248 -828
+Q 1459 -934 1811 -934
+L 1907 -934
+Q 2822 -934 2822 77
+L 2822 570
+Q 2509 13 1773 13
+L 1734 13
+Q 1312 13 998 208
+Q 685 403 509 755
+Q 333 1107 333 1574
+L 333 1779
+Q 333 2246 509 2595
+Q 685 2944 998 3139
+Q 1312 3334 1734 3334
+L 1773 3334
+Q 2579 3334 2880 2694
+L 2880 3251
+L 3347 3251
+L 3347 83
+Q 3347 -614 2976 -992
+Q 2605 -1370 1920 -1370
+L 1805 -1370
+z
+M 1818 454
+L 1875 454
+Q 2323 454 2579 761
+Q 2835 1069 2835 1600
+L 2835 1754
+Q 2835 2285 2579 2589
+Q 2323 2893 1875 2893
+L 1818 2893
+Q 1370 2893 1107 2589
+Q 845 2285 845 1773
+L 845 1574
+Q 845 1062 1107 758
+Q 1370 454 1818 454
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-72" d="M 230 1638
+L 230 2118
+L 2067 2118
+L 2067 1638
+L 230 1638
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-a5" d="M 2080 -77
+Q 1683 -77 1404 96
+Q 1126 269 979 563
+L 979 0
+L 512 0
+L 512 4672
+L 1024 4672
+L 1024 2758
+Q 1171 3021 1443 3177
+Q 1715 3334 2080 3334
+L 2125 3334
+Q 2534 3334 2848 3152
+Q 3162 2970 3344 2614
+Q 3526 2259 3526 1747
+L 3526 1510
+Q 3526 998 3344 643
+Q 3162 288 2848 105
+Q 2534 -77 2125 -77
+L 2080 -77
+z
+M 1984 365
+L 2042 365
+Q 2458 365 2736 646
+Q 3014 928 3014 1517
+L 3014 1747
+Q 3014 2336 2736 2614
+Q 2458 2893 2042 2893
+L 1984 2893
+Q 1722 2893 1501 2771
+Q 1280 2650 1152 2394
+Q 1024 2138 1024 1728
+L 1024 1530
+Q 1024 922 1305 643
+Q 1587 365 1984 365
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b9" d="M 1402 0
+L 115 3258
+L 646 3258
+L 1632 640
+L 2611 3258
+L 3123 3258
+L 1837 0
+L 1402 0
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-b4" d="M 2835 -1280
+L 2835 493
+Q 2682 230 2413 76
+Q 2144 -77 1773 -77
+L 1734 -77
+Q 1331 -77 1014 105
+Q 698 288 515 643
+Q 333 998 333 1510
+L 333 1741
+Q 333 2259 515 2614
+Q 698 2970 1014 3152
+Q 1331 3334 1734 3334
+L 1773 3334
+Q 2176 3334 2454 3158
+Q 2733 2982 2880 2694
+L 2880 3258
+L 3347 3258
+L 3347 -1280
+L 2835 -1280
+z
+M 1818 365
+L 1875 365
+Q 2138 365 2355 486
+Q 2573 608 2704 864
+Q 2835 1120 2835 1523
+L 2835 1728
+Q 2835 2138 2704 2394
+Q 2573 2650 2355 2771
+Q 2138 2893 1875 2893
+L 1818 2893
+Q 1402 2893 1123 2611
+Q 845 2330 845 1741
+L 845 1510
+Q 845 928 1123 646
+Q 1402 365 1818 365
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-96"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(91.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(146.703125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(207 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(231 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(285.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(345.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(396 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(421.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a9" transform="translate(478.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(520.28125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(546.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(606.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(666.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ba" transform="translate(691.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(767.265625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(821.5625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(860.765625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(951.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(977.265625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(1016.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(1075.5625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(1135.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1186.265625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a9" transform="translate(1212.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(1252.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(1309.859375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1349.5625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(1375.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(1434.953125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(1489.25 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(1529.453125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1571.953125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(1597.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1657.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(1683.546875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(1737.84375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(1797.640625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1857.9375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(1883.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(1943.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(2003.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2063.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a9" transform="translate(2089.53125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(2129.53125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(2187.328125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2227.03125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(2252.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(2312.421875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(2366.71875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(2406.921875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2449.421875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(2475.21875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(2535.21875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2557.8125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-9d" transform="translate(2583.609375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(2645.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(2669.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(2760 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(2784 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-aa" transform="translate(2843.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(2903.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2954 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(2979.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3003.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(3063.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(3116.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(3140.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(3199.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(3259.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3314.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(3340.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(3383.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(3420.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(3474.390625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(3534.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a9" transform="translate(3584.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(3624.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(3679.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(3718.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-6" transform="translate(3769.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3792 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-28" transform="translate(3817.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-72" transform="translate(3877.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a5" transform="translate(3918 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(3978.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(4001.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(4044 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(4069.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(4122.703125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(4180.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b9" transform="translate(4238.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(4287.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(4342.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(4381.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(4432.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(4456.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(4514.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(4574 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(4599.796875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(4654.09375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(4713.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(4774.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(4799.984375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(4859.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(4913.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b4" transform="translate(4950.78125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(5011.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(5069.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b7" transform="translate(5125.171875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(5167.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(5193.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(5230.375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(5285.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(5339.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(5400.171875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(5451.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ba" transform="translate(5476.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ab" transform="translate(5554.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(5614.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(5669.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(5706.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(5761.78125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(5787.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b3" transform="translate(5841.875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b3" transform="translate(5902.171875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(5962.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ac" transform="translate(5986.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(6010.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(6063.375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a5" transform="translate(6117.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(6177.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a8" transform="translate(6201.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(6255.171875 0)"/>
+   </g>
+  </g>
+  <g id="overview-text_40">
+   <!-- NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · Polars 2.1.0 · DuckDB 2.0.1 -->
+   <g style="fill: #4b4b4b" transform="translate(57.6 623.316) scale(0.12 -0.12)">
+    <defs>
+     <path id="overview-NVIDIASans-Regular-88" d="M 422 1958
+L 422 2604
+L 1024 2604
+L 1024 1958
+L 422 1958
+z
+" transform="scale(0.015625)"/>
+     <path id="overview-NVIDIASans-Regular-8f" d="M 608 0
+L 608 4480
+L 3373 4480
+L 3373 4026
+L 1139 4026
+L 1139 2406
+L 2950 2406
+L 2886 1952
+L 1139 1952
+L 1139 0
+L 608 0
+z
+" transform="scale(0.015625)"/>
+    </defs>
+    <use xlink:href="#overview-NVIDIASans-Regular-97"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(73.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b0" transform="translate(132.1875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(222.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(286.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(337.578125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(363.375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(423.375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-24" transform="translate(445.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(505.96875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-26" transform="translate(528.5625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(588.5625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-88" transform="translate(614.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(636.953125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b3" transform="translate(662.75 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(723.046875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b1" transform="translate(777.34375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a7" transform="translate(837.140625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(897.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(951.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1002.640625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-23" transform="translate(1028.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(1088.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(1111.03125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(1171.03125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-26" transform="translate(1193.625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1253.625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-88" transform="translate(1279.421875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1302.015625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8c" transform="translate(1327.8125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(1395.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(1454 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-bc" transform="translate(1517.59375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1568.6875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(1594.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-24" transform="translate(1654.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(1714.484375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-23" transform="translate(1737.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(1797.078125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(1819.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1879.671875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-88" transform="translate(1905.46875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(1928.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(1953.859375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(2006.765625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(2065.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8f" transform="translate(2138.359375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2196.265625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(2222.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-26" transform="translate(2282.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(2342.0625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(2364.65625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(2424.65625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(2484.65625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(2507.25 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(2567.25 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2627.25 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-88" transform="translate(2653.046875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2675.640625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-99" transform="translate(2701.4375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b2" transform="translate(2761.03125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-af" transform="translate(2818.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a4" transform="translate(2842.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b5" transform="translate(2897.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b6" transform="translate(2935.828125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(2986.734375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(3012.53125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(3072.53125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(3095.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(3155.125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(3177.71875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3237.71875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-88" transform="translate(3263.515625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3286.109375 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(3311.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-b8" transform="translate(3384.90625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-a6" transform="translate(3443.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-ae" transform="translate(3496.40625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8d" transform="translate(3551.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-8b" transform="translate(3624.203125 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-3" transform="translate(3690.5 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-22" transform="translate(3716.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(3776.296875 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-20" transform="translate(3798.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-4" transform="translate(3858.890625 0)"/>
+    <use xlink:href="#overview-NVIDIASans-Regular-21" transform="translate(3881.484375 0)"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="overview-p3db1c7bac2">
+   <rect x="115.2" y="220.32" width="990.72" height="249.48"/>
+  </clipPath>
+ </defs>
+</svg>
+<!-- End chart -->
+          </div>
+          <figcaption>Download the Day 1 chart as <a href="https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-01-speedup.png" download>PNG</a> or <a href="https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-01-speedup.svg" download>SVG</a>.</figcaption>
+        </figure>
+        <article id="day-01-arrays" aria-labelledby="day-01-arrays-title">
+          <h3 id="day-01-arrays-title">Part 1 · Count IDs with pandas, NumPy, cuDF, and CuPy</h3>
+<p><a href="https://adventofcode.com/2026/day/1">Day 1, Part 1</a> asks for the product of the three
+most frequent IDs. All four libraries returned <b>186,276</b> for the 21-row example.
+NumPy was fastest on both the example (5.054 µs)
+and the original 1,993-ID input (10.745 µs).</p>
+<p>At <b>10,000,000 synthetic rows</b>, CuPy beat NumPy when we reduced the upload
+from 80 MB to 10 MB. The 8-bit time includes converting the IDs on the CPU.
+At 3 million IDs, cuDF nearly matched pandas (0.99×).
+The first GPU win is the smallest tested input where the GPU was faster.</p>
+<div class="findings"><div><b>cuDF vs. pandas</b><strong>1.67×</strong><small>First GPU win at 10,000,000 rows</small></div><div><b>64-bit CuPy vs. NumPy</b><strong>0.80×</strong><small>CPU faster at every size tested</small></div><div><b>8-bit CuPy vs. NumPy</b><strong>1.74×</strong><small>First GPU win at 3,000,000 rows</small></div></div>
+<figure><div class="plot" tabindex="0" role="img" aria-label="CPU time divided by GPU time for synthetic inputs.
+The table below lists the median times used for each point."><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="338.4pt" viewBox="0 0 684 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <g id="arrays-figure_1">
+  <g id="arrays-patch_1">
+   <path d="M 0 338.4
+L 684 338.4
+L 684 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="arrays-axes_1">
+   <g id="arrays-patch_2">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+L 680.99976 29.451138
+L 83.497584 29.451138
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="arrays-matplotlib.axis_1">
+    <g id="arrays-xtick_1">
+     <g id="arrays-line2d_1"/>
+     <g id="arrays-text_1">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="124.70463" y="309.275698" transform="rotate(-0 124.70463 309.275698)">1k</text>
+     </g>
+    </g>
+    <g id="arrays-xtick_2">
+     <g id="arrays-line2d_2"/>
+     <g id="arrays-text_2">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="253.476651" y="309.275698" transform="rotate(-0 253.476651 309.275698)">10k</text>
+     </g>
+    </g>
+    <g id="arrays-xtick_3">
+     <g id="arrays-line2d_3"/>
+     <g id="arrays-text_3">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="309.275698" transform="rotate(-0 382.248672 309.275698)">100k</text>
+     </g>
+    </g>
+    <g id="arrays-xtick_4">
+     <g id="arrays-line2d_4"/>
+     <g id="arrays-text_4">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="511.020693" y="309.274682" transform="rotate(-0 511.020693 309.274682)">1M</text>
+     </g>
+    </g>
+    <g id="arrays-xtick_5">
+     <g id="arrays-line2d_5"/>
+     <g id="arrays-text_5">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="572.460561" y="309.274682" transform="rotate(-0 572.460561 309.274682)">3M</text>
+     </g>
+    </g>
+    <g id="arrays-xtick_6">
+     <g id="arrays-line2d_6"/>
+     <g id="arrays-text_6">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="639.792713" y="309.274682" transform="rotate(-0 639.792713 309.274682)">10M</text>
+     </g>
+    </g>
+    <g id="arrays-text_7">
+     <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="332.276713" transform="rotate(-0 382.248672 332.276713)">Synthetic rows</text>
+    </g>
+   </g>
+   <g id="arrays-matplotlib.axis_2">
+    <g id="arrays-ytick_1">
+     <g id="arrays-line2d_7">
+      <path d="M 83.497584 249.946326
+L 680.99976 249.946326
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_8"/>
+     <g id="arrays-text_8">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="254.884803" transform="rotate(-0 75.497584 254.884803)">0.01×</text>
+     </g>
+    </g>
+    <g id="arrays-ytick_2">
+     <g id="arrays-line2d_9">
+      <path d="M 83.497584 206.396172
+L 680.99976 206.396172
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_10"/>
+     <g id="arrays-text_9">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="211.334648" transform="rotate(-0 75.497584 211.334648)">0.03×</text>
+     </g>
+    </g>
+    <g id="arrays-ytick_3">
+     <g id="arrays-line2d_11">
+      <path d="M 83.497584 158.669415
+L 680.99976 158.669415
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_12"/>
+     <g id="arrays-text_10">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="163.607891" transform="rotate(-0 75.497584 163.607891)">0.1×</text>
+     </g>
+    </g>
+    <g id="arrays-ytick_4">
+     <g id="arrays-line2d_13">
+      <path d="M 83.497584 115.11926
+L 680.99976 115.11926
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_14"/>
+     <g id="arrays-text_11">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="120.057737" transform="rotate(-0 75.497584 120.057737)">0.3×</text>
+     </g>
+    </g>
+    <g id="arrays-ytick_5">
+     <g id="arrays-line2d_15">
+      <path d="M 83.497584 67.392503
+L 680.99976 67.392503
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_16"/>
+     <g id="arrays-text_12">
+      <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="72.331488" transform="rotate(-0 75.497584 72.331488)">Parity  1×</text>
+     </g>
+    </g>
+    <g id="arrays-ytick_6">
+     <g id="arrays-line2d_17">
+      <path d="M 83.497584 39.915415
+L 680.99976 39.915415
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="arrays-line2d_18"/>
+     <g id="arrays-text_13">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="44.853892" transform="rotate(-0 75.497584 44.853892)">2×</text>
+     </g>
+    </g>
+   </g>
+   <g id="arrays-line2d_19">
+    <path d="M 83.497584 67.392503
+L 680.99976 67.392503
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #313131; stroke-width: 1.4"/>
+   </g>
+   <g id="arrays-line2d_20">
+    <path d="M 124.70463 201.061236
+L 253.476651 191.229976
+L 382.248672 151.435741
+L 511.020693 92.213752
+L 572.460561 67.690594
+L 639.792713 47.150645
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+    <defs>
+     <path id="arrays-mc99ec99cb4" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: #ffffff"/>
+    </defs>
+    <g clip-path="url(#arrays-p6467579381)">
+     <use xlink:href="#arrays-mc99ec99cb4" x="124.70463" y="201.061236" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#arrays-mc99ec99cb4" x="253.476651" y="191.229976" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#arrays-mc99ec99cb4" x="382.248672" y="151.435741" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#arrays-mc99ec99cb4" x="511.020693" y="92.213752" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#arrays-mc99ec99cb4" x="572.460561" y="67.690594" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#arrays-mc99ec99cb4" x="639.792713" y="47.150645" style="fill: #76b900; stroke: #ffffff"/>
+    </g>
+   </g>
+   <g id="arrays-line2d_21">
+    <path d="M 124.70463 275.324662
+L 253.476651 232.13308
+L 382.248672 150.981696
+L 511.020693 99.800398
+L 572.460561 92.818731
+L 639.792713 76.120596
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+    <defs>
+     <path id="arrays-mafdd9c39dd" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#arrays-p6467579381)">
+     <use xlink:href="#arrays-mafdd9c39dd" x="124.70463" y="275.324662" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-mafdd9c39dd" x="253.476651" y="232.13308" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-mafdd9c39dd" x="382.248672" y="150.981696" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-mafdd9c39dd" x="511.020693" y="99.800398" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-mafdd9c39dd" x="572.460561" y="92.818731" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-mafdd9c39dd" x="639.792713" y="76.120596" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="arrays-line2d_22">
+    <path d="M 124.70463 274.678421
+L 253.476651 229.257135
+L 382.248672 150.282322
+L 511.020693 73.808993
+L 572.460561 65.625061
+L 639.792713 45.524205
+" clip-path="url(#arrays-p6467579381)" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+    <defs>
+     <path id="arrays-m8fc26b3e24" d="M 0 -4
+L -4 4
+L 4 4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#arrays-p6467579381)">
+     <use xlink:href="#arrays-m8fc26b3e24" x="124.70463" y="274.678421" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-m8fc26b3e24" x="253.476651" y="229.257135" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-m8fc26b3e24" x="382.248672" y="150.282322" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-m8fc26b3e24" x="511.020693" y="73.808993" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-m8fc26b3e24" x="572.460561" y="65.625061" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#arrays-m8fc26b3e24" x="639.792713" y="45.524205" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="arrays-patch_3">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+" style="fill: none; stroke: #757575; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="arrays-legend_1">
+    <g id="arrays-line2d_23">
+     <path d="M 157.951953 12.313443
+L 167.726953 12.313443
+L 177.501953 12.313443
+" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#arrays-mc99ec99cb4" x="167.726953" y="12.313443" style="fill: #76b900; stroke: #ffffff"/>
+     </g>
+    </g>
+    <g id="arrays-text_14">
+     <text style="font-size: 11.5px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="183.251953" y="16.338443" transform="rotate(-0 183.251953 16.338443)">cuDF vs. pandas</text>
+    </g>
+    <g id="arrays-line2d_24">
+     <path d="M 289.569453 12.313443
+L 299.344453 12.313443
+L 309.119453 12.313443
+" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#arrays-mafdd9c39dd" x="299.344453" y="12.313443" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="arrays-text_15">
+     <text style="font-size: 11.5px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="314.869453" y="16.338443" transform="rotate(-0 314.869453 16.338443)">64-bit CuPy vs. NumPy</text>
+    </g>
+    <g id="arrays-line2d_25">
+     <path d="M 457.465859 12.313443
+L 467.240859 12.313443
+L 477.015859 12.313443
+" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#arrays-m8fc26b3e24" x="467.240859" y="12.313443" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="arrays-text_16">
+     <text style="font-size: 11.5px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="482.765859" y="16.338443" transform="rotate(-0 482.765859 16.338443)">8-bit CuPy vs. NumPy</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="arrays-p6467579381">
+   <rect x="83.497584" y="29.451138" width="597.502176" height="261.94659"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+<figcaption>Each point divides the CPU median by the GPU median including upload.
+Above the dashed 1× line, the GPU was faster. Both axes use a logarithmic scale.</figcaption></figure>
+          <details>
+            <summary>Median timings in milliseconds and benchmark method</summary>
+
+<p>When the original 64-bit IDs were already on the GPU, CuPy took <b>2.16 ms</b>
+for the largest input. That was <b>9.45×</b> as fast as NumPy.
+All GPU runs include returning the three winning IDs to the CPU and synchronizing CUDA.</p>
+<div><table class="breakdown" aria-label="Median times in milliseconds"><thead>
+<tr><th rowspan="2" scope="col">Rows</th><th colspan="2" scope="colgroup">CPU</th>
+<th colspan="3" scope="colgroup">GPU with upload</th><th colspan="2" scope="colgroup">GPU resident</th></tr>
+<tr><th scope="col">pandas</th><th scope="col">NumPy</th><th scope="col">cuDF</th><th scope="col">64-bit CuPy</th><th scope="col">8-bit CuPy</th><th scope="col">cuDF</th><th scope="col">CuPy</th></tr></thead>
+<tbody>
+<tr><th scope="row">Example · 21</th><td data-label="pandas">0.186</td><td data-label="NumPy">0.00505</td><td data-label="cuDF · with upload">5.50</td><td data-label="64-bit CuPy · with upload">1.06</td><td data-label="8-bit CuPy · with upload">1.10</td><td data-label="cuDF · resident">6.09</td><td data-label="CuPy · resident">0.987</td></tr>
+<tr><th scope="row">1,000</th><td data-label="pandas">0.201</td><td data-label="NumPy">0.00614</td><td data-label="cuDF · with upload">5.85</td><td data-label="64-bit CuPy · with upload">1.16</td><td data-label="8-bit CuPy · with upload">1.15</td><td data-label="cuDF · resident">5.74</td><td data-label="CuPy · resident">1.05</td></tr>
+<tr><th scope="row">Input · 1,993</th><td data-label="pandas">0.243</td><td data-label="NumPy">0.0107</td><td data-label="cuDF · with upload">5.80</td><td data-label="64-bit CuPy · with upload">1.21</td><td data-label="8-bit CuPy · with upload">—</td><td data-label="cuDF · resident">5.56</td><td data-label="CuPy · resident">1.08</td></tr>
+<tr><th scope="row">10,000</th><td data-label="pandas">0.261</td><td data-label="NumPy">0.0195</td><td data-label="cuDF · with upload">5.93</td><td data-label="64-bit CuPy · with upload">1.25</td><td data-label="8-bit CuPy · with upload">1.16</td><td data-label="cuDF · resident">5.62</td><td data-label="CuPy · resident">1.06</td></tr>
+<tr><th scope="row">100,000</th><td data-label="pandas">0.795</td><td data-label="NumPy">0.152</td><td data-label="cuDF · with upload">6.62</td><td data-label="64-bit CuPy · with upload">1.25</td><td data-label="8-bit CuPy · with upload">1.23</td><td data-label="cuDF · resident">6.12</td><td data-label="CuPy · resident">1.05</td></tr>
+<tr><th scope="row">1,000,000</th><td data-label="pandas">5.20</td><td data-label="NumPy">1.50</td><td data-label="cuDF · with upload">9.72</td><td data-label="64-bit CuPy · with upload">3.39</td><td data-label="8-bit CuPy · with upload">1.76</td><td data-label="cuDF · resident">7.76</td><td data-label="CuPy · resident">1.06</td></tr>
+<tr><th scope="row">3,000,000</th><td data-label="pandas">15.14</td><td data-label="NumPy">4.44</td><td data-label="cuDF · with upload">15.26</td><td data-label="64-bit CuPy · with upload">8.44</td><td data-label="8-bit CuPy · with upload">4.25</td><td data-label="cuDF · resident">8.42</td><td data-label="CuPy · resident">1.43</td></tr>
+<tr><th scope="row">10,000,000</th><td data-label="pandas">51.03</td><td data-label="NumPy">20.43</td><td data-label="cuDF · with upload">30.62</td><td data-label="64-bit CuPy · with upload">25.47</td><td data-label="8-bit CuPy · with upload">11.77</td><td data-label="cuDF · resident">11.62</td><td data-label="CuPy · resident">2.16</td></tr>
+</tbody></table></div>
+<h4>How the benchmark works</h4>
+<p>Each synthetic array uses IDs from 1 to 100 and seed 2026. The top three IDs make up 10%, 8% and
+6% of the rows. The rest come from a uniform draw over 97 IDs. This small range favors histograms.</p>
+<p>NumPy and CuPy use <code>bincount</code> to build a histogram and <code>argpartition</code> to select
+the three most frequent IDs. The pandas and cuDF runs both use <code>value_counts()</code>.</p>
+<p>We used one Python environment on the same machine for all four libraries.
+Each method ran once to warm up, then 11 times. Timing starts
+with parsed 64-bit IDs and ends with a Python integer. The 8-bit variant works when every ID is
+between 0 and 255. The original input contains larger IDs, so we skipped its 8-bit run.
+We checked the ID range and verified each result against Python’s
+<code>Counter</code> outside the timer. File parsing and GPU startup are excluded.</p>
+          </details>
+          <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">Example and synthetic timings</a> ·
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">Original input timings</a></p>
+        </article>
+        <article id="day-01-engines" aria-labelledby="day-01-engines-title">
+          <h3 id="day-01-engines-title">Part 1 · Query IDs with Polars and DuckDB</h3>
+<p>Polars and DuckDB ran the same frequency query. Both returned <b>186,276</b> on the 21-row example.</p>
+<p>At <b>10 million synthetic IDs</b>, both GPU engines beat their CPU counterparts when reading Parquet.
+Polars on CPU was faster when the IDs started in host memory. The timings include
+data transfers and the return of the answer to Python.</p>
+<div class="findings"><div><b>Polars · Parquet</b><strong>1.81×</strong><small>First GPU win at 10,000,000 rows</small></div><div><b>DuckDB · Parquet</b><strong>2.29×</strong><small>First GPU win at 3,000,000 rows</small></div><div><b>Polars · memory</b><strong>0.75×</strong><small>CPU faster at every size tested</small></div></div>
+<figure><div class="plot" tabindex="0" role="img" aria-label="Median CPU time divided by median GPU time at each synthetic size.
+The table below lists timings for each point."><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="338.4pt" viewBox="0 0 684 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <g id="engines-figure_1">
+  <g id="engines-patch_1">
+   <path d="M 0 338.4
+L 684 338.4
+L 684 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="engines-axes_1">
+   <g id="engines-patch_2">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+L 680.99976 30.601177
+L 83.497584 30.601177
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="engines-matplotlib.axis_1">
+    <g id="engines-xtick_1">
+     <g id="engines-line2d_1"/>
+     <g id="engines-text_1">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="124.70463" y="309.275698" transform="rotate(-0 124.70463 309.275698)">1k</text>
+     </g>
+    </g>
+    <g id="engines-xtick_2">
+     <g id="engines-line2d_2"/>
+     <g id="engines-text_2">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="253.476651" y="309.275698" transform="rotate(-0 253.476651 309.275698)">10k</text>
+     </g>
+    </g>
+    <g id="engines-xtick_3">
+     <g id="engines-line2d_3"/>
+     <g id="engines-text_3">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="309.275698" transform="rotate(-0 382.248672 309.275698)">100k</text>
+     </g>
+    </g>
+    <g id="engines-xtick_4">
+     <g id="engines-line2d_4"/>
+     <g id="engines-text_4">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="511.020693" y="309.274682" transform="rotate(-0 511.020693 309.274682)">1M</text>
+     </g>
+    </g>
+    <g id="engines-xtick_5">
+     <g id="engines-line2d_5"/>
+     <g id="engines-text_5">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="572.460561" y="309.274682" transform="rotate(-0 572.460561 309.274682)">3M</text>
+     </g>
+    </g>
+    <g id="engines-xtick_6">
+     <g id="engines-line2d_6"/>
+     <g id="engines-text_6">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="639.792713" y="309.274682" transform="rotate(-0 639.792713 309.274682)">10M</text>
+     </g>
+    </g>
+    <g id="engines-text_7">
+     <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="332.276713" transform="rotate(-0 382.248672 332.276713)">Synthetic rows</text>
+    </g>
+   </g>
+   <g id="engines-matplotlib.axis_2">
+    <g id="engines-ytick_1">
+     <g id="engines-line2d_7">
+      <path d="M 83.497584 276.013049
+L 680.99976 276.013049
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_8"/>
+     <g id="engines-text_8">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="280.951525" transform="rotate(-0 75.497584 280.951525)">0.03×</text>
+     </g>
+    </g>
+    <g id="engines-ytick_2">
+     <g id="engines-line2d_9">
+      <path d="M 83.497584 213.686905
+L 680.99976 213.686905
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_10"/>
+     <g id="engines-text_9">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="218.625381" transform="rotate(-0 75.497584 218.625381)">0.1×</text>
+     </g>
+    </g>
+    <g id="engines-ytick_3">
+     <g id="engines-line2d_11">
+      <path d="M 83.497584 156.814966
+L 680.99976 156.814966
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_12"/>
+     <g id="engines-text_10">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="161.753443" transform="rotate(-0 75.497584 161.753443)">0.3×</text>
+     </g>
+    </g>
+    <g id="engines-ytick_4">
+     <g id="engines-line2d_13">
+      <path d="M 83.497584 94.488823
+L 680.99976 94.488823
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_14"/>
+     <g id="engines-text_11">
+      <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="99.427807" transform="rotate(-0 75.497584 99.427807)">Parity  1×</text>
+     </g>
+    </g>
+    <g id="engines-ytick_5">
+     <g id="engines-line2d_15">
+      <path d="M 83.497584 58.606624
+L 680.99976 58.606624
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_16"/>
+     <g id="engines-text_12">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="63.545101" transform="rotate(-0 75.497584 63.545101)">2×</text>
+     </g>
+    </g>
+    <g id="engines-ytick_6">
+     <g id="engines-line2d_17">
+      <path d="M 83.497584 37.616884
+L 680.99976 37.616884
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="engines-line2d_18"/>
+     <g id="engines-text_13">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="42.55536" transform="rotate(-0 75.497584 42.55536)">3×</text>
+     </g>
+    </g>
+   </g>
+   <g id="engines-line2d_19">
+    <path d="M 83.497584 94.488823
+L 680.99976 94.488823
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #313131; stroke-width: 1.4"/>
+   </g>
+   <g id="engines-line2d_20">
+    <path d="M 124.70463 226.380072
+L 253.476651 237.00884
+L 382.248672 205.015337
+L 511.020693 121.829756
+L 572.460561 102.476064
+L 639.792713 63.643489
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+    <defs>
+     <path id="engines-mc99ec99cb4" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: #ffffff"/>
+    </defs>
+    <g clip-path="url(#engines-p1228c6e886)">
+     <use xlink:href="#engines-mc99ec99cb4" x="124.70463" y="226.380072" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#engines-mc99ec99cb4" x="253.476651" y="237.00884" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#engines-mc99ec99cb4" x="382.248672" y="205.015337" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#engines-mc99ec99cb4" x="511.020693" y="121.829756" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#engines-mc99ec99cb4" x="572.460561" y="102.476064" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#engines-mc99ec99cb4" x="639.792713" y="63.643489" style="fill: #76b900; stroke: #ffffff"/>
+    </g>
+   </g>
+   <g id="engines-line2d_21">
+    <path d="M 124.70463 205.893698
+L 253.476651 202.635591
+L 382.248672 176.711724
+L 511.020693 101.779413
+L 572.460561 81.399006
+L 639.792713 51.590918
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+    <defs>
+     <path id="engines-mafdd9c39dd" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#engines-p1228c6e886)">
+     <use xlink:href="#engines-mafdd9c39dd" x="124.70463" y="205.893698" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-mafdd9c39dd" x="253.476651" y="202.635591" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-mafdd9c39dd" x="382.248672" y="176.711724" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-mafdd9c39dd" x="511.020693" y="101.779413" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-mafdd9c39dd" x="572.460561" y="81.399006" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-mafdd9c39dd" x="639.792713" y="51.590918" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="engines-line2d_22">
+    <path d="M 124.70463 252.429862
+L 253.476651 270.407988
+L 382.248672 220.313932
+L 511.020693 158.663035
+L 572.460561 134.259618
+L 639.792713 109.620134
+" clip-path="url(#engines-p1228c6e886)" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+    <defs>
+     <path id="engines-m8fc26b3e24" d="M 0 -4
+L -4 4
+L 4 4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#engines-p1228c6e886)">
+     <use xlink:href="#engines-m8fc26b3e24" x="124.70463" y="252.429862" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-m8fc26b3e24" x="253.476651" y="270.407988" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-m8fc26b3e24" x="382.248672" y="220.313932" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-m8fc26b3e24" x="511.020693" y="158.663035" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-m8fc26b3e24" x="572.460561" y="134.259618" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#engines-m8fc26b3e24" x="639.792713" y="109.620134" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="engines-patch_3">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+" style="fill: none; stroke: #757575; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="engines-legend_1">
+    <g id="engines-line2d_23">
+     <path d="M 176.976484 12.718365
+L 188.976484 12.718365
+L 200.976484 12.718365
+" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#engines-mc99ec99cb4" x="188.976484" y="12.718365" style="fill: #76b900; stroke: #ffffff"/>
+     </g>
+    </g>
+    <g id="engines-text_14">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="206.976484" y="16.918365" transform="rotate(-0 206.976484 16.918365)">Polars · Parquet</text>
+    </g>
+    <g id="engines-line2d_24">
+     <path d="M 312.525859 12.718365
+L 324.525859 12.718365
+L 336.525859 12.718365
+" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#engines-mafdd9c39dd" x="324.525859" y="12.718365" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="engines-text_15">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="342.525859" y="16.918365" transform="rotate(-0 342.525859 16.918365)">DuckDB · Parquet</text>
+    </g>
+    <g id="engines-line2d_25">
+     <path d="M 459.917734 12.718365
+L 471.917734 12.718365
+L 483.917734 12.718365
+" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#engines-m8fc26b3e24" x="471.917734" y="12.718365" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="engines-text_16">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="489.917734" y="16.918365" transform="rotate(-0 489.917734 16.918365)">Polars · memory</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="engines-p1228c6e886">
+   <rect x="83.497584" y="30.601177" width="597.502176" height="260.796551"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+<figcaption>Speedup equals CPU time divided by GPU time. Above the dashed 1× line, the GPU was faster.
+Both axes use a logarithmic scale.</figcaption></figure>
+          <details>
+            <summary>Median timings in milliseconds and benchmark method</summary>
+
+<p>The CPU won all three comparisons on the 21-row example.
+The first GPU win refers to the smallest tested input where the GPU was faster.</p>
+<div><table class="breakdown" aria-label="Median time in milliseconds by row count and engine"><thead>
+<tr><th rowspan="2" scope="col">Rows</th>
+<th colspan="2" scope="colgroup">Polars · Parquet</th><th colspan="2" scope="colgroup">DuckDB · Parquet</th><th colspan="2" scope="colgroup">Polars · memory</th></tr>
+<tr><th scope="col">CPU</th><th scope="col">GPU</th><th scope="col">CPU</th>
+<th scope="col">Sirius GPU</th><th scope="col">CPU</th><th scope="col">GPU</th></tr></thead>
+<tbody>
+<tr><th scope="row">Example · 21</th><td data-label="Polars · Parquet · CPU">1.04</td><td data-label="Polars · Parquet · GPU">19.92</td><td data-label="DuckDB · Parquet · CPU">1.54</td><td data-label="DuckDB · Parquet · Sirius">13.77</td><td data-label="Polars · memory · CPU">0.427</td><td data-label="Polars · memory · GPU">18.18</td></tr>
+<tr><th scope="row">1,000</th><td data-label="Polars · Parquet · CPU">1.59</td><td data-label="Polars · Parquet · GPU">20.32</td><td data-label="DuckDB · Parquet · CPU">1.48</td><td data-label="DuckDB · Parquet · Sirius">12.72</td><td data-label="Polars · memory · CPU">0.864</td><td data-label="Polars · memory · GPU">18.26</td></tr>
+<tr><th scope="row">10,000</th><td data-label="Polars · Parquet · CPU">1.31</td><td data-label="Polars · Parquet · GPU">20.62</td><td data-label="DuckDB · Parquet · CPU">1.60</td><td data-label="DuckDB · Parquet · Sirius">12.89</td><td data-label="Polars · memory · CPU">0.612</td><td data-label="Polars · memory · GPU">18.31</td></tr>
+<tr><th scope="row">100,000</th><td data-label="Polars · Parquet · CPU">2.44</td><td data-label="Polars · Parquet · GPU">20.65</td><td data-label="DuckDB · Parquet · CPU">2.64</td><td data-label="DuckDB · Parquet · Sirius">12.94</td><td data-label="Polars · memory · CPU">1.59</td><td data-label="Polars · memory · GPU">18.07</td></tr>
+<tr><th scope="row">1,000,000</th><td data-label="Polars · Parquet · CPU">14.60</td><td data-label="Polars · Parquet · GPU">24.75</td><td data-label="DuckDB · Parquet · CPU">11.66</td><td data-label="DuckDB · Parquet · Sirius">13.43</td><td data-label="Polars · memory · CPU">5.86</td><td data-label="Polars · memory · GPU">20.25</td></tr>
+<tr><th scope="row">3,000,000</th><td data-label="Polars · Parquet · CPU">22.94</td><td data-label="Polars · Parquet · GPU">26.77</td><td data-label="DuckDB · Parquet · CPU">16.68</td><td data-label="DuckDB · Parquet · Sirius">12.95</td><td data-label="Polars · memory · CPU">14.95</td><td data-label="Polars · memory · GPU">32.23</td></tr>
+<tr><th scope="row">10,000,000</th><td data-label="Polars · Parquet · CPU">65.35</td><td data-label="Polars · Parquet · GPU">36.01</td><td data-label="DuckDB · Parquet · CPU">45.77</td><td data-label="DuckDB · Parquet · Sirius">19.99</td><td data-label="Polars · memory · CPU">46.07</td><td data-label="Polars · memory · GPU">61.71</td></tr>
+</tbody></table></div>
+<h4>How the benchmark works</h4>
+<p>Both engines used four CPU threads. At each size, they read byte-identical uncompressed Parquet files with 64-bit IDs.
+They group by ID, sort by count in descending order and return three IDs. Timing ends when
+Python multiplies the three integers.</p>
+<p>Each method ran once to warm up, then 11 times. File creation and engine startup
+were outside the timer. File and device caches may have been warm. The synthetic IDs range
+from 1 to 100, with the top three accounting for 10%, 8% and 6% of rows. The other IDs come
+from uniform draws using seed 2026.</p>
+<p>We ran both engines in one Python environment. For
+<a href="https://docs.pola.rs/user-guide/gpu-support/">Polars</a>, we used the in-memory CPU engine
+and the cuDF GPU engine with <code>GPUEngine(raise_on_fail=True)</code> to catch unsupported operations.</p>
+<p>For <a href="https://duckdb.org/docs/2.0/core_extensions/sirius">DuckDB with Sirius</a>, we disabled
+CPU fallback and checked the GPU completion log in a separate query at every size.
+The Sirius comparison covers Parquet only. An earlier test of a native in-memory table aborted.</p>
+          </details>
+          <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-polars.json">Polars timings</a> ·
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-duckdb.json">DuckDB timings</a></p>
+        </article>
+        <article id="day-01-part-2" aria-labelledby="day-01-part-2-title">
+          <h3 id="day-01-part-2-title">Part 2 · Multiply the three rarest IDs</h3>
+          <p>Only IDs that appear in the input count. On the original 1,993 IDs, a custom CuPy kernel
+          took <strong>11.84 µs</strong> per solve. NumPy took 17.56 µs and standard CuPy took 1.22 ms.
+          The custom kernel reached <strong>1.48×</strong> NumPy’s speed after warm-up.</p>
+          <p>One CUDA block counts the IDs, selects the three smallest positive counts, and multiplies the
+          corresponding IDs. A fourth count detects a tie. The kernel reuses pinned buffers and a CUDA graph
+          for repeated inputs of the same length.</p>
+          <p class="sources"><a href="#cupy">Compare all Part 2 timings</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_part2.py">Custom CuPy kernel</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">Raw timings</a></p>
+        </article>
+      </section>
+
+      <section id="day-02" aria-labelledby="day-02-title">
+        <h2 id="day-02-title">Day 2 · Distance between waypoints</h2>
+        <nav class="links" aria-label="Day 2 sections">
+          <a href="#speedup">Speedup chart</a>
+          <a href="#day-02-part-2">Farthest target</a>
+          <a href="#day-02-times">Input timings</a>
+          <a href="#day-2">Day 2 feedback</a>
+        </nav>
+        <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
+    <p>On the 994-instruction input, NumPy was fastest for Part 1 and Python’s byte search
+    won Part 2. At 10 million synthetic instructions, the custom CuPy kernel reached
+    <strong>0.59×</strong> NumPy’s speed with ordinary host memory and
+    <strong>1.88×</strong> with pinned memory on Part 1.</p>
+        <article id="day-02-part-1" aria-labelledby="day-02-part-1-title">
+          <h3 id="day-02-part-1-title">Part 1 · Calculate distance in the given order</h3>
+  <p>The object starts at <code>r</code> and moves forward to each target in order.
+  The labels <code>roygbv</code> repeat every six steps. Number them from 0 to 5.
+  Count how often the next rank is less than or equal to the current rank.
+  Multiply that count by six and add the final rank. The custom CuPy kernel uses a warp vote to count 32 comparisons at a time.</p>
+  <figure id="speedup">
+    <table class="chart">
+      <caption>Part 1 · Fused CuPy kernel vs. NumPy, including GPU upload</caption>
+      <thead><tr><th scope="col">Instructions</th><th scope="col">Ordinary host memory</th><th scope="col">Pinned host memory</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">994</th><td><span style="--x: 0.132927"><b>0.13×</b></span></td><td><span style="--x: 0.143363"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">1,000</th><td><span style="--x: 0.135192"><b>0.14×</b></span></td><td><span style="--x: 0.142768"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">10,000</th><td><span style="--x: 0.170130"><b>0.17×</b></span></td><td><span style="--x: 0.187297"><b>0.19×</b></span></td></tr>
+        <tr><th scope="row">100,000</th><td><span style="--x: 0.389805"><b>0.39×</b></span></td><td><span style="--x: 0.471823"><b>0.47×</b></span></td></tr>
+        <tr><th scope="row">1 million</th><td><span style="--x: 0.826667"><b>0.83×</b></span></td><td><span style="--x: 1.310271"><b>1.31×</b></span></td></tr>
+        <tr><th scope="row">3 million</th><td><span style="--x: 0.845560"><b>0.85×</b></span></td><td><span style="--x: 1.648394"><b>1.65×</b></span></td></tr>
+        <tr><th scope="row">10 million</th><td><span style="--x: 0.594943"><b>0.59×</b></span></td><td><span style="--x: 1.877718"><b>1.88×</b></span></td></tr>
+      </tbody>
+    </table>
+    <figcaption>Each bar shows CPU time divided by GPU time on a scale from 0× to 2×.
+    The dashed line marks equal times at 1×. Higher values favor the GPU.
+    The 994-instruction row uses the original input. All other rows use synthetic data.</figcaption>
+  </figure>
+  <p>Both columns include the GPU upload. With ordinary memory, the solver first copies the data
+  into a pinned buffer on every call. In the second column, NumPy and CuPy start with the
+  same pinned array.</p>
+  <p>With pinned input, the custom kernel first beat NumPy at 1 million instructions
+  among the sizes tested. NumPy won at every tested size with ordinary input.</p>
+  <p>At 10 million instructions in ordinary memory, NumPy took 1.57 ms, standard CuPy
+  took 3.45 ms and the fused CuPy kernel took 2.63 ms. With pinned input, NumPy took
+  1.61 ms and the fused kernel took <strong>0.86 ms</strong>.</p>
+  <p>With the data already on the L4, the fused kernel took <strong>33.77 µs</strong>.
+  The 46.38× speedup over NumPy in ordinary memory excludes the initial upload.</p>
+        </article>
+        <article id="day-02-part-2" aria-labelledby="day-02-part-2-title">
+          <h3 id="day-02-part-2-title">Part 2 · Choose the farthest remaining target</h3>
+  <p>Matching labels give the longest move, so the targets form groups in the order
+  <code>rvbgyo</code>, skipping absent labels. The number of targets and the final label
+  determine the total distance.</p>
+  <p>Python checks the labels in reverse order, <code>oygbvr</code>, and stops at the first
+  one present in the input. It found <code>o</code> at the fourth instruction in
+  <strong>0.499 µs</strong>. If <code>o</code> is absent, the search reads the entire input
+  before checking for <code>y</code>.</p>
+        </article>
+        <h3 id="day-02-times">Median time on the 994-instruction program</h3>
+  <table aria-label="Solve times for the original input in microseconds">
+    <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">NumPy</th><td>2.685</td><td>4.564</td></tr>
+      <tr><th scope="row">pandas</th><td>155.675</td><td>310.935</td></tr>
+      <tr><th scope="row">Python byte search</th><td>—</td><td>0.499</td></tr>
+      <tr><th scope="row">cuDF with upload</th><td>2,477.428</td><td>2,405.493</td></tr>
+      <tr><th scope="row">Standard CuPy with upload</th><td>281.956</td><td>244.743</td></tr>
+      <tr><th scope="row">Custom CuPy with upload</th><td>20.199</td><td>20.278</td></tr>
+      <tr><th scope="row">Custom CuPy already on GPU</th><td>11.191</td><td>17.067</td></tr>
+    </tbody>
+  </table>
+  <p>Standard CuPy uses array operations. The custom versions use a fused kernel for Part 1
+  and a minimum reduction for Part 2. Both custom kernels reuse buffers and replay CUDA graphs.</p>
+  <p>At 10 million synthetic instructions, cuDF reached 1.70× the speed of pandas on Part 1
+  and 7.04× on Part 2, including uploads. Python’s byte search was fastest at every
+  tested size for Part 2. All synthetic inputs share a prefix, so each search stops at the same position.</p>
+        <p>Each median covers 21 runs after three warm-ups. We timed each solve through the Python
+    answer, including GPU synchronization. File reads, validation, label encoding, buffer allocation
+    for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six labels
+    with equal probability and seed 2026.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/2">Original problem</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Solver</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">Raw timings and versions</a></p>
+      </section>
+
+      <section id="summary" aria-labelledby="summary-title">
+<!-- Begin summary -->
+<h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
+<p>For the next GPU benchmarks, try <strong>Day 3</strong> for grid operations with CuPy,
+<strong>Day 6</strong> for graph traversal with cuGraph, and <strong>Day 10</strong> for assignment
+with cuOpt. Each has a natural way to split the work across many cells,
+vertices, or robot–shelter pairs.</p>
+<h3 id="measured-days">Days 1–2 · Benchmarked on an NVIDIA L4</h3>
+<table>
+<thead>
+<tr>
+<th scope="col">Puzzle</th>
+<th scope="col">What you need to do</th>
+<th scope="col">Library fit and results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/1">Day 1, Part 1</a></td>
+<td>Multiply the three IDs that appear most often.</td>
+<td><strong>cuDF</strong> can count IDs with <code>value_counts()</code>. <strong>CuPy</strong> can build a histogram with <code>bincount()</code> when the ID range is small. NumPy won on the 1,993-ID input.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/1#part2">Day 1, Part 2</a></td>
+<td>Multiply the three rarest IDs that actually appear.</td>
+<td>A custom <strong>CuPy</strong> kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved <strong>1.48×</strong> NumPy’s speed on repeated solves.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/2">Day 2, Part 1</a></td>
+<td>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</td>
+<td><strong>CuPy</strong> can compare adjacent waypoint ranks in parallel and count how often the sequence wraps around. NumPy won on the 994-instruction input.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/2#part2">Day 2, Part 2</a></td>
+<td>Choose the farthest remaining target at each step and calculate the total distance.</td>
+<td><strong>CuPy</strong> can find the final label with a minimum reduction. <strong>Python’s byte search</strong> can stop at the first matching label and won at every size tested.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Where scale changed the result.</strong> These comparisons use 10 million synthetic
+IDs or instructions. Each speedup divides the CPU median by the GPU median.</p>
+<ul>
+<li><a href="#day-01-arrays">Day 1 counting</a> reached <strong>1.67×</strong> with cuDF versus pandas and <strong>1.74×</strong> with 8-bit CuPy versus NumPy, including upload. For <a href="#day-01-engines">existing Parquet files</a>, Polars GPU via cuDF reached <strong>1.81×</strong> versus Polars CPU, and DuckDB with Sirius reached <strong>2.29×</strong> versus DuckDB CPU.</li>
+<li><a href="#day-02">Day 2 waypoint distance</a> reached <strong>1.88×</strong> with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to <strong>0.59×</strong>.</li>
+</ul>
+<h3 id="suggested-days">Days 3–12 · Suggested approaches</h3>
+<p>These recommendations use the public Part 1 descriptions from the
+<a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Puzzle</th>
+<th scope="col">What you need to do</th>
+<th scope="col">Library to try and why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/3">Day 3</a></td>
+<td>Count grid-aligned squares with trees at all four corners.</td>
+<td><strong>CuPy</strong> can compare four offset slices of a Boolean tree map for each side length and count positions where all four are true.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/4">Day 4</a></td>
+<td>Find the shortest repeating pattern that fits each damaged barcode, then sum the lengths.</td>
+<td><strong>CuPy</strong> can test many candidate lengths in parallel. For length <code>p</code>, known colors at the same position modulo <code>p</code> must agree. Ignore <code>?</code> positions.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/5">Day 5</a></td>
+<td>Sum the distinct numbers a microwave can display after at most three button presses from zero.</td>
+<td><strong>Python sets</strong> suit the short search. For many keypads, <strong>cuDF</strong> can deduplicate the generated values by keypad before summing.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/6">Day 6</a></td>
+<td>Identify the center light of a square grid using only its wiring list.</td>
+<td><strong>cuGraph</strong> can find the four corners by vertex degree. Run breadth-first search from each corner and find the light equally distant from all four.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/7">Day 7</a></td>
+<td>Locate a shovel from coordinates, offsets, and midpoints buried among unrelated clues.</td>
+<td><strong>cuGraph</strong> can follow dependencies from the shovel. <strong>cuDF</strong> can join coordinates to resolve many independent clues together. For one short chain, use a Python dictionary.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/8">Day 8</a></td>
+<td>Repeatedly append reversed slices of a seed string, then read a specified substring.</td>
+<td><strong>CuPy</strong> can trace the requested character positions back to the seed in parallel, avoiding construction of the entire string.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/9">Day 9</a></td>
+<td>Deduce damaged circuit traces from neighboring tiles and sum the position-weighted print times of known traces.</td>
+<td><strong>CuPy</strong> can store possible shapes as bit masks, eliminate incompatible connections across the grid, and repeat until nothing changes.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/10">Day 10</a></td>
+<td>Move robots to separate shelters without collisions in as few moves as possible. Multiply the regional totals.</td>
+<td><strong>cuGraph</strong> can compute shortest routes. <strong>cuOpt</strong> can assign robots to shelters using those distances. Check that the moves can be scheduled without sharing a cell.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/11">Day 11</a></td>
+<td>Run a sequence of conditional arithmetic instructions to find the storage location of item 2026.</td>
+<td><strong>Python</strong> suits a single item because each step depends on the previous value. For a batch of item IDs, <strong>CuPy</strong> can update many accumulators in parallel.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/12">Day 12</a></td>
+<td>Find the shortest left-to-right path through a maze built by expanding nested room templates eight times.</td>
+<td>Cache distances between doorways for repeated rooms. <strong>CuPy</strong> can combine batches of distances, and <strong>cuGraph</strong> can search a compact weighted graph if it fits in memory.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="library-guides">Library guides</h3>
+<p><a href="https://docs.nvidia.com/cudf/latest/cudf/">cuDF</a> ·
+<a href="https://docs.cupy.dev/en/stable/">CuPy</a> ·
+<a href="https://docs.nvidia.com/cugraph/latest/">cuGraph</a> ·
+<a href="https://docs.nvidia.com/cuopt/">cuOpt</a> ·
+<a href="https://docs.pola.rs/user-guide/gpu-support/">Polars GPU</a> ·
+<a href="https://duckdb.org/docs/2.0/core_extensions/sirius">DuckDB with Sirius</a></p>
+<!-- End summary -->
+        <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/summary.md">View the library guide on GitHub</a></p>
+      </section>
+
       <section id="feedback" aria-labelledby="feedback-title">
         <nav aria-label="Feedback topics">
           <strong><a href="#day-1">Day 1 feedback</a></strong>
@@ -397,10 +4690,59 @@ were outside the timer.</p>
           <!-- End feedback -->
         </article>
       </section>
-      <footer>
-        <a href="#top">Back to the chart</a> ·
+
+      <section id="run" aria-labelledby="run-title">
+        <h2 id="run-title">Run both benchmarks</h2>
+        <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
+        on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
+        <a href="https://docs.astral.sh/uv/">uv</a>.</p>
+        <pre><code>uv run benchmarks.py</code></pre>
+        <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
+        and saves five reports in <code>inputs/recheck/</code>. Add a one-line waypoint sequence
+        in <code>inputs/day02.txt</code> to include a personal Day 2 input.</p>
+        <h3>Benchmark setup</h3>
+        <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
+        <p>NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · Polars 2.1.0 ·
+        cudf-polars 26.12.0 · DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend <code>sirius_cuda13</code> · PyArrow 26.0.1</p>
+        <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">Benchmark script</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Setup instructions</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results">All raw results</a></p>
+      </section>
+      <footer class="links">
+        <a href="#top">Back to top</a>
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/feedback.md">View feedback on GitHub</a>
+        <a href="" download="cuda-x-benchmarks.html">Download HTML</a>
       </footer>
     </main>
+    <script>
+      // On small screens, let readers zoom and pan one chart at a time.
+      for (const plot of document.querySelectorAll(".plot")) {
+        const button = document.createElement("button");
+        button.className = "zoom";
+        button.textContent = "Enlarge chart";
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => {
+          const zoom = button.getAttribute("aria-pressed") === "false";
+          button.setAttribute("aria-pressed", String(zoom));
+          button.textContent = zoom ? "Fit chart to screen" : "Enlarge chart";
+        });
+        plot.before(button);
+      }
+      // Keep the section indicator in sync with scrolling and deep links.
+      const nav = document.querySelector(".sections");
+      const links = [...nav.querySelectorAll("a")];
+      const sections = links.map(link => document.querySelector(link.hash));
+      function showSection() {
+        const edge = nav.getBoundingClientRect().bottom + 32;
+        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1;
+        const index = atEnd ? links.length - 1 : sections.findLastIndex(section => section.getBoundingClientRect().top <= edge);
+        const link = links[Math.max(index, 0)];
+        if (!link.hasAttribute("aria-current")) {
+          nav.querySelector("[aria-current]").removeAttribute("aria-current");
+          link.setAttribute("aria-current", "location");
+        }
+      }
+      addEventListener("scroll", showSection, { passive: true });
+      addEventListener("resize", showSection);
+      showSection();
+    </script>
   </body>
 </html>

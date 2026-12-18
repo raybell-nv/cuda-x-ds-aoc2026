@@ -17,8 +17,8 @@ vertices, or robot–shelter pairs.
 **Where scale changed the result.** These comparisons use 10 million synthetic
 IDs or instructions. Each speedup divides the CPU median by the GPU median.
 
-- [Day 1 counting](docs/day-01.html) reached **1.67×** with cuDF versus pandas and **1.74×** with 8-bit CuPy versus NumPy, including upload. For [existing Parquet files](docs/day-01-engines.html), Polars GPU via cuDF reached **1.81×** versus Polars CPU, and DuckDB with Sirius reached **2.29×** versus DuckDB CPU.
-- [Day 2 waypoint distance](docs/day-02.html) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
+- [Day 1 counting](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-arrays) reached **1.67×** with cuDF versus pandas and **1.74×** with 8-bit CuPy versus NumPy, including upload. For [existing Parquet files](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-engines), Polars GPU via cuDF reached **1.81×** versus Polars CPU, and DuckDB with Sirius reached **2.29×** versus DuckDB CPU.
+- [Day 2 waypoint distance](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
 
 ## Days 3–12 · Suggested approaches
 
