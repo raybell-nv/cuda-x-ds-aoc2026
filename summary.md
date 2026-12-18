@@ -10,15 +10,15 @@ vertices, or robot–shelter pairs.
 | Puzzle | What you need to do | Library fit and results |
 | --- | --- | --- |
 | [Day 1, Part 1](https://adventofcode.com/2026/day/1) | Multiply the three IDs that appear most often. | **cuDF** can count IDs with `value_counts()`. **CuPy** can build a histogram with `bincount()` when the ID range is small. NumPy won on the 1,993-ID input. |
-| [Day 1, Part 2](https://adventofcode.com/2026/day/1#part2) | Multiply the three rarest IDs that actually appear. | A custom **CuPy** kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved **1.46×** NumPy’s speed on repeated solves. |
+| [Day 1, Part 2](https://adventofcode.com/2026/day/1#part2) | Multiply the three rarest IDs that actually appear. | A custom **CuPy** kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved **1.48×** NumPy’s speed on repeated solves. |
 | [Day 2, Part 1](https://adventofcode.com/2026/day/2) | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | **CuPy** can compare adjacent waypoint ranks in parallel and count how often the sequence wraps around. NumPy won on the 994-instruction input. |
 | [Day 2, Part 2](https://adventofcode.com/2026/day/2#part2) | Choose the farthest remaining target at each step and calculate the total distance. | **CuPy** can find the final label with a minimum reduction. **Python’s byte search** can stop at the first matching label and won at every size tested. |
 
 **Where scale changed the result.** These comparisons use 10 million synthetic
 IDs or instructions. Each speedup divides the CPU median by the GPU median.
 
-- [Day 1 counting](docs/day-01.html) reached **1.58×** with cuDF versus pandas, including upload. For [existing Parquet files](docs/day-01-engines.html), Polars GPU via cuDF reached **2.07×** versus Polars CPU, and DuckDB with Sirius reached **2.38×** versus DuckDB CPU.
-- [Day 2 waypoint distance](docs/day-02.html) reached **1.90×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the result down to **0.58×**.
+- [Day 1 counting](docs/day-01.html) reached **1.67×** with cuDF versus pandas and **1.74×** with 8-bit CuPy versus NumPy, including upload. For [existing Parquet files](docs/day-01-engines.html), Polars GPU via cuDF reached **1.81×** versus Polars CPU, and DuckDB with Sirius reached **2.29×** versus DuckDB CPU.
+- [Day 2 waypoint distance](docs/day-02.html) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
 
 ## Days 3–12 · Suggested approaches
 

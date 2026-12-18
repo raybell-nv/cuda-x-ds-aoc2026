@@ -68,7 +68,9 @@ def render():
 
     def label(x, y, text, size, weight="normal", color=BLACK, align="center"):
         font = FontProperties(family=family, weight=weight, size=size)
-        fig.text(x, y, text, ha=align, va="center", fontproperties=font, color=color)
+        return fig.text(
+            x, y, text, ha=align, va="center", fontproperties=font, color=color
+        )
 
     title = "GPU Speedup on Day 1 of Advent of Code 2026"
     label(0.05, 0.923, title, 32, "bold", align="left")
@@ -121,20 +123,22 @@ def render():
     ratios = [times[cpu] / times[gpu] for times, gpu, cpu, _, _ in pairs]
     ax.bar(x, ratios, width=1 / (1 + 3.33), color=GREEN, zorder=3)
     for pos, ratio, (_, _, _, gpu, cpu) in zip(x, ratios, pairs, strict=True):
-        label(
+        value = label(
             page_x(pos),
-            0.275 + 0.385 * ratio / 2.76 + (0.014 if ratio < 1 else 0.030),
+            0.275 + 0.385 * ratio / 2.76 + 0.021,
             f"{ratio:.2f}×",
             15,
             "bold",
         )
+        # Keep the reference and grid lines from crossing the value labels.
+        value.set_bbox({"facecolor": "white", "edgecolor": "none", "pad": 1.5})
         label(page_x(pos), 0.233, gpu, 13, "bold")
         label(page_x(pos), 0.191, cpu, 13, color=GRAY)
     label(0.087, 0.233, "GPU", 12, "bold", align="right")
     label(0.087, 0.191, "CPU", 12, color=GRAY, align="right")
     label(
         0.05,
-        0.111,
+        0.122,
         "Speedup = CPU time ÷ GPU time. Above 1×, the GPU was faster.",
         13,
         "bold",
@@ -142,9 +146,21 @@ def render():
     )
     label(
         0.05,
-        0.067,
+        0.080,
         f"Medians of {scaled[0]['repeats']} warm runs for Part 1 and {part2['repeats']} for Part 2. "
         "Timings include transfers, 8-bit conversion and Parquet reads where applicable.",
+        12,
+        color=GRAY,
+        align="left",
+    )
+    env = puzzle["environment"]
+    polars = scaled[1]["environment"]
+    label(
+        0.05,
+        0.043,
+        f"NumPy {env['numpy']} · pandas {env['pandas']} · CuPy {env['cupy']} · "
+        f"cuDF {env['cudf']} · Polars {polars['polars']} · "
+        f"DuckDB {scaled[2]['environment']['duckdb']}",
         12,
         color=GRAY,
         align="left",

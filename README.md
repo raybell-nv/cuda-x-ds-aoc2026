@@ -7,9 +7,9 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
 | **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/day-02.html#speedup) |
 
-[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/)
+[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run both days](#reproduce-the-benchmark)
 
-![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.46× versus NumPy on 1,993 IDs. Part 1 ranged from 0.72× to 2.38× on 10 million synthetic IDs.](docs/day-01-speedup.png)
+![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.48× versus NumPy on 1,993 IDs. Part 1 ranged from 0.75× to 2.29× on 10 million synthetic IDs.](docs/day-01-speedup.png)
 
 [Download PNG](docs/day-01-speedup.png) · [Download SVG](docs/day-01-speedup.svg) · [Day 1 input](inputs/day01.txt) · [Puzzle timings](results/day01-puzzle.json) · [CUDA-X feedback](feedback.md)
 
@@ -32,20 +32,20 @@ cuDF using the same `value_counts()` operation. NumPy and CuPy use
 [View the HTML report](docs/day-01.html) · [Raw timings and versions](results/day01-l4.json)
 
 On the same Intel Xeon and NVIDIA L4 machine, NumPy was fastest on the public
-example (4.52 µs) and on the 1,993-ID puzzle input (10.65 µs).
-The first tested size where cuDF beat pandas and 8-bit CuPy
-beat NumPy was 3 million synthetic IDs. The table shows median times at
-10 million IDs.
+example (5.054 µs) and on the 1,993-ID puzzle input (10.745 µs).
+The first tested size where 8-bit CuPy beat NumPy was 3 million synthetic
+IDs. cuDF first beat pandas at 10 million IDs. The table shows median
+times at that size.
 
 | Comparison | CPU | GPU including upload | Speedup |
 | --- | ---: | ---: | ---: |
-| pandas vs. cuDF | 50.87 ms | 32.15 ms | 1.58× |
-| NumPy vs. CuPy | 19.85 ms | 24.72 ms | 0.80× |
-| NumPy vs. CuPy with 8-bit upload | 19.85 ms | 11.77 ms | 1.69× |
+| pandas vs. cuDF | 51.03 ms | 30.62 ms | 1.67× |
+| NumPy vs. CuPy | 20.43 ms | 25.47 ms | 0.80× |
+| NumPy vs. CuPy with 8-bit upload | 20.43 ms | 11.77 ms | 1.74× |
 
 All synthetic IDs fit in one byte. Converting them from 64 to 8 bits cut the
 largest upload from 80 MB to 10 MB. The last row includes that CPU conversion.
-With the original 64-bit IDs already on the GPU, CuPy took 2.38 ms.
+With the original 64-bit IDs already on the GPU, CuPy took 2.16 ms.
 
 ### Polars and DuckDB with Sirius
 
@@ -57,9 +57,9 @@ The first win is the smallest input tested where the GPU was faster.
 
 | Engine and input | CPU | GPU | Speedup | First GPU win |
 | --- | ---: | ---: | ---: | ---: |
-| Polars, Parquet | 81.25 ms | 39.31 ms | 2.07× | 10M |
-| DuckDB with Sirius, Parquet | 45.06 ms | 18.90 ms | 2.38× | 3M |
-| Polars, host array | 45.81 ms | 63.34 ms | 0.72× | None through 10M |
+| Polars, Parquet | 65.35 ms | 36.01 ms | 1.81× | 10M |
+| DuckDB with Sirius, Parquet | 45.77 ms | 19.99 ms | 2.29× | 3M |
+| Polars, host array | 46.07 ms | 61.71 ms | 0.75× | None through 10M |
 
 [day01_engines.py](day01_engines.py) groups IDs, sorts by frequency and
 returns the top three to Python. Both engines read identical uncompressed
@@ -76,35 +76,31 @@ are available for DuckDB.
 
 ### Reproduce the benchmark
 
-Run the CPU benchmark with [uv](https://docs.astral.sh/uv/).
+On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
+[a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
+run both days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv run --python 3.12 day01.py
+uv run benchmarks.py
 ```
 
-To run all four libraries on a Linux NVIDIA GPU machine, use one environment
-for the script dependencies and the CUDA libraries. The L4 run used CUDA 13.
+[The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
+Sirius extension, checks the answers and saves five reports to
+`inputs/recheck/`. It leaves the [published results](results/) untouched.
+Save a waypoint sequence in `inputs/day02.txt` to include a personal Day 2
+input alongside the examples and synthetic runs.
 
-```sh
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -r day01.py 'cudf-cu13==26.12.*' 'cupy-cuda13x[ctk]>=14.0.1'
-.venv/bin/python day01.py --gpu --output day01-results.json
-```
+The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
+We used the newest stable versions that worked together with cuDF.
 
-For the query engine comparisons, use the same Linux environment with
-[Polars GPU](https://docs.pola.rs/user-guide/gpu-support/) and a
-[Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius).
-Install the DuckDB loader once. It selects and downloads the CUDA backend.
-Run each pair separately to keep the GPU runtimes isolated.
+| CPU library | GPU library |
+| --- | --- |
+| NumPy 2.4.6 | CuPy 14.3.0 |
+| pandas 3.0.6 | cuDF 26.12.0 |
+| Polars 2.1.0 | Polars 2.1.0 with cudf-polars 26.12.0 |
+| DuckDB 2.0.1 | DuckDB 2.0.1 with Sirius |
 
-```sh
-uv pip install --python .venv/bin/python -r day01_engines.py
-.venv/bin/python -c 'import duckdb; duckdb.sql("INSTALL httpfs; LOAD httpfs; SET http_timeout=900; INSTALL sirius; LOAD sirius; FROM sirius_status()").show()'
-.venv/bin/python day01_engines.py polars --output day01-polars.json
-.venv/bin/python day01_engines.py duckdb --output day01-duckdb.json
-```
-
-The default run checks the 21-row example (57 × 43 × 76 = 186,276), then
+The Day 1 benchmark checks the 21-row example (57 × 43 × 76 = 186,276), then
 benchmarks seeded synthetic arrays from 1,000 to 10 million rows. The three
 leading IDs account for 10%, 8%, and 6% of rows. The rest are drawn uniformly
 from the other 97 IDs. This keeps the ID range small as the row count grows.
@@ -141,10 +137,10 @@ gpu_ids = cp.asarray(ids)
 
 [day01_io.py](day01_io.py) compares text, raw binary, NumPy and Parquet on
 the L4. It generates temporary files from the text input and checks every
-GPU value. Run it in the CUDA 13 environment above.
+GPU value. To run just the loading test, use the following command.
 
 ```sh
-.venv/bin/python day01_io.py inputs/day01.txt --output inputs/day01-io.json
+uv run day01_io.py inputs/day01.txt --output inputs/day01-io.json
 ```
 
 The 101 warm trials time file reads through CUDA synchronization. The
@@ -176,18 +172,17 @@ single CuPy CUDA kernel to build a histogram, select the four smallest
 positive counts, and multiply the first three IDs. The fourth count detects
 a tie for third place. The public example gives 55 × 45 × 78 = 193,050.
 
-On the 1,993-ID input, the fused CuPy kernel took **11.97 µs** versus
-**17.52 µs** for NumPy, a **1.46× speedup**. The standard CuPy histogram
-took 1.21 ms. The timings cover repeated solves with a warm CUDA context.
-One fresh Python invocation using the text input and a cached kernel took 0.79 s.
+On the 1,993-ID input, the fused CuPy kernel took **11.84 µs** versus
+**17.56 µs** for NumPy, a **1.48× speedup**. The standard CuPy histogram
+took 1.22 ms. The timings cover repeated solves with a warm CUDA context.
 
 Run this in the CUDA 13 environment above on an Ampere or newer GPU with
 mapped host memory. The kernel specializes in small inputs with IDs from
 0 through 1,023. It accepts text or the raw little-endian file described above.
 
 ```sh
-.venv/bin/python day01_part2.py inputs/day01.txt
-.venv/bin/python day01_part2.py inputs/day01.u16 --benchmark --output inputs/day01-part2.json
+uv run day01_part2.py inputs/day01.txt
+uv run day01_part2.py inputs/day01.u16 --benchmark --output inputs/day01-part2.json
 ```
 
 For repeated calls, create one `FastSolver(ids.size)` and call `solve(ids)`
@@ -216,11 +211,12 @@ labels give the longest move, so the targets form groups in the order
 label in `oygbvr` that appears in the input. Python can search the original
 bytes and stop at the first match.
 
-The CPU was fastest for both parts on the 994 instructions. With 10 million
-synthetic instructions, Part 1 on the L4 was **1.90× faster than NumPy** when
-both started with the same pinned host array. From ordinary host memory the
-extra staging copy brought the speedup down to **0.58×**. The direct Part 2
-byte search was faster than every GPU method at all tested sizes.
+On the 994 instructions, NumPy won Part 1 in **2.685 µs** and Python byte
+search won Part 2 in **0.499 µs**. At 10 million synthetic instructions,
+the fused Part 1 CuPy kernel reached **1.88×** NumPy’s speed when both
+started with the same pinned host array. From ordinary host memory the
+extra staging copy brought the ratio down to **0.59×**. The direct Part 2
+byte search won at every tested size.
 
 Save a one-line program in `inputs/day02.txt` for the optional input case.
 Omit `--input inputs/day02.txt` to run just the examples and generated data.
@@ -231,13 +227,8 @@ uv run day02.py --input inputs/day02.txt --sizes
 uv run --with numpy --with pandas python -m unittest discover -s tests
 ```
 
-With the [Day 1 CUDA environment](#reproduce-the-benchmark), run both parts
-through 10 million instructions and check CUDA graph replay on changing inputs.
-
-```sh
-.venv/bin/python day02.py --gpu --input inputs/day02.txt --output inputs/day02-run.json
-DAY02_TEST_GPU=1 .venv/bin/python -m unittest discover -s tests
-```
+The [full benchmark](#reproduce-the-benchmark) runs both parts on the CPU
+and GPU through 10 million instructions.
 
 ## Share HTML with GitHub Pages
 

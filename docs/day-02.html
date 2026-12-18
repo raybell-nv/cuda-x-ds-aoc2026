@@ -52,38 +52,44 @@
     <nav><a href="./index.html">Benchmark index</a> · <a href="https://adventofcode.com/2026/day/2">Original problem</a> · <a href="./index.html#day-2">Day 2 CUDA-X feedback</a></nav>
     <h1>Day 2 · Distance between waypoints</h1>
     <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
-    <p>The CPU won both parts on the 994-instruction program. At 10 million synthetic instructions,
-    the same CuPy kernel went from <strong>0.58× to 1.90×</strong> the speed of NumPy on Part 1
-    when the input started in pinned host memory.</p>
+    <p>On the 994-instruction input, NumPy was fastest for Part 1 and Python’s byte search
+    won Part 2. At 10 million synthetic instructions, the custom CuPy kernel reached
+    <strong>0.59×</strong> NumPy’s speed with ordinary host memory and
+    <strong>1.88×</strong> with pinned memory on Part 1.</p>
   </header>
   <h2>Part 1 · Calculate distance in the given order</h2>
   <p>The object starts at <code>r</code> and moves forward to each target in order.
   The labels <code>roygbv</code> repeat every six steps. Number them from 0 to 5.
   Count how often the next rank is less than or equal to the current rank.
-  Multiply that count by six and add the final rank. Each GPU warp checks 32 adjacent pairs at a time.</p>
+  Multiply that count by six and add the final rank. The custom CuPy kernel uses a warp vote to count 32 comparisons at a time.</p>
   <figure id="speedup">
     <table class="chart">
-      <caption>Part 1 · CuPy speedup over NumPy including GPU upload</caption>
+      <caption>Part 1 · Fused CuPy kernel vs. NumPy, including GPU upload</caption>
       <thead><tr><th scope="col">Instructions</th><th scope="col">Ordinary host memory</th><th scope="col">Pinned host memory</th></tr></thead>
       <tbody>
-        <tr><th scope="row">994</th><td><span style="--x: 0.165282"><b>0.17×</b></span></td><td><span style="--x: 0.138715"><b>0.14×</b></span></td></tr>
-        <tr><th scope="row">1,000</th><td><span style="--x: 0.173752"><b>0.17×</b></span></td><td><span style="--x: 0.141788"><b>0.14×</b></span></td></tr>
-        <tr><th scope="row">10,000</th><td><span style="--x: 0.165274"><b>0.17×</b></span></td><td><span style="--x: 0.173467"><b>0.17×</b></span></td></tr>
-        <tr><th scope="row">100,000</th><td><span style="--x: 0.390882"><b>0.39×</b></span></td><td><span style="--x: 0.529716"><b>0.53×</b></span></td></tr>
-        <tr><th scope="row">1 million</th><td><span style="--x: 0.831990"><b>0.83×</b></span></td><td><span style="--x: 1.325841"><b>1.33×</b></span></td></tr>
-        <tr><th scope="row">3 million</th><td><span style="--x: 0.883102"><b>0.88×</b></span></td><td><span style="--x: 1.729481"><b>1.73×</b></span></td></tr>
-        <tr><th scope="row">10 million</th><td><span style="--x: 0.579605"><b>0.58×</b></span></td><td><span style="--x: 1.895023"><b>1.90×</b></span></td></tr>
+        <tr><th scope="row">994</th><td><span style="--x: 0.132927"><b>0.13×</b></span></td><td><span style="--x: 0.143363"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">1,000</th><td><span style="--x: 0.135192"><b>0.14×</b></span></td><td><span style="--x: 0.142768"><b>0.14×</b></span></td></tr>
+        <tr><th scope="row">10,000</th><td><span style="--x: 0.170130"><b>0.17×</b></span></td><td><span style="--x: 0.187297"><b>0.19×</b></span></td></tr>
+        <tr><th scope="row">100,000</th><td><span style="--x: 0.389805"><b>0.39×</b></span></td><td><span style="--x: 0.471823"><b>0.47×</b></span></td></tr>
+        <tr><th scope="row">1 million</th><td><span style="--x: 0.826667"><b>0.83×</b></span></td><td><span style="--x: 1.310271"><b>1.31×</b></span></td></tr>
+        <tr><th scope="row">3 million</th><td><span style="--x: 0.845560"><b>0.85×</b></span></td><td><span style="--x: 1.648394"><b>1.65×</b></span></td></tr>
+        <tr><th scope="row">10 million</th><td><span style="--x: 0.594943"><b>0.59×</b></span></td><td><span style="--x: 1.877718"><b>1.88×</b></span></td></tr>
       </tbody>
     </table>
-    <figcaption>Each column runs from 0× to 2×. The dashed line marks equal times at 1×.
-    Higher is faster for the GPU. The 994-instruction row uses the original input. All other rows use synthetic data.</figcaption>
+    <figcaption>Each bar shows CPU time divided by GPU time on a scale from 0× to 2×.
+    The dashed line marks equal times at 1×. Higher values favor the GPU.
+    The 994-instruction row uses the original input. All other rows use synthetic data.</figcaption>
   </figure>
-  <p>Both columns include the GPU upload. With ordinary memory, each call first copies the array into
-  a pinned buffer. In the second column, NumPy and CuPy both start with that buffer ready.
-  One million instructions was the first tested size where this paid off.</p>
-  <p>Keeping 10 million instructions on the L4 between calls reduced the Part 1 time to
-  <strong>34.26 µs</strong>, compared with <strong>1,530.48 µs</strong> for NumPy.
-  This 44.67× speedup excludes the initial upload.</p>
+  <p>Both columns include the GPU upload. With ordinary memory, the solver first copies the data
+  into a pinned buffer on every call. In the second column, NumPy and CuPy start with the
+  same pinned array.</p>
+  <p>With pinned input, the custom kernel first beat NumPy at 1 million instructions
+  among the sizes tested. NumPy won at every tested size with ordinary input.</p>
+  <p>At 10 million instructions in ordinary memory, NumPy took 1.57 ms, standard CuPy
+  took 3.45 ms and the fused CuPy kernel took 2.63 ms. With pinned input, NumPy took
+  1.61 ms and the fused kernel took <strong>0.86 ms</strong>.</p>
+  <p>With the data already on the L4, the fused kernel took <strong>33.77 µs</strong>.
+  The 46.38× speedup over NumPy in ordinary memory excludes the initial upload.</p>
 
   <h2>Part 2 · Choose the farthest remaining target</h2>
   <p>Matching labels give the longest move, so the targets form groups in the order
@@ -91,32 +97,38 @@
   determine the total distance.</p>
   <p>Python checks the labels in reverse order, <code>oygbvr</code>, and stops at the first
   one present in the input. It found <code>o</code> at the fourth instruction in
-  <strong>0.477 µs</strong>. If <code>o</code> is absent, the search reads the entire input
+  <strong>0.499 µs</strong>. If <code>o</code> is absent, the search reads the entire input
   before checking for <code>y</code>.</p>
 
   <h2>Median time on the 994-instruction program</h2>
   <table aria-label="Solve times for the original input in microseconds">
     <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
     <tbody>
-      <tr><th scope="row">NumPy</th><td>2.646</td><td>4.251</td></tr>
-      <tr><th scope="row">pandas</th><td>165.557</td><td>309.733</td></tr>
-      <tr><th scope="row">Python byte search</th><td>—</td><td>0.477</td></tr>
-      <tr><th scope="row">cuDF with upload</th><td>2,550.784</td><td>2,455.248</td></tr>
-      <tr><th scope="row">CuPy with upload</th><td>275.942</td><td>246.936</td></tr>
-      <tr><th scope="row">Fused CuPy with upload</th><td>16.009</td><td>20.239</td></tr>
-      <tr><th scope="row">Fused CuPy already on GPU</th><td>9.441</td><td>17.236</td></tr>
+      <tr><th scope="row">NumPy</th><td>2.685</td><td>4.564</td></tr>
+      <tr><th scope="row">pandas</th><td>155.675</td><td>310.935</td></tr>
+      <tr><th scope="row">Python byte search</th><td>—</td><td>0.499</td></tr>
+      <tr><th scope="row">cuDF with upload</th><td>2,477.428</td><td>2,405.493</td></tr>
+      <tr><th scope="row">Standard CuPy with upload</th><td>281.956</td><td>244.743</td></tr>
+      <tr><th scope="row">Custom CuPy with upload</th><td>20.199</td><td>20.278</td></tr>
+      <tr><th scope="row">Custom CuPy already on GPU</th><td>11.191</td><td>17.067</td></tr>
     </tbody>
   </table>
-  <p>At 10 million synthetic instructions, cuDF beat pandas by 1.74× on Part 1 and 7.02×
-  on Part 2, including uploads. The direct byte search still led Part 2 at every size tested.</p>
+  <p>Standard CuPy uses array operations. The custom versions use a fused kernel for Part 1
+  and a minimum reduction for Part 2. Both custom kernels reuse buffers and replay CUDA graphs.</p>
+  <p>At 10 million synthetic instructions, cuDF reached 1.70× the speed of pandas on Part 1
+  and 7.04× on Part 2, including uploads. Python’s byte search was fastest at every
+  tested size for Part 2. All synthetic inputs share a prefix, so each search stops at the same position.</p>
   <footer>
-    <b>Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13</b><br>
-    NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00
+    <b>Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</b>
+    <p>All methods ran in one environment with NumPy 2.4.6, pandas 3.0.6,
+    CuPy 14.3.0 and cuDF 26.12.00.</p>
     <p>Each median covers 21 runs after three warm-ups. We timed each solve through the Python
     answer, including GPU synchronization. File reads, validation, label encoding, buffer allocation
     for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six labels
     with equal probability and seed 2026.</p>
-    <a href="./index.html#day-2">Read the Day 2 CUDA-X feedback</a> · <a href="./index.html">Day 1 chart and feedback</a>
+    <a href="./index.html#day-2">Read the Day 2 CUDA-X feedback</a> ·
+    <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">Raw timings and versions</a> ·
+    <a href="./index.html">Day 1 chart and feedback</a>
   </footer>
 </main>
 </body>
