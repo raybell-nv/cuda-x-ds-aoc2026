@@ -1,0 +1,6 @@
+inputs/
+.venv/
+day01-results.json
+/day01-polars.json
+/day01-duckdb.json
+__pycache__/

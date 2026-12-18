@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counting IDs with pandas, NumPy, cuDF and CuPy | Advent of Code 2026</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1a1a1a;background:white;font:17px/1.5 'NVIDIA Sans',Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(18px,5vw,48px)}
+header{border-top:6px solid #76b900;padding-top:18px}
+header span{font-weight:bold;font-size:.84rem;letter-spacing:.07em;text-transform:uppercase}
+h1,h2{line-height:1.16;letter-spacing:-.025em}
+h1{font-size:clamp(2rem,5vw,3.1rem);margin:.34em 0}
+h2{margin:1.5em 0 .35em;font-size:1.45rem}
+p{margin:.6em 0}a{color:inherit;text-underline-offset:.14em}
+.scroll{overflow:auto}svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font-family:'NVIDIA Sans',Arial,sans-serif!important}
+figure{margin:1em 0}figcaption,footer,small{color:#313131;font-size:.93rem}
+.findings{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.3em 0}
+.findings div{border-top:1px solid #757575;padding-top:.6em}
+strong{display:block;font-size:1.95rem;letter-spacing:-.04em}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.96rem;font-variant-numeric:tabular-nums}
+td,th{padding:10px 9px;text-align:right;border-bottom:1px solid #e0e0e0}
+thead{background:#f7f7f7}thead tr:last-child th,th[rowspan]{border-bottom:2px solid #76b900}
+thead tr:first-child th{text-align:center}th[rowspan],tbody th{text-align:left!important}
+thead tr:first-child th+th,tbody td:nth-child(2),tbody td:nth-child(4),tbody td:nth-child(7),thead tr+tr th:is(:first-child,:nth-child(3),:nth-child(6)){border-left:1px solid #e0e0e0}
+tbody th{font-weight:400}tbody tr:hover{background:#f7f7f7}
+footer{border-top:1px solid #757575;margin-top:1.6em;padding-top:.6em}
+@media screen and (max-width:860px){
+.findings{grid-template-columns:1fr;gap:.65em}
+.findings div{display:grid;grid-template-columns:1fr auto;align-items:center}
+strong{font-size:1.45rem}.findings small{grid-column:1/-1}
+table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tbody tr{display:grid;grid-template-columns:1fr;margin:1em 0;break-inside:avoid}
+tbody th{background:#f7f7f7;font-weight:bold;border-bottom:2px solid #76b900}
+tbody th:after{content:" rows"}tbody td{display:flex;justify-content:space-between;gap:.6em;padding:6px 9px;border-left:none!important}
+tbody td:before{content:attr(data-label);text-align:left}
+}
+@media print{main{padding:0}body{font-size:13px}svg{max-height:300px}td,th{padding:5px}}
+</style></head>
+<body><main><header><span>Advent of Code 2026 · Day 1 · Part 1</span>
+<h1>How fast can a GPU count IDs?</h1>
+<p>In <a href="https://adventofcode.com/2026/day/1">Dusty Shed</a>, the goal is to multiply the three
+most frequent IDs. All four libraries returned <b>186,276</b> for the 21-row example.
+NumPy was fastest on that input, taking just 4.52 microseconds.</p></header>
+<h2>GPU speedup including data transfer</h2>
+<p>At <b>10,000,000 synthetic rows</b>, CuPy beat NumPy when we reduced the upload
+from 80 MB to 10 MB. The 8-bit time includes converting the IDs on the CPU.
+The comparisons below show the smallest tested size where each GPU method pulled ahead.</p>
+<div class="findings"><div><b>cuDF vs. pandas</b><strong>1.58×</strong><small>First faster at 3,000,000 rows</small></div><div><b>CuPy vs. NumPy</b><strong>0.803×</strong><small>CPU faster at every size tested</small></div><div><b>8-bit CuPy vs. NumPy</b><strong>1.69×</strong><small>First faster at 3,000,000 rows</small></div></div>
+<figure><div class="scroll" role="img" aria-label="CPU time divided by GPU time for synthetic inputs.
+The table below lists the median times used for each point."><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="338.4pt" viewBox="0 0 684 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 338.4
+L 684 338.4
+L 684 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+L 680.99976 30.601177
+L 83.497584 30.601177
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="124.70463" y="309.275698" transform="rotate(-0 124.70463 309.275698)">1k</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="253.476651" y="309.275698" transform="rotate(-0 253.476651 309.275698)">10k</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="309.275698" transform="rotate(-0 382.248672 309.275698)">100k</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="511.020693" y="309.274682" transform="rotate(-0 511.020693 309.274682)">1M</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="572.460561" y="309.274682" transform="rotate(-0 572.460561 309.274682)">3M</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="639.792713" y="309.274682" transform="rotate(-0 639.792713 309.274682)">10M</text>
+     </g>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="332.276713" transform="rotate(-0 382.248672 332.276713)">Synthetic rows</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_7">
+      <path d="M 83.497584 249.359592
+L 680.99976 249.359592
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8"/>
+     <g id="text_8">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="254.298068" transform="rotate(-0 75.497584 254.298068)">0.01×</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_9">
+      <path d="M 83.497584 205.927465
+L 680.99976 205.927465
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10"/>
+     <g id="text_9">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="210.865942" transform="rotate(-0 75.497584 210.865942)">0.03×</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_11">
+      <path d="M 83.497584 158.330055
+L 680.99976 158.330055
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12"/>
+     <g id="text_10">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="163.268532" transform="rotate(-0 75.497584 163.268532)">0.1×</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_13">
+      <path d="M 83.497584 114.897928
+L 680.99976 114.897928
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14"/>
+     <g id="text_11">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="119.836405" transform="rotate(-0 75.497584 119.836405)">0.3×</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_15">
+      <path d="M 83.497584 67.300518
+L 680.99976 67.300518
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_16"/>
+     <g id="text_12">
+      <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="72.239503" transform="rotate(-0 75.497584 72.239503)">Parity  1×</text>
+     </g>
+    </g>
+   </g>
+   <g id="line2d_17">
+    <path d="M 83.497584 67.300518
+L 680.99976 67.300518
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #313131; stroke-width: 1.4"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 124.70463 202.546373
+L 253.476651 192.517156
+L 382.248672 148.874459
+L 511.020693 88.413407
+L 572.460561 63.143184
+L 639.792713 49.16853
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+    <defs>
+     <path id="mc99ec99cb4" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: #ffffff"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#mc99ec99cb4" x="124.70463" y="202.546373" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="253.476651" y="192.517156" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="382.248672" y="148.874459" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="511.020693" y="88.413407" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="572.460561" y="63.143184" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="639.792713" y="49.16853" style="fill: #76b900; stroke: #ffffff"/>
+    </g>
+   </g>
+   <g id="line2d_19">
+    <path d="M 124.70463 275.368223
+L 253.476651 229.996478
+L 382.248672 149.082423
+L 511.020693 100.414256
+L 572.460561 86.800946
+L 639.792713 75.975221
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+    <defs>
+     <path id="mafdd9c39dd" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#mafdd9c39dd" x="124.70463" y="275.368223" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="253.476651" y="229.996478" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="382.248672" y="149.082423" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="511.020693" y="100.414256" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="572.460561" y="86.800946" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="639.792713" y="75.975221" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="line2d_20">
+    <path d="M 124.70463 273.142054
+L 253.476651 228.264036
+L 382.248672 149.540696
+L 511.020693 73.587807
+L 572.460561 62.56322
+L 639.792713 46.630683
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+    <defs>
+     <path id="m8fc26b3e24" d="M 0 -4
+L -4 4
+L 4 4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#m8fc26b3e24" x="124.70463" y="273.142054" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="253.476651" y="228.264036" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="382.248672" y="149.540696" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="511.020693" y="73.587807" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="572.460561" y="62.56322" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="639.792713" y="46.630683" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+" style="fill: none; stroke: #757575; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_21">
+     <path d="M 159.934609 12.718365
+L 171.934609 12.718365
+L 183.934609 12.718365
+" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#mc99ec99cb4" x="171.934609" y="12.718365" style="fill: #76b900; stroke: #ffffff"/>
+     </g>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="189.934609" y="16.918365" transform="rotate(-0 189.934609 16.918365)">cuDF vs. pandas</text>
+    </g>
+    <g id="line2d_22">
+     <path d="M 303.274609 12.718365
+L 315.274609 12.718365
+L 327.274609 12.718365
+" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#mafdd9c39dd" x="315.274609" y="12.718365" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="text_14">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="333.274609" y="16.918365" transform="rotate(-0 333.274609 16.918365)">CuPy vs. NumPy</text>
+    </g>
+    <g id="line2d_23">
+     <path d="M 445.401484 12.718365
+L 457.401484 12.718365
+L 469.401484 12.718365
+" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#m8fc26b3e24" x="457.401484" y="12.718365" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="text_15">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="475.401484" y="16.918365" transform="rotate(-0 475.401484 16.918365)">8-bit CuPy vs. NumPy</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p1228c6e886">
+   <rect x="83.497584" y="30.601177" width="597.502176" height="260.796551"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+<figcaption>Each point divides the CPU median by the GPU median including upload.
+Above the dashed 1× line, the GPU was faster. Both axes use a logarithmic scale.</figcaption></figure>
+<h2>Median time in milliseconds</h2>
+<p>When the original 64-bit IDs were already on the GPU, CuPy took <b>2.38 ms</b>
+for the largest input, a <b>8.34×</b> speedup over NumPy.
+All GPU runs include returning the three winning IDs to the CPU and synchronizing CUDA.</p>
+<div class="scroll"><table aria-label="Median times in milliseconds"><thead>
+<tr><th rowspan="2" scope="col">Rows</th><th colspan="2" scope="colgroup">CPU</th>
+<th colspan="3" scope="colgroup">GPU with upload</th><th colspan="2" scope="colgroup">GPU resident</th></tr>
+<tr><th scope="col">pandas</th><th scope="col">NumPy</th><th scope="col">cuDF</th><th scope="col">CuPy</th><th scope="col">8-bit CuPy</th><th scope="col">cuDF</th><th scope="col">CuPy</th></tr></thead>
+<tbody><tr><th scope="row">Example · 21</th><td data-label="pandas">0.177</td><td data-label="NumPy">0.00452</td><td data-label="cuDF · with upload">5.82</td><td data-label="CuPy · with upload">1.08</td><td data-label="8-bit CuPy · with upload">1.08</td><td data-label="cuDF · resident">5.75</td><td data-label="CuPy · resident">0.945</td></tr><tr><th scope="row">1,000</th><td data-label="pandas">0.198</td><td data-label="NumPy">0.00618</td><td data-label="cuDF · with upload">6.05</td><td data-label="CuPy · with upload">1.19</td><td data-label="8-bit CuPy · with upload">1.13</td><td data-label="cuDF · resident">5.80</td><td data-label="CuPy · resident">1.07</td></tr><tr><th scope="row">10,000</th><td data-label="pandas">0.254</td><td data-label="NumPy">0.0199</td><td data-label="cuDF · with upload">6.04</td><td data-label="CuPy · with upload">1.22</td><td data-label="8-bit CuPy · with upload">1.17</td><td data-label="cuDF · resident">5.91</td><td data-label="CuPy · resident">1.04</td></tr><tr><th scope="row">100,000</th><td data-label="pandas">0.846</td><td data-label="NumPy">0.154</td><td data-label="cuDF · with upload">6.66</td><td data-label="CuPy · with upload">1.22</td><td data-label="8-bit CuPy · with upload">1.23</td><td data-label="cuDF · resident">6.34</td><td data-label="CuPy · resident">1.02</td></tr><tr><th scope="row">1,000,000</th><td data-label="pandas">5.80</td><td data-label="NumPy">1.47</td><td data-label="cuDF · with upload">9.90</td><td data-label="CuPy · with upload">3.41</td><td data-label="8-bit CuPy · with upload">1.73</td><td data-label="cuDF · resident">7.77</td><td data-label="CuPy · resident">1.05</td></tr><tr><th scope="row">3,000,000</th><td data-label="pandas">15.96</td><td data-label="NumPy">5.09</td><td data-label="cuDF · with upload">14.37</td><td data-label="CuPy · with upload">8.34</td><td data-label="8-bit CuPy · with upload">4.52</td><td data-label="cuDF · resident">8.30</td><td data-label="CuPy · resident">1.41</td></tr><tr><th scope="row">10,000,000</th><td data-label="pandas">50.87</td><td data-label="NumPy">19.85</td><td data-label="cuDF · with upload">32.15</td><td data-label="CuPy · with upload">24.72</td><td data-label="8-bit CuPy · with upload">11.77</td><td data-label="cuDF · resident">14.64</td><td data-label="CuPy · resident">2.38</td></tr></tbody></table></div>
+<h2>How the benchmark works</h2>
+<p>Each synthetic array uses IDs from 1 to 100 and seed 2026. The top three IDs make up 10%, 8% and
+6% of the rows. The rest come from a uniform draw over 97 IDs. This small range favors histograms.</p>
+<p>NumPy and CuPy use <code>bincount</code> to build a histogram and <code>argpartition</code> to select
+the three most frequent IDs. The pandas and cuDF runs both use <code>value_counts()</code>.</p>
+<p>Each method ran once to warm up, then 11 times on the same machine. Timing starts
+with parsed 64-bit IDs and ends with a Python integer. The 8-bit variant works when every ID is
+between 0 and 255. We checked the ID range and verified each result against Python’s
+<code>Counter</code> outside the timer. File parsing and GPU startup are excluded.</p>
+<p><a href="./day-01-engines.html">See how Polars GPU and DuckDB with Sirius handle the same IDs.</a></p>
+<footer><b>Intel(R) Xeon(R) CPU @ 2.20GHz · NVIDIA L4</b><br>Python 3.12.16 · pandas 3.0.6 ·
+NumPy 2.4.6 · cuDF 26.12.00 · CuPy 14.3.0</footer></main></body></html>

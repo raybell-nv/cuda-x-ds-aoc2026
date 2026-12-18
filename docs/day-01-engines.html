@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU performance in Polars and DuckDB | Advent of Code 2026</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#1a1a1a;background:white;font:17px/1.5 'NVIDIA Sans',Arial,sans-serif}
+main{max-width:1000px;margin:auto;padding:clamp(18px,5vw,48px)}
+header{border-top:6px solid #76b900;padding-top:18px}
+header span{font-weight:bold;font-size:.84rem;letter-spacing:.07em;text-transform:uppercase}
+h1,h2{line-height:1.16;letter-spacing:-.025em}
+h1{font-size:clamp(2rem,5vw,3.1rem);margin:.34em 0}
+h2{margin:1.5em 0 .35em;font-size:1.45rem}
+p{margin:.6em 0}a{color:inherit;text-underline-offset:.14em}code,footer{overflow-wrap:anywhere}
+.scroll{overflow:auto}svg{display:block;width:100%;min-width:620px;height:auto}
+svg text{font-family:'NVIDIA Sans',Arial,sans-serif!important}
+figure{margin:1em 0}figcaption,footer,small{color:#313131;font-size:.93rem}
+.findings{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.3em 0}
+.findings div{border-top:1px solid #757575;padding-top:.6em}
+strong{display:block;font-size:1.95rem;letter-spacing:-.04em}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.94rem;font-variant-numeric:tabular-nums}
+td,th{padding:10px 9px;text-align:right;border-bottom:1px solid #e0e0e0}
+thead{background:#f7f7f7}thead tr:last-child th,th[rowspan]{border-bottom:2px solid #76b900}
+thead tr:first-child th{text-align:center}th[rowspan],tbody th{text-align:left!important}
+thead tr:first-child th+th,tbody td:nth-child(even),thead tr+tr th:nth-child(odd){border-left:1px solid #e0e0e0}
+tbody th{font-weight:400}tbody tr:hover{background:#f7f7f7}
+footer{border-top:1px solid #757575;margin-top:1.6em;padding-top:.6em}
+@media screen and (max-width:780px){
+.findings{grid-template-columns:1fr;gap:.65em}
+.findings div{display:grid;grid-template-columns:1fr auto;align-items:center}
+strong{font-size:1.45rem}.findings small{grid-column:1/-1}
+table,tbody{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tbody tr{display:grid;grid-template-columns:1fr;margin:1em 0;break-inside:avoid}
+tbody th{background:#f7f7f7;font-weight:bold;border-bottom:2px solid #76b900}
+tbody th:after{content:" rows"}tbody td{display:flex;justify-content:space-between;gap:.6em;padding:6px 9px;border-left:none!important}
+tbody td:before{content:attr(data-label);text-align:left}
+}
+@media print{main{padding:0}body{font-size:13px}svg{max-height:300px}td,th{padding:5px}}
+</style></head>
+<body><main><header><span>Advent of Code 2026 · Day 1 · Part 1</span>
+<h1>GPU performance in Polars and DuckDB</h1>
+<p>In <a href="https://adventofcode.com/2026/day/1">Dusty Shed</a>, the task is to multiply the three
+most frequent IDs. Both engines returned <b>186,276</b> for the 21-row example.
+The <a href="./day-01.html">array and DataFrame benchmark</a> covers NumPy, CuPy, pandas and cuDF.</p></header>
+<h2>GPU speedup at 10,000,000 synthetic rows</h2>
+<p>Both GPU engines beat their CPU counterparts when reading Parquet at this size.
+Polars on CPU was faster when the IDs started in host memory. The timings include
+any data transfers needed to return the answer.</p>
+<div class="findings"><div><b>Polars · Parquet</b><strong>2.07×</strong><small>First GPU win at 10,000,000 rows</small></div><div><b>DuckDB · Parquet</b><strong>2.38×</strong><small>First GPU win at 3,000,000 rows</small></div><div><b>Polars · memory</b><strong>0.723×</strong><small>CPU faster at every size tested</small></div></div>
+<figure><div class="scroll" role="img" aria-label="Median CPU time divided by median GPU time at each synthetic size.
+The table below lists timings for each point."><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="338.4pt" viewBox="0 0 684 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 338.4
+L 684 338.4
+L 684 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+L 680.99976 30.601177
+L 83.497584 30.601177
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+     <g id="text_1">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="124.70463" y="309.275698" transform="rotate(-0 124.70463 309.275698)">1k</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+     <g id="text_2">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="253.476651" y="309.275698" transform="rotate(-0 253.476651 309.275698)">10k</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+     <g id="text_3">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="309.275698" transform="rotate(-0 382.248672 309.275698)">100k</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+     <g id="text_4">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="511.020693" y="309.274682" transform="rotate(-0 511.020693 309.274682)">1M</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+     <g id="text_5">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="572.460561" y="309.274682" transform="rotate(-0 572.460561 309.274682)">3M</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+     <g id="text_6">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="639.792713" y="309.274682" transform="rotate(-0 639.792713 309.274682)">10M</text>
+     </g>
+    </g>
+    <g id="text_7">
+     <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: middle" x="382.248672" y="332.276713" transform="rotate(-0 382.248672 332.276713)">Synthetic rows</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_7">
+      <path d="M 83.497584 276.058527
+L 680.99976 276.058527
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8"/>
+     <g id="text_8">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="280.997003" transform="rotate(-0 75.497584 280.997003)">0.03×</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_9">
+      <path d="M 83.497584 214.2426
+L 680.99976 214.2426
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10"/>
+     <g id="text_9">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="219.181076" transform="rotate(-0 75.497584 219.181076)">0.1×</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_11">
+      <path d="M 83.497584 157.836228
+L 680.99976 157.836228
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_12"/>
+     <g id="text_10">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="162.774705" transform="rotate(-0 75.497584 162.774705)">0.3×</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_13">
+      <path d="M 83.497584 96.020301
+L 680.99976 96.020301
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_14"/>
+     <g id="text_11">
+      <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="100.959286" transform="rotate(-0 75.497584 100.959286)">Parity  1×</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_15">
+      <path d="M 83.497584 39.61393
+L 680.99976 39.61393
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #e0e0e0; stroke-width: 0.7; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_16"/>
+     <g id="text_12">
+      <text style="font-size: 13px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: end" x="75.497584" y="44.552406" transform="rotate(-0 75.497584 44.552406)">3×</text>
+     </g>
+    </g>
+   </g>
+   <g id="line2d_17">
+    <path d="M 83.497584 96.020301
+L 680.99976 96.020301
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #313131; stroke-width: 1.4"/>
+   </g>
+   <g id="line2d_18">
+    <path d="M 124.70463 228.413673
+L 253.476651 238.691933
+L 382.248672 207.890586
+L 511.020693 140.024441
+L 572.460561 105.913969
+L 639.792713 58.745019
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+    <defs>
+     <path id="mc99ec99cb4" d="M 0 4
+C 1.060812 4 2.078319 3.578535 2.828427 2.828427
+C 3.578535 2.078319 4 1.060812 4 0
+C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427
+C 2.078319 -3.578535 1.060812 -4 0 -4
+C -1.060812 -4 -2.078319 -3.578535 -2.828427 -2.828427
+C -3.578535 -2.078319 -4 -1.060812 -4 0
+C -4 1.060812 -3.578535 2.078319 -2.828427 2.828427
+C -2.078319 3.578535 -1.060812 4 0 4
+z
+" style="stroke: #ffffff"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#mc99ec99cb4" x="124.70463" y="228.413673" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="253.476651" y="238.691933" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="382.248672" y="207.890586" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="511.020693" y="140.024441" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="572.460561" y="105.913969" style="fill: #76b900; stroke: #ffffff"/>
+     <use xlink:href="#mc99ec99cb4" x="639.792713" y="58.745019" style="fill: #76b900; stroke: #ffffff"/>
+    </g>
+   </g>
+   <g id="line2d_19">
+    <path d="M 124.70463 209.193635
+L 253.476651 204.063596
+L 382.248672 184.324563
+L 511.020693 107.779057
+L 572.460561 82.810913
+L 639.792713 51.419091
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+    <defs>
+     <path id="mafdd9c39dd" d="M -4 4
+L 4 4
+L 4 -4
+L -4 -4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#mafdd9c39dd" x="124.70463" y="209.193635" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="253.476651" y="204.063596" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="382.248672" y="184.324563" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="511.020693" y="107.779057" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="572.460561" y="82.810913" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#mafdd9c39dd" x="639.792713" y="51.419091" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="line2d_20">
+    <path d="M 124.70463 253.966791
+L 253.476651 270.579815
+L 382.248672 223.696482
+L 511.020693 158.524288
+L 572.460561 136.476041
+L 639.792713 112.655515
+" clip-path="url(#p1228c6e886)" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+    <defs>
+     <path id="m8fc26b3e24" d="M 0 -4
+L -4 4
+L 4 4
+z
+" style="stroke: #ffffff; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#p1228c6e886)">
+     <use xlink:href="#m8fc26b3e24" x="124.70463" y="253.966791" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="253.476651" y="270.579815" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="382.248672" y="223.696482" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="511.020693" y="158.524288" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="572.460561" y="136.476041" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     <use xlink:href="#m8fc26b3e24" x="639.792713" y="112.655515" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 83.497584 291.397729
+L 680.99976 291.397729
+" style="fill: none; stroke: #757575; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_21">
+     <path d="M 176.976484 12.718365
+L 188.976484 12.718365
+L 200.976484 12.718365
+" style="fill: none; stroke: #76b900; stroke-width: 2.7; stroke-linecap: square"/>
+     <g>
+      <use xlink:href="#mc99ec99cb4" x="188.976484" y="12.718365" style="fill: #76b900; stroke: #ffffff"/>
+     </g>
+    </g>
+    <g id="text_13">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="206.976484" y="16.918365" transform="rotate(-0 206.976484 16.918365)">Polars · Parquet</text>
+    </g>
+    <g id="line2d_22">
+     <path d="M 312.525859 12.718365
+L 324.525859 12.718365
+L 336.525859 12.718365
+" style="fill: none; stroke-dasharray: 17.28,4.32,2.7,4.32; stroke-dashoffset: 0; stroke: #0074df; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#mafdd9c39dd" x="324.525859" y="12.718365" style="fill: #0074df; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="text_14">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="342.525859" y="16.918365" transform="rotate(-0 342.525859 16.918365)">DuckDB · Parquet</text>
+    </g>
+    <g id="line2d_23">
+     <path d="M 459.917734 12.718365
+L 471.917734 12.718365
+L 483.917734 12.718365
+" style="fill: none; stroke-dasharray: 10.8,4.86; stroke-dashoffset: 0; stroke: #952fc6; stroke-width: 2.7"/>
+     <g>
+      <use xlink:href="#m8fc26b3e24" x="471.917734" y="12.718365" style="fill: #952fc6; stroke: #ffffff; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="text_15">
+     <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Bitstream Vera Sans', 'Computer Modern Sans Serif', 'Lucida Grande', 'Verdana', 'Geneva', 'Lucid', 'Arial', 'Helvetica', 'Avant Garde', sans-serif; text-anchor: start" x="489.917734" y="16.918365" transform="rotate(-0 489.917734 16.918365)">Polars · memory</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p1228c6e886">
+   <rect x="83.497584" y="30.601177" width="597.502176" height="260.796551"/>
+  </clipPath>
+ </defs>
+</svg>
+</div>
+<figcaption>Speedup equals CPU time divided by GPU time. Above the dashed 1× line, the GPU was faster.
+Both axes use a logarithmic scale.</figcaption></figure>
+<h2>Median time in milliseconds</h2>
+<p>Polars uses its cuDF GPU engine. DuckDB uses the Sirius extension for GPU execution.
+The CPU won all three comparisons on the puzzle example.
+The first GPU win refers to the smallest tested input where the GPU was faster.</p>
+<div class="scroll"><table aria-label="Median time in milliseconds by row count and engine"><thead>
+<tr><th rowspan="2" scope="col">Rows</th>
+<th colspan="2" scope="colgroup">Polars · Parquet</th><th colspan="2" scope="colgroup">DuckDB · Parquet</th><th colspan="2" scope="colgroup">Polars · memory</th></tr>
+<tr><th scope="col">CPU</th><th scope="col">GPU</th><th scope="col">CPU</th>
+<th scope="col">Sirius GPU</th><th scope="col">CPU</th><th scope="col">GPU</th></tr></thead>
+<tbody><tr><th scope="row">Example · 21</th><td data-label="Polars · Parquet · CPU">0.943</td><td data-label="Polars · Parquet · GPU">20.37</td><td data-label="DuckDB · Parquet · CPU">1.45</td><td data-label="DuckDB · Parquet · Sirius">13.07</td><td data-label="Polars · memory · CPU">0.394</td><td data-label="Polars · memory · GPU">17.50</td></tr><tr><th scope="row">1,000</th><td data-label="Polars · Parquet · CPU">1.57</td><td data-label="Polars · Parquet · GPU">20.64</td><td data-label="DuckDB · Parquet · CPU">1.47</td><td data-label="DuckDB · Parquet · Sirius">13.31</td><td data-label="Polars · memory · CPU">0.881</td><td data-label="Polars · memory · GPU">19.09</td></tr><tr><th scope="row">10,000</th><td data-label="Polars · Parquet · CPU">1.35</td><td data-label="Polars · Parquet · GPU">21.70</td><td data-label="DuckDB · Parquet · CPU">1.56</td><td data-label="DuckDB · Parquet · Sirius">12.80</td><td data-label="Polars · memory · CPU">0.627</td><td data-label="Polars · memory · GPU">18.77</td></tr><tr><th scope="row">100,000</th><td data-label="Polars · Parquet · CPU">2.45</td><td data-label="Polars · Parquet · GPU">21.60</td><td data-label="DuckDB · Parquet · CPU">2.33</td><td data-label="DuckDB · Parquet · Sirius">13.00</td><td data-label="Polars · memory · CPU">1.54</td><td data-label="Polars · memory · GPU">18.51</td></tr><tr><th scope="row">1,000,000</th><td data-label="Polars · Parquet · CPU">10.39</td><td data-label="Polars · Parquet · GPU">24.48</td><td data-label="DuckDB · Parquet · CPU">10.42</td><td data-label="DuckDB · Parquet · Sirius">13.10</td><td data-label="Polars · memory · CPU">5.97</td><td data-label="Polars · memory · GPU">20.17</td></tr><tr><th scope="row">3,000,000</th><td data-label="Polars · Parquet · CPU">23.80</td><td data-label="Polars · Parquet · GPU">28.85</td><td data-label="DuckDB · Parquet · CPU">17.25</td><td data-label="DuckDB · Parquet · Sirius">13.34</td><td data-label="Polars · memory · CPU">14.89</td><td data-label="Polars · memory · GPU">32.74</td></tr><tr><th scope="row">10,000,000</th><td data-label="Polars · Parquet · CPU">81.25</td><td data-label="Polars · Parquet · GPU">39.31</td><td data-label="DuckDB · Parquet · CPU">45.06</td><td data-label="DuckDB · Parquet · Sirius">18.90</td><td data-label="Polars · memory · CPU">45.81</td><td data-label="Polars · memory · GPU">63.34</td></tr></tbody></table></div>
+<h2>How the benchmark works</h2>
+<p>For each size, both engines read byte-identical uncompressed Parquet files with 64-bit IDs.
+They group by ID, sort by count in descending order and return three IDs. Timing ends when
+Python multiplies the three integers.</p>
+<p>Each method ran once to warm up, then 11 times. File creation and engine startup
+were outside the timer. File and device caches may have been warm. The synthetic IDs range
+from 1 to 100, with the top three accounting for 10%, 8% and 6% of rows. The other IDs come
+from uniform draws using seed 2026.</p>
+<p>For <a href="https://docs.pola.rs/user-guide/gpu-support/">Polars</a>, we used the in-memory CPU engine
+and <code>GPUEngine(raise_on_fail=True)</code> for GPU runs. For
+<a href="https://duckdb.org/docs/2.0/core_extensions/sirius">DuckDB with Sirius</a>, we disabled
+CPU fallback and checked the GPU completion log in a separate query at every size.
+The Sirius process aborted when scanning a native in-memory DuckDB table, so its results cover Parquet only.</p>
+<footer><b> Intel(R) Xeon(R) CPU @ 2.20GHz ·  NVIDIA L4 · Python 3.12.16</b><br>Polars 2.1.0 · cudf-polars 26.12.0<br>DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend sirius_cuda13</footer></main></body></html>
