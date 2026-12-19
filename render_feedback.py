@@ -2,8 +2,10 @@
 # requires-python = ">=3.10"
 # dependencies = ["markdown-it-py==4.2.0"]
 # ///
-"""Refresh the embedded chart, library guide and feedback in the single-page report."""
+"""Refresh the charts, library guide and feedback in the single-page report."""
 
+import json
+import math
 import re
 from pathlib import Path
 from urllib.parse import urljoin
@@ -39,6 +41,9 @@ def render(markdown, *, guide=False):
             "day-2-cudf",
             "day-2-search",
             "day-2-reproduce",
+            "day-3",
+            "day-3-packing",
+            "day-3-buffers",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -77,6 +82,58 @@ def replace_block(page, start, end, content):
     return before + start + "\n" + content + end + after
 
 
+def square_chart(results):
+    """Compare the lowest host-to-answer median on each processor."""
+    grids = {}
+    for row in results:
+        if row["case"] == "example":
+            continue
+        times = row["median_us"]
+        cpu = min(v for k, v in times.items() if not k.startswith("cupy"))
+        gpu = min(
+            v
+            for k, v in times.items()
+            if k.startswith("cupy") and not k.endswith("_resident")
+        )
+        key = (row["height"], row["width"], row["case"])
+        grids.setdefault(key, {})[row["part"]] = (cpu, gpu)
+
+    rows = []
+    # Both columns use the same base-two scale, centered on parity.
+    limit = (
+        math.ceil(
+            max(
+                abs(math.log2(c / g))
+                for parts in grids.values()
+                for c, g in parts.values()
+            )
+        )
+        or 1
+    )
+    for (height, width, case), parts in sorted(grids.items()):
+        label = f"{height:,} × {width:,}"
+        style = ""
+        if case == "input":
+            label += " · Input"
+            style = ' class="original"'
+        cells = []
+        for part in (1, 2):
+            if part not in parts:
+                cells.append('<td aria-label="Not benchmarked">—</td>')
+                continue
+            cpu, gpu = parts[part]
+            ratio = cpu / gpu
+            size = 50 * math.log2(ratio) / limit
+            color = "gpu" if ratio >= 1 else "cpu"
+            cells.append(
+                f'<td title="CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs">'
+                f'<span><i class="{color}" style="--bar-size:{size:.3f}%"></i>'
+                f"<b>{ratio:.2f}×</b></span></td>"
+            )
+        rows.append(f'<tr{style}><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    return "\n".join(rows) + "\n"
+
+
 def main():
     page = ROOT / "docs/index.html"
     original = page.read_text(encoding="utf-8")
@@ -93,6 +150,13 @@ def main():
         "<!-- Begin chart -->",
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
+    )
+    squares = json.loads((ROOT / "results/day03-l4.json").read_text(encoding="utf-8"))
+    updated = replace_block(
+        updated,
+        "<!-- Begin day 3 -->",
+        "<!-- End day 3 -->",
+        square_chart(squares["results"]),
     )
     if updated != original:
         page.write_text(updated, encoding="utf-8")

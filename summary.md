@@ -1,11 +1,11 @@
 # Advent of Code 2026 with CUDA-X for Data Science
 
-For the next GPU benchmarks, try **Day 3** for grid operations with CuPy,
-**Day 6** for graph traversal with cuGraph, and **Day 10** for assignment
-with cuOpt. Each has a natural way to split the work across many cells,
-vertices, or robot–shelter pairs.
+On the original inputs, the largest GPU speedup came from **Day 3, Part 2**.
+CuPy counted squares at every orientation **53.68×** as fast as Numba,
+including the upload. Next, try **Day 6** for graph traversal with cuGraph
+and **Day 10** for assignment with cuOpt.
 
-## Days 1–2 · Benchmarked on an NVIDIA L4
+## Days 1–3 · Benchmarked on an NVIDIA L4
 
 | Puzzle | What you need to do | Library fit and results |
 | --- | --- | --- |
@@ -13,21 +13,23 @@ vertices, or robot–shelter pairs.
 | [Day 1, Part 2](https://adventofcode.com/2026/day/1#part2) | Multiply the three rarest IDs that actually appear. | A custom **CuPy** kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved **1.48×** NumPy’s speed on repeated solves. |
 | [Day 2, Part 1](https://adventofcode.com/2026/day/2) | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | **CuPy** can compare adjacent waypoint ranks in parallel and count how often the sequence wraps around. NumPy won on the 994-instruction input. |
 | [Day 2, Part 2](https://adventofcode.com/2026/day/2#part2) | Choose the farthest remaining target at each step and calculate the total distance. | **CuPy** can find the final label with a minimum reduction. **Python’s byte search** can stop at the first matching label and won at every size tested. |
+| [Day 3, Part 1](https://adventofcode.com/2026/day/3) | Count grid-aligned squares with four marked corners. | A custom **CuPy** kernel checked 32 positions at once using packed bits. It found **392** squares on the 141 × 141 grid at **1.74×** Numba’s speed, including upload. |
+| [Day 3, Part 2](https://adventofcode.com/2026/day/3#part2) | Count squares at all angles, including grid-aligned squares. | **CuPy** tested multiple orientations in parallel. It found **1,976** squares on the same grid at **53.68×** parallel Numba’s speed, including upload. |
 
-**Where scale changed the result.** These comparisons use 10 million synthetic
-IDs or instructions. Each speedup divides the CPU median by the GPU median.
+**How input size affects speedup.** Each speedup divides the CPU median by the GPU
+median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.
 
 - [Day 1 counting](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-arrays) reached **1.67×** with cuDF versus pandas and **1.74×** with 8-bit CuPy versus NumPy, including upload. For [existing Parquet files](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-engines), Polars GPU via cuDF reached **1.81×** versus Polars CPU, and DuckDB with Sirius reached **2.29×** versus DuckDB CPU.
 - [Day 2 waypoint distance](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
+- [Day 3 square counts](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were **128 × 128** for Part 1 and **64 × 64** for Part 2.
 
-## Days 3–12 · Suggested approaches
+## Days 4–12 · Suggested approaches
 
 These recommendations use the public Part 1 descriptions from the
 [2026 calendar](https://adventofcode.com/2026). We haven’t benchmarked them yet.
 
 | Puzzle | What you need to do | Library to try and why |
 | --- | --- | --- |
-| [Day 3](https://adventofcode.com/2026/day/3) | Count grid-aligned squares with trees at all four corners. | **CuPy** can compare four offset slices of a Boolean tree map for each side length and count positions where all four are true. |
 | [Day 4](https://adventofcode.com/2026/day/4) | Find the shortest repeating pattern that fits each damaged barcode, then sum the lengths. | **CuPy** can test many candidate lengths in parallel. For length `p`, known colors at the same position modulo `p` must agree. Ignore `?` positions. |
 | [Day 5](https://adventofcode.com/2026/day/5) | Sum the distinct numbers a microwave can display after at most three button presses from zero. | **Python sets** suit the short search. For many keypads, **cuDF** can deduplicate the generated values by keypad before summing. |
 | [Day 6](https://adventofcode.com/2026/day/6) | Identify the center light of a square grid using only its wiring list. | **cuGraph** can find the four corners by vertex degree. Run breadth-first search from each corner and find the light equally distant from all four. |

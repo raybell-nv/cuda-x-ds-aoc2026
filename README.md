@@ -6,8 +6,9 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | --- | --- | --- |
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
 | **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#speedup) |
+| **Day 3** | Count squares whose corners are all marked. First count grid-aligned squares, then include every rotation. | [Parts 1 and 2](#day-3-counting-squares) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) |
 
-[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run both days](#reproduce-the-benchmark)
+[All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
 ![Day 1 GPU speedup on an NVIDIA L4. The fused Part 2 kernel achieved 1.48× versus NumPy on 1,993 IDs. Part 1 ranged from 0.75× to 2.29× on 10 million synthetic IDs.](docs/day-01-speedup.png)
 
@@ -77,17 +78,18 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run both days with [uv](https://docs.astral.sh/uv/).
+run all three days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves five reports to
+Sirius extension, checks the answers and saves six reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
-Save a waypoint sequence in `inputs/day02.txt` to include a personal Day 2
-input alongside the examples and synthetic runs.
+To include your own inputs, save a waypoint sequence in `inputs/day02.txt`
+and a grid in `inputs/day03.txt`. Use `--day 1`, `--day 2` or `--day 3` to
+run a single day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -95,6 +97,7 @@ We used the newest stable versions that worked together with cuDF.
 | CPU library | GPU library |
 | --- | --- |
 | NumPy 2.4.6 | CuPy 14.3.0 |
+| Numba 0.64.0 | CuPy 14.3.0 with custom CUDA kernels |
 | pandas 3.0.6 | cuDF 26.12.0 |
 | Polars 2.1.0 | Polars 2.1.0 with cudf-polars 26.12.0 |
 | DuckDB 2.0.1 | DuckDB 2.0.1 with Sirius |
@@ -223,26 +226,66 @@ Use `--part 1` or `--part 2` to run a single part.
 
 ```sh
 uv run day02.py --input inputs/day02.txt --sizes
-uv run --with numpy --with pandas python -m unittest discover -s tests
+uv run --python 3.12 --with numpy==2.4.6 --with pandas==3.0.6 --with numba==0.64.0 python -m unittest discover -s tests
 ```
 
 The [full benchmark](#reproduce-the-benchmark) runs both parts on the CPU
 and GPU through 10 million instructions.
+
+## Day 3. Counting squares
+
+[Problem](https://adventofcode.com/2026/day/3) · [Solver](day03.py) ·
+[Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) ·
+[Timing samples](results/day03-l4.json) · [Day 3 feedback](feedback.md#day-3)
+
+On the 141 × 141 input, 1,545 cells contain `#`. Count each square with four
+marked corners once. Part 2 includes the 392 grid-aligned squares from Part 1
+and 1,584 more at other angles.
+
+| Task | Answer | Fastest CPU tested | Custom CuPy with upload | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Part 1, grid-aligned | 392 | Numba, 48.108 µs | 27.588 µs | 1.74× |
+| Part 2, all angles | 1,976 | Numba on four threads, 1,924.748 µs | 35.857 µs | 53.68× |
+
+The CPU baseline pairs marked cells and checks the remaining two corners.
+The CuPy kernel packs 32 adjacent columns into a word. It aligns four masks,
+intersects them and counts the set bits. For a bounding box spanning `d`
+steps, the corners in (column, row) order are `(b, 0)`, `(d, b)`,
+`(d - b, d)` and `(0, d - b)`. Part 1 uses `b = 0`. Part 2 tries every
+`0 <= b < d`, so the same orientation never counts twice.
+
+Save an optional rectangular grid of `#` and `.` in `inputs/day03.txt`.
+Run both parts on the GPU host with the existing environment.
+
+```sh
+uv run benchmarks.py --day 3
+```
+
+For a CPU-only check of the example and your input, run
+`uv run day03.py --input inputs/day03.txt --sizes`. The default synthetic
+sizes range from 32 to 1,024 cells per side in Part 1 and 32 to 256 in
+Part 2. Each cell has an 8% chance of being marked, with seed 2026.
+The 11 timed calls follow three warm-ups. Both sides start from the same
+Boolean grid and return a Python integer. The separate resident GPU timing
+skips packing and upload. Parsing, compilation, graph capture and buffer
+setup are outside the timer.
 
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
 page. Use the navigation links to share a section such as
 [Day 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01),
-[Day 2](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) or the
+[Day 2](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02),
+[Day 3](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
-   Leave the three generated blocks to the renderer.
+   Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, [summary.md](summary.md) or [feedback.md](feedback.md), run
-   `uv run render_feedback.py` to refresh all three blocks.
+   chart, [Day 3 timings](results/day03-l4.json), [summary.md](summary.md)
+   or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
+   the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.
 
 The old `day-01.html`, `day-01-engines.html` and `day-02.html` URLs redirect to the

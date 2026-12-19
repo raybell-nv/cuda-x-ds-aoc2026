@@ -13,7 +13,7 @@
 #   "pyarrow==26.0.1",
 # ]
 # ///
-"""Run both days in one CUDA 13 environment with uv run benchmarks.py."""
+"""Run all days in one CUDA 13 environment with uv run benchmarks.py."""
 
 import argparse
 import json
@@ -37,15 +37,11 @@ def measure(folder, script, *args):
     return json.loads(path.read_text())
 
 
-def run(folder):
+def run_day1(folder):
     ids = ROOT / "inputs/day01.txt"
     day1 = measure(folder, "day01", "--gpu", "--input", ids)
     rarest = measure(folder, "day01_part2", ids)
     loading = measure(folder, "day01_io", ids)
-    waypoints = ROOT / "inputs/day02.txt"
-    optional = ["--input", waypoints] if waypoints.is_file() else []
-    day2 = measure(folder, "day02", "--gpu", *optional)
-
     polars = measure(folder, "day01_engines", "polars")
     subprocess.run(
         [
@@ -97,16 +93,27 @@ def run(folder):
         "day01-puzzle": puzzle,
         "day01-polars": polars,
         "day01-duckdb": duckdb,
-        "day02-l4": day2,
     }
+
+
+def run(folder, day=None):
+    reports = run_day1(folder) if day in (None, 1) else {}
+    for number in (2, 3):
+        if day is None or day == number:
+            script = f"day{number:02d}"
+            path = ROOT / "inputs" / f"{script}.txt"
+            optional = ["--input", path] if path.is_file() else []
+            reports[f"{script}-l4"] = measure(folder, script, "--gpu", *optional)
+    return reports
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--day", type=int, choices=(1, 2, 3), help="Run one day only")
     parser.add_argument("--output", type=Path, default=ROOT / "inputs/recheck")
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
-        reports = run(Path(tmp))
+        reports = run(Path(tmp), args.day)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, report in reports.items():
         (args.output / f"{name}.json").write_text(json.dumps(report, indent=2) + "\n")

@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3)
 
 ## Day 1
 
@@ -120,7 +120,7 @@ an unsupported plan should return a clear error and leave the connection usable.
 ### Reproduce the measurements
 
 On a [Linux machine with a compatible NVIDIA GPU](README.md#reproduce-the-benchmark),
-run both days from the repository root.
+run all three days from the repository root.
 
 ```sh
 uv run benchmarks.py
@@ -128,7 +128,7 @@ uv run benchmarks.py
 
 The [runner](benchmarks.py) pins one Python 3.12 environment for all CPU
 and GPU measurements. It checks the Day 1 answers and verifies that Polars
-and DuckDB read identical Parquet files. It saves five reports in
+and DuckDB read identical Parquet files. It saves six reports in
 `inputs/recheck/` for comparison with the published samples.
 
 The Intel Xeon and NVIDIA L4 tests used NumPy 2.4.6, pandas 3.0.6,
@@ -235,3 +235,45 @@ three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
 integer and includes GPU synchronization where applicable. File reads,
 validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.
+
+## Day 3
+
+**Show how to process a Boolean grid without launching a separate series of
+operations for every offset.** For grid-aligned squares, a direct translation
+of the NumPy slices into CuPy took **15.14 ms** on the 141 × 141 input. NumPy
+took **1.58 ms**. Packing on the GPU and checking 32 possible placements per
+thread in a [custom CuPy kernel](day03.py) cut the GPU time to **27.59 µs**.
+The fastest CPU method tested, a Numba loop over marked pairs, took **48.11 µs**.
+The custom path also reuses buffers and replays a CUDA graph, so the timings
+cannot isolate the effect of packing alone.
+
+### 1. Show how to choose where to pack a Boolean grid
+
+The original grid occupies 19,881 bytes as Booleans or 2,820 bytes in padded
+32-bit words. Even with the larger transfer, packing on the GPU won on this
+input. At 1,024 × 1,024, packing before upload won.
+
+| Grid and task | Pack on CPU (µs) | Pack on GPU (µs) |
+| --- | ---: | ---: |
+| 141 × 141, aligned | 34.54 | 27.59 |
+| 141 × 141, all angles | 41.27 | 35.86 |
+| 1,024 × 1,024, aligned | 298.85 | 368.29 |
+
+**Add a CuPy recipe for packed Boolean rows.** Include little-endian bit order,
+zero padding, shifts across word boundaries and a 64-bit final count. Compare
+CPU packing with a GPU warp ballot at several widths and densities. The
+[tests](tests/test_day03.py) include offsets of exactly 32 and 64 columns and
+dense inputs with more than four billion squares.
+
+### 2. Lead with shaped pinned arrays in CuPy examples
+
+The first attempt reshaped the entire allocation returned by
+`cupy.cuda.alloc_pinned_memory`. The pool returned more bytes than requested.
+A 2,400 × 2,400 packed grid needed 180,000 words, but NumPy saw 262,144 and
+rejected the reshape. **Show `cupyx.zeros_pinned` and `cupyx.empty_pinned`
+first** when callers need a specific shape. For raw buffers, show the explicit
+`count` argument to `numpy.frombuffer` and explain why it matters.
+
+Run `uv run benchmarks.py --day 3` to reproduce the examples and synthetic
+cases. The [saved samples](results/day03-l4.json) cover 11 timed calls per
+method after three warm-ups, including synchronization and result retrieval.

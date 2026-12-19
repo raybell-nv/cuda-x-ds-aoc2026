@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare CPU and GPU performance for counting IDs and calculating distances between waypoints. Benchmarks on an Intel Xeon and NVIDIA L4.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on three tasks. Count IDs, measure distances between waypoints, and find squares in a grid.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -27,6 +27,7 @@
       .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 3vw, 2.5rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
+      .sections .narrow { display: none; }
       .sections a:hover, .sections a:focus-visible, .sections a[aria-current] { box-shadow: inset 0 -4px var(--green); }
       .links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; font-weight: 700; font-size: 1rem; }
       main > section { padding-top: 1.35rem; margin-top: 2.8rem; border-top: 5px solid var(--green); }
@@ -59,7 +60,7 @@
       .findings { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin: 1.5rem 0 1rem; }
       .findings div { border-top: 1px solid #999; padding-top: .7rem; }
       .findings strong { display: block; font-size: 2rem; line-height: 1.35; letter-spacing: -.03em; }
-      #day-01 > article, #day-02 > article { padding: 1.4rem 0 .7rem; border-top: 1px solid var(--rule); margin-top: 1.9rem; }
+      :is(#day-01, #day-02, #day-03) > article { padding: 1.4rem 0 .7rem; border-top: 1px solid var(--rule); margin-top: 1.9rem; }
       article > h3:first-child, #feedback h2, #summary h2 { margin-top: 0; }
       details { border-block: 1px solid var(--rule); margin: 1rem 0; }
       summary { cursor: pointer; font-weight: 700; padding: .9rem 0; }
@@ -77,6 +78,20 @@
       .chart span::before { content: ""; position: absolute; inset: 20% auto 20% 0; width: calc(var(--x) * 50%); background: var(--color); }
       .chart span::after { content: ""; position: absolute; inset: -.65rem auto -.65rem 50%; border-left: 1px dashed #757575; }
       .chart b { position: relative; left: 3.5rem; }
+      .square-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2rem; }
+      .square-demo figure { margin: .8rem 0; text-align: center; }
+      .square-demo svg { max-width: 156px; margin: 0 auto .6rem; }
+      .square-demo label { cursor: pointer; font-size: .95rem; }
+      .square-demo input { accent-color: var(--green); }
+      .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
+      .ratios { table-layout: fixed; }
+      .ratios th { text-align: left; }
+      .ratios tr > :first-child { width: 22%; }
+      .ratios .original { background: #f2f8e9; font-weight: bold; }
+      .ratios span { display: grid; grid-template-columns: 1fr 4.8rem; align-items: center; }
+      .ratios i { position: relative; display: block; height: .8rem; background: linear-gradient(to right, transparent calc(50% - .5px), #555 calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)); }
+      .ratios i::before { content: ""; position: absolute; inset: .1rem auto .1rem calc(50% + min(0%, var(--bar-size))); width: max(var(--bar-size), calc(-1 * var(--bar-size))); background: var(--green); }
+      .ratios i.cpu::before { background: #555; }
       #summary :is(th,td) { text-align: left; vertical-align: top; padding: .9rem .8rem; }
       #summary tr > :first-child { font-weight: 700; }
       #summary th:first-child { width: 13%; }
@@ -111,12 +126,13 @@
         #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
         #feedback nav strong { width: 100%; }
       }
-      @media (max-height: 730px) { #feedback nav { position: static; } }
+      @media (max-height: 820px) { #feedback nav { position: static; } }
       @media screen and (max-width: 720px) {
         :root { --bar: 3rem; }
         .sections { justify-content: space-between; gap: 0; font-size: clamp(.8rem, 3.4vw, 1rem); }
         .sections a:last-child { margin-left: 0; }
         .sections .wide { display: none; }
+        .sections .narrow { display: inline; }
         main > section { margin-top: 2rem; }
         .meta { font-size: .84rem; }
         .meta b { font-size: .76rem; }
@@ -133,6 +149,11 @@
         .chart b { left: 0; }
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
+        .square-demo { display: block; }
+        .ratios span { display: flex; flex-direction: column-reverse; }
+        .ratios i { width: 100%; }
+        .ratios th:not(:first-child) { text-align: center; }
+        .ratios tr > :first-child { width: 26%; }
         .overview-chart figcaption { text-align: left; }
         .zoom { display: block; margin: .5rem 0; padding: .4rem .7rem; font: inherit; font-size: .9rem; font-weight: 700; border: 1px solid #767676; background: white; color: inherit; cursor: pointer; }
         .zoom[aria-pressed="true"] + .plot svg { min-width: 830px; }
@@ -162,10 +183,11 @@
       <p>How large does the input need to be before an NVIDIA L4 beats an Intel Xeon?</p>
     </header>
     <nav class="sections" aria-label="Report sections">
-      <a href="#top" aria-current="location">Overview</a>
+      <a href="#top" aria-current="location"><span class="wide">Overview</span><span class="narrow">Top</span></a>
       <a href="#day-01">Day 1</a>
       <a href="#day-02">Day 2</a>
-      <a href="#summary">Libraries</a>
+      <a href="#day-03">Day 3</a>
+      <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
     </nav>
@@ -187,6 +209,12 @@
               <td>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</td>
               <td data-label="Fastest · Part 1"><a href="#day-02-part-1">NumPy</a><span class="time">2.685 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-02-part-2">Python byte search</a><span class="time">0.499 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-03">Day 3</a><span class="context">141 × 141 grid</span></th>
+              <td>Count squares with four marked corners. Start with grid-aligned squares, then include every rotation.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-03-times">Custom CuPy</a><span class="time">27.588 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-03-times">Custom CuPy</a><span class="time">35.857 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -4270,14 +4298,106 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p class="sources"><a href="https://adventofcode.com/2026/day/2">Original problem</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Solver</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-03" aria-labelledby="day-03-title">
+        <h2 id="day-03-title">Day 3 · Counting squares</h2>
+        <nav class="links" aria-label="Day 3 sections">
+          <a href="#day-03-speedup">Speedup chart</a>
+          <a href="#day-03-times">Input timings</a>
+          <a href="#day-03-method">How it works</a>
+          <a href="#day-3">Day 3 feedback</a>
+        </nav>
+        <div class="square-demo">
+          <div>
+            <p>Count squares with four marked corners. Part 1 counts squares aligned with the grid.
+            Part 2 includes every rotation. In the example, nine marked points form four small squares
+            and one large square. Joining the four edge midpoints adds a sixth.</p>
+            <p>On the original 141 × 141 grid, 1,545 cells were marked. We counted
+            <strong>392 aligned squares</strong> and <strong>1,584 tilted squares</strong>,
+            for <strong>1,976 in total</strong>.</p>
+          </div>
+          <figure>
+            <svg viewBox="0 0 120 120" role="img" aria-label="Nine points form five aligned squares. A green diamond connects the four edge midpoints.">
+              <path d="M8 8H112V112H8Z M60 8V112 M8 60H112" fill="none" stroke="#888" stroke-width="1.5"/>
+              <path class="diamond" d="M60 8L112 60 60 112 8 60Z" fill="#76b900" fill-opacity=".12" stroke="#76b900" stroke-width="3"/>
+              <g fill="#1a1a1a">
+                <circle cx="8" cy="8" r="4"/><circle cx="60" cy="8" r="4"/><circle cx="112" cy="8" r="4"/>
+                <circle cx="8" cy="60" r="4"/><circle cx="60" cy="60" r="4"/><circle cx="112" cy="60" r="4"/>
+                <circle cx="8" cy="112" r="4"/><circle cx="60" cy="112" r="4"/><circle cx="112" cy="112" r="4"/>
+              </g>
+            </svg>
+            <label><input type="checkbox" checked> Show the tilted square</label>
+          </figure>
+        </div>
+        <p>On this grid, the custom CuPy kernel beat the fastest CPU method by
+        <strong>1.74× in Part 1</strong> and <strong>53.68× in Part 2</strong>, including upload.
+        Part 2 has 9,870 combinations of box size and orientation to check, up from 140 in Part 1.
+        The GPU can process many of them at once.</p>
+        <figure id="day-03-speedup">
+          <table class="ratios">
+            <caption>CuPy speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Grid</th><th scope="col">Part 1 · Aligned</th><th scope="col">Part 2 · All angles</th></tr></thead>
+            <tbody>
+<!-- Begin day 3 -->
+<tr><th scope="row">32 × 32</th><td title="CPU 1.273 µs · GPU 16.035 µs"><span><i class="cpu" style="--bar-size:-26.107%"></i><b>0.08×</b></span></td><td title="CPU 5.395 µs · GPU 22.219 µs"><span><i class="cpu" style="--bar-size:-14.586%"></i><b>0.24×</b></span></td></tr>
+<tr><th scope="row">64 × 64</th><td title="CPU 4.745 µs · GPU 22.438 µs"><span><i class="cpu" style="--bar-size:-16.010%"></i><b>0.21×</b></span></td><td title="CPU 109.887 µs · GPU 22.887 µs"><span><i class="gpu" style="--bar-size:16.167%"></i><b>4.80×</b></span></td></tr>
+<tr><th scope="row">128 × 128</th><td title="CPU 32.791 µs · GPU 26.494 µs"><span><i class="gpu" style="--bar-size:2.197%"></i><b>1.24×</b></span></td><td title="CPU 1,310.736 µs · GPU 33.598 µs"><span><i class="gpu" style="--bar-size:37.756%"></i><b>39.01×</b></span></td></tr>
+<tr class="original"><th scope="row">141 × 141 · Input</th><td title="CPU 48.108 µs · GPU 27.588 µs"><span><i class="gpu" style="--bar-size:5.730%"></i><b>1.74×</b></span></td><td title="CPU 1,924.748 µs · GPU 35.857 µs"><span><i class="gpu" style="--bar-size:41.045%"></i><b>53.68×</b></span></td></tr>
+<tr><th scope="row">256 × 256</th><td title="CPU 237.023 µs · GPU 32.959 µs"><span><i class="gpu" style="--bar-size:20.331%"></i><b>7.19×</b></span></td><td title="CPU 11,237.800 µs · GPU 114.577 µs"><span><i class="gpu" style="--bar-size:47.256%"></i><b>98.08×</b></span></td></tr>
+<tr><th scope="row">512 × 512</th><td title="CPU 1,896.295 µs · GPU 72.020 µs"><span><i class="gpu" style="--bar-size:33.705%"></i><b>26.33×</b></span></td><td aria-label="Not benchmarked">—</td></tr>
+<tr><th scope="row">1,024 × 1,024</th><td title="CPU 10,706.656 µs · GPU 298.853 µs"><span><i class="gpu" style="--bar-size:36.878%"></i><b>35.83×</b></span></td><td aria-label="Not benchmarked">—</td></tr>
+<!-- End day 3 -->
+            </tbody>
+          </table>
+          <figcaption>The center line marks 1×. Green extends right when the GPU wins, gray left
+          when the CPU wins. Each doubling takes the same distance. Each ratio divides the fastest
+          CPU median by the fastest CuPy median including upload for that grid. Unmarked rows use
+          synthetic grids. Part 2 timing runs stop at 256 × 256.</figcaption>
+        </figure>
+        <h3 id="day-03-times">Median time on the 141 × 141 grid</h3>
+        <table aria-label="Day 3 solve times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">NumPy slices</th><td>1,584.174</td><td>87,878.056</td></tr>
+            <tr><th scope="row">Python bitsets</th><td>1,925.727</td><td>—</td></tr>
+            <tr><th scope="row">Numba, packed rows</th><td>313.884</td><td>—</td></tr>
+            <tr><th scope="row">Numba, packed rows on four threads</th><td>301.943</td><td>—</td></tr>
+            <tr><th scope="row">Numba, marked pairs</th><td>48.108</td><td>2,585.771</td></tr>
+            <tr><th scope="row">Numba, marked pairs on four threads</th><td>—</td><td>1,924.748</td></tr>
+            <tr><th scope="row">CuPy slices</th><td>15,141.734</td><td>—</td></tr>
+            <tr><th scope="row">Custom CuPy, pack before upload</th><td>34.541</td><td>41.265</td></tr>
+            <tr><th scope="row"><strong>Custom CuPy, pack on GPU</strong></th><td><strong>27.588</strong></td><td><strong>35.857</strong></td></tr>
+            <tr><th scope="row">Custom CuPy, already packed on GPU</th><td>17.213</td><td>25.548</td></tr>
+          </tbody>
+        </table>
+        <p>Only the last row skips packing and upload. It measures repeated solves on data already
+        on the L4 and is excluded from the chart. A dash means the method was not timed.</p>
+        <h3 id="day-03-method">How the two approaches work</h3>
+        <p><strong>CPU.</strong> NumPy compares four shifted slices of the grid. With only 7.8% of the
+        cells marked, Numba can skip most of the work. For Part 1 it pairs marked cells in the
+        same row and checks the two corners below. For Part 2 it pairs the top and right
+        corners and rotates the edge by 90° to locate the other two.</p>
+        <p><strong>GPU.</strong> A custom CUDA kernel in CuPy packs 32 columns into each word or
+        accepts words packed on the CPU. It shifts rows to align the four corners,
+        intersects the masks and counts the set bits. For Part 2 it checks every position
+        for the top corner along the enclosing box, excluding the right endpoint to avoid duplicates.</p>
+        <p>Each median covers 11 solves after three warm-ups on an Intel Xeon with four CPU threads
+        available and an NVIDIA L4. Timings start with a Boolean grid in host memory and end with a Python
+        integer. They include packing, upload and GPU synchronization where applicable. File reads,
+        parsing, compilation, buffer setup and CUDA graph capture are excluded.
+        Synthetic grids use seed 2026 and an 8% probability of marking each cell.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/3">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day03.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day03-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
-<p>For the next GPU benchmarks, try <strong>Day 3</strong> for grid operations with CuPy,
-<strong>Day 6</strong> for graph traversal with cuGraph, and <strong>Day 10</strong> for assignment
-with cuOpt. Each has a natural way to split the work across many cells,
-vertices, or robot–shelter pairs.</p>
-<h3 id="measured-days">Days 1–2 · Benchmarked on an NVIDIA L4</h3>
+<p>On the original inputs, the largest GPU speedup came from <strong>Day 3, Part 2</strong>.
+CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
+including the upload. Next, try <strong>Day 6</strong> for graph traversal with cuGraph
+and <strong>Day 10</strong> for assignment with cuOpt.</p>
+<h3 id="measured-days">Days 1–3 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -4307,15 +4427,26 @@ vertices, or robot–shelter pairs.</p>
 <td>Choose the farthest remaining target at each step and calculate the total distance.</td>
 <td><strong>CuPy</strong> can find the final label with a minimum reduction. <strong>Python’s byte search</strong> can stop at the first matching label and won at every size tested.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/3">Day 3, Part 1</a></td>
+<td>Count grid-aligned squares with four marked corners.</td>
+<td>A custom <strong>CuPy</strong> kernel checked 32 positions at once using packed bits. It found <strong>392</strong> squares on the 141 × 141 grid at <strong>1.74×</strong> Numba’s speed, including upload.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/3#part2">Day 3, Part 2</a></td>
+<td>Count squares at all angles, including grid-aligned squares.</td>
+<td><strong>CuPy</strong> tested multiple orientations in parallel. It found <strong>1,976</strong> squares on the same grid at <strong>53.68×</strong> parallel Numba’s speed, including upload.</td>
+</tr>
 </tbody>
 </table>
-<p><strong>Where scale changed the result.</strong> These comparisons use 10 million synthetic
-IDs or instructions. Each speedup divides the CPU median by the GPU median.</p>
+<p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
+median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.</p>
 <ul>
 <li><a href="#day-01-arrays">Day 1 counting</a> reached <strong>1.67×</strong> with cuDF versus pandas and <strong>1.74×</strong> with 8-bit CuPy versus NumPy, including upload. For <a href="#day-01-engines">existing Parquet files</a>, Polars GPU via cuDF reached <strong>1.81×</strong> versus Polars CPU, and DuckDB with Sirius reached <strong>2.29×</strong> versus DuckDB CPU.</li>
 <li><a href="#day-02">Day 2 waypoint distance</a> reached <strong>1.88×</strong> with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to <strong>0.59×</strong>.</li>
+<li><a href="#day-03-speedup">Day 3 square counts</a> compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were <strong>128 × 128</strong> for Part 1 and <strong>64 × 64</strong> for Part 2.</li>
 </ul>
-<h3 id="suggested-days">Days 3–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 4–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -4327,11 +4458,6 @@ IDs or instructions. Each speedup divides the CPU median by the GPU median.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/3">Day 3</a></td>
-<td>Count grid-aligned squares with trees at all four corners.</td>
-<td><strong>CuPy</strong> can compare four offset slices of a Boolean tree map for each side length and count positions where all four are true.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/4">Day 4</a></td>
 <td>Find the shortest repeating pattern that fits each damaged barcode, then sum the lengths.</td>
@@ -4405,11 +4531,14 @@ IDs or instructions. Each speedup divides the CPU median by the GPU median.</p>
           <a href="#day-2-cudf">cuDF comparisons</a>
           <a href="#day-2-search">Early exits</a>
           <a href="#day-2-reproduce">Reproduce Day 2</a>
+          <strong><a href="#day-3">Day 3 feedback</a></strong>
+          <a href="#day-3-packing">Packing Boolean grids</a>
+          <a href="#day-3-buffers">Pinned arrays</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -4573,12 +4702,12 @@ Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.</p>
 <h4 id="reproduce">Reproduce the measurements</h4>
 <p>On a <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Linux machine with a compatible NVIDIA GPU</a>,
-run both days from the repository root.</p>
+run all three days from the repository root.</p>
 <pre><code class="language-sh">uv run benchmarks.py
 </code></pre>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">runner</a> pins one Python 3.12 environment for all CPU
 and GPU measurements. It checks the Day 1 answers and verifies that Polars
-and DuckDB read identical Parquet files. It saves five reports in
+and DuckDB read identical Parquet files. It saves six reports in
 <code>inputs/recheck/</code> for comparison with the published samples.</p>
 <p>The Intel Xeon and NVIDIA L4 tests used NumPy 2.4.6, pandas 3.0.6,
 CuPy 14.3.0, cuDF 26.12.0, Polars 2.1.0, cudf-polars 26.12.0,
@@ -4687,22 +4816,77 @@ three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
 integer and includes GPU synchronization where applicable. File reads,
 validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.</p>
+<h3 id="day-3">Day 3</h3>
+<p><strong>Show how to process a Boolean grid without launching a separate series of
+operations for every offset.</strong> For grid-aligned squares, a direct translation
+of the NumPy slices into CuPy took <strong>15.14 ms</strong> on the 141 × 141 input. NumPy
+took <strong>1.58 ms</strong>. Packing on the GPU and checking 32 possible placements per
+thread in a <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day03.py">custom CuPy kernel</a> cut the GPU time to <strong>27.59 µs</strong>.
+The fastest CPU method tested, a Numba loop over marked pairs, took <strong>48.11 µs</strong>.
+The custom path also reuses buffers and replays a CUDA graph, so the timings
+cannot isolate the effect of packing alone.</p>
+<h4 id="day-3-packing">1. Show how to choose where to pack a Boolean grid</h4>
+<p>The original grid occupies 19,881 bytes as Booleans or 2,820 bytes in padded
+32-bit words. Even with the larger transfer, packing on the GPU won on this
+input. At 1,024 × 1,024, packing before upload won.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Grid and task</th>
+<th style="text-align:right" scope="col">Pack on CPU (µs)</th>
+<th style="text-align:right" scope="col">Pack on GPU (µs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>141 × 141, aligned</td>
+<td style="text-align:right">34.54</td>
+<td style="text-align:right">27.59</td>
+</tr>
+<tr>
+<td>141 × 141, all angles</td>
+<td style="text-align:right">41.27</td>
+<td style="text-align:right">35.86</td>
+</tr>
+<tr>
+<td>1,024 × 1,024, aligned</td>
+<td style="text-align:right">298.85</td>
+<td style="text-align:right">368.29</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Add a CuPy recipe for packed Boolean rows.</strong> Include little-endian bit order,
+zero padding, shifts across word boundaries and a 64-bit final count. Compare
+CPU packing with a GPU warp ballot at several widths and densities. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day03.py">tests</a> include offsets of exactly 32 and 64 columns and
+dense inputs with more than four billion squares.</p>
+<h4 id="day-3-buffers">2. Lead with shaped pinned arrays in CuPy examples</h4>
+<p>The first attempt reshaped the entire allocation returned by
+<code>cupy.cuda.alloc_pinned_memory</code>. The pool returned more bytes than requested.
+A 2,400 × 2,400 packed grid needed 180,000 words, but NumPy saw 262,144 and
+rejected the reshape. <strong>Show <code>cupyx.zeros_pinned</code> and <code>cupyx.empty_pinned</code>
+first</strong> when callers need a specific shape. For raw buffers, show the explicit
+<code>count</code> argument to <code>numpy.frombuffer</code> and explain why it matters.</p>
+<p>Run <code>uv run benchmarks.py --day 3</code> to reproduce the examples and synthetic
+cases. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day03-l4.json">saved samples</a> cover 11 timed calls per
+method after three warm-ups, including synchronization and result retrieval.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run both benchmarks</h2>
+        <h2 id="run-title">Run benchmarks for all three days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves five reports in <code>inputs/recheck/</code>. Add a one-line waypoint sequence
-        in <code>inputs/day02.txt</code> to include a personal Day 2 input.</p>
+        and saves six reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code> and the Day 3
+        grid in <code>inputs/day03.txt</code>.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
-        <p>NumPy 2.4.6 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · Polars 2.1.0 ·
+        <p>NumPy 2.4.6 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · Polars 2.1.0 ·
         cudf-polars 26.12.0 · DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend <code>sirius_cuda13</code> · PyArrow 26.0.1</p>
         <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">Benchmark script</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Setup instructions</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results">All raw results</a></p>
       </section>
