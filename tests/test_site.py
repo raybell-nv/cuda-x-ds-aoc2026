@@ -1,9 +1,11 @@
 """Offline checks for the downloadable report and its previous URLs."""
 
+import json
 import re
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from statistics import median
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
@@ -55,6 +57,29 @@ class TestSite(unittest.TestCase):
             if not ref.startswith("data:"):
                 self.assertTrue(ref.startswith("#"), ref)
                 self.assertIn(ref[1:], self.ids)
+
+    def test_day04_timings(self):
+        report = json.loads((DOCS.parent / "results/day04-l4.json").read_text())
+        chart = self.page.html.split("<!-- Begin day 4 -->")[1].split(
+            "<!-- End day 4 -->"
+        )[0]
+        section = self.page.html.split('<section id="day-04"')[1].split("</section>")[0]
+        for row in report["results"]:
+            times = row["median_us"]
+            for method, samples in row["samples_ns"].items():
+                self.assertEqual(len(samples), report["repeats"])
+                self.assertEqual(median(samples) / 1000, times[method])
+            if row["case"] == "example":
+                self.assertEqual(row["answer"], 16)
+                continue
+            cpu = min(v for k, v in times.items() if k.startswith(("numpy", "numba")))
+            gpu = min(v for k, v in times.items() if k in ("cupy", "cupy_fft", "cudf"))
+            self.assertIn(f"CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs", chart)
+            self.assertIn(f"<b>{cpu / gpu:.2f}×</b>", chart)
+            if row["case"] == "input":
+                self.assertIn(f"{row['answer']:,}", section)
+                for value in times.values():
+                    self.assertIn(f">{value:,.3f}<", section)
 
     def test_previous_urls(self):
         for filename, target in (

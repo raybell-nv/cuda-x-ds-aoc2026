@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4)
 
 ## Day 1
 
@@ -277,3 +277,45 @@ first** when callers need a specific shape. For raw buffers, show the explicit
 Run `uv run benchmarks.py --day 3` to reproduce the examples and synthetic
 cases. The [saved samples](results/day03-l4.json) cover 11 timed calls per
 method after three warm-ups, including synchronization and result retrieval.
+
+## Day 4
+
+The [same input](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04) gives two
+different tasks. With row boundaries, it contains 3,994 short searches.
+Without boundaries, it gives a single search over 20,000 symbols.
+The [CuPy kernels](day04.py) took **47.27 µs** and **36.75 µs** respectively,
+including the upload and return of the answer.
+
+### 1. Show how to check agreement within short strings in cuDF
+
+For each possible period, the known colors that occupy the same slot must
+agree. We expanded 6,810 known symbols into 32,722 candidate records,
+then grouped by row, period and slot to compare the smallest and largest
+color codes. The cuDF and CuPy pipeline took **6.75 ms**. The direct CuPy
+kernel kept the comparisons within a thread and skipped the candidate table.
+These are complete solve times, so the difference includes table construction,
+grouping, result selection and the direct kernel’s use of CUDA graphs.
+
+**Add a cuDF example that passes string offsets and character data to a
+CuPy kernel.** Show how to keep the buffers alive, account for sliced
+columns and handle null rows. Include both a group-by and a direct scan,
+and report the temporary storage each needs as row lengths grow.
+
+### 2. Document how to filter candidates inside a CUDA graph
+
+For the joined sequence, the first 128 symbols ruled out all but **19 of
+19,999** shorter periods. The second kernel still has to check every copy
+because unknown colors can hide disagreements. The direct search took
+**36.75 µs**. A CuPy implementation using cuFFT took **2.13 ms** to compute
+costs for all distances and find the shortest valid period. The FFT path
+uses ordinary CuPy calls and includes intermediate allocations.
+
+**Add a CuPy example with a variable number of matches on each replay.**
+Keep the match count on the GPU, reset it before each search and let the
+next kernel read it directly. Test an empty result, a sparse result and
+an all-unknown sequence where every period survives. This avoids a trip
+back to Python between filtering and verification.
+
+Run `uv run benchmarks.py --day 4` to reproduce the examples and synthetic
+cases. The [saved samples](results/day04-l4.json) separate repeated solves
+on resident data from the host timings used in the chart.

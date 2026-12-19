@@ -44,6 +44,9 @@ def render(markdown, *, guide=False):
             "day-3",
             "day-3-packing",
             "day-3-buffers",
+            "day-4",
+            "day-4-cudf",
+            "day-4-cupy",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -82,21 +85,24 @@ def replace_block(page, start, end, content):
     return before + start + "\n" + content + end + after
 
 
-def square_chart(results):
+def speedup_chart(results):
     """Compare the lowest host-to-answer median on each processor."""
-    grids = {}
+    cases = {}
+    gpu_prefixes = ("cupy", "cudf")
     for row in results:
         if row["case"] == "example":
             continue
         times = row["median_us"]
-        cpu = min(v for k, v in times.items() if not k.startswith("cupy"))
+        cpu = min(v for k, v in times.items() if not k.startswith(gpu_prefixes))
         gpu = min(
             v
             for k, v in times.items()
-            if k.startswith("cupy") and not k.endswith("_resident")
+            if k.startswith(gpu_prefixes) and not k.endswith("_resident")
         )
-        key = (row["height"], row["width"], row["case"])
-        grids.setdefault(key, {})[row["part"]] = (cpu, gpu)
+        dimensions = (
+            (row["symbols"],) if "symbols" in row else (row["height"], row["width"])
+        )
+        cases.setdefault((dimensions, row["case"]), {})[row["part"]] = (cpu, gpu)
 
     rows = []
     # Both columns use the same base-two scale, centered on parity.
@@ -104,14 +110,14 @@ def square_chart(results):
         math.ceil(
             max(
                 abs(math.log2(c / g))
-                for parts in grids.values()
+                for parts in cases.values()
                 for c, g in parts.values()
             )
         )
         or 1
     )
-    for (height, width, case), parts in sorted(grids.items()):
-        label = f"{height:,} × {width:,}"
+    for (dimensions, case), parts in sorted(cases.items()):
+        label = " × ".join(f"{n:,}" for n in dimensions)
         style = ""
         if case == "input":
             label += " · Input"
@@ -151,13 +157,14 @@ def main():
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
     )
-    squares = json.loads((ROOT / "results/day03-l4.json").read_text(encoding="utf-8"))
-    updated = replace_block(
-        updated,
-        "<!-- Begin day 3 -->",
-        "<!-- End day 3 -->",
-        square_chart(squares["results"]),
-    )
+    for day in (3, 4):
+        results = ROOT / f"results/day{day:02d}-l4.json"
+        updated = replace_block(
+            updated,
+            f"<!-- Begin day {day} -->",
+            f"<!-- End day {day} -->",
+            speedup_chart(json.loads(results.read_text(encoding="utf-8"))["results"]),
+        )
     if updated != original:
         page.write_text(updated, encoding="utf-8")
 

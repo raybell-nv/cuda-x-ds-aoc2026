@@ -7,6 +7,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
 | **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#speedup) |
 | **Day 3** | Count squares whose corners are all marked. First count grid-aligned squares, then include every rotation. | [Parts 1 and 2](#day-3-counting-squares) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) |
+| **Day 4** | Find the shortest pattern that fits the known colors in each row, then in all the rows joined together. | [Parts 1 and 2](#day-4-finding-repeating-patterns) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -78,18 +79,18 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all three days with [uv](https://docs.astral.sh/uv/).
+run all four days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves six reports to
+Sirius extension, checks the answers and saves seven reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
-To include your own inputs, save a waypoint sequence in `inputs/day02.txt`
-and a grid in `inputs/day03.txt`. Use `--day 1`, `--day 2` or `--day 3` to
-run a single day in the same environment.
+To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
+a grid in `inputs/day03.txt` and one barcode per line in `inputs/day04.txt`.
+Use `--day` with a number from 1 to 4 to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -270,20 +271,61 @@ Boolean grid and return a Python integer. The separate resident GPU timing
 skips packing and upload. Parsing, compilation, graph capture and buffer
 setup are outside the timer.
 
+## Day 4. Finding repeating patterns
+
+[Problem](https://adventofcode.com/2026/day/4) · [Solver](day04.py) ·
+[Interactive example and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04) ·
+[Timing samples](results/day04-l4.json) · [Day 4 feedback](feedback.md#day-4)
+
+Each `?` can take any color. For a trial period `p`, positions with the same
+remainder modulo `p` must agree wherever the color is known. A partial final
+copy is allowed. In `r?b`, for example, the two letters rule out both one
+and two, so the shortest period is three.
+
+| Task | Answer | Fastest CPU tested | Custom CuPy with upload | Speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Part 1, sum across 3,994 rows | 8,144 | Numba, 237.169 µs | 47.274 µs | 5.02× |
+| Part 2, join all 20,000 symbols | 1,932 | Numba with prefix filter, 111.619 µs | 36.748 µs | 3.04× |
+
+For Part 1, each GPU thread handles a row. For Part 2, each group of 32
+threads compares the first 128 symbols with a shifted copy, stopping at the
+first disagreement. Just 19 of the 19,999 shorter candidate periods passed.
+A second kernel checks all copies of each surviving period and returns the
+smallest valid one. The full length is always a valid fallback.
+
+The benchmark also checks a **cuDF** group-by for rows up to 16 symbols
+and **NumPy FFT** and **CuPy with cuFFT** on the joined sequence. The FFT
+computes the sum of squared color differences at each distance, skipping
+unknown pairs. A valid period has zero cost at all its positive multiples.
+
+Save optional input in `inputs/day04.txt`. Use `uv run benchmarks.py --day 4`
+on the GPU host or `uv run day04.py --input inputs/day04.txt --sizes` to
+check just the examples and input on the CPU. With default sizes, seed 2026
+generates sequences of 1,000 to 500,000 symbols by repeating a random
+six-color pattern ten times, masking each symbol with probability 66%
+and splitting into rows of two to eight symbols.
+
+Timings start with parsed bytes and row offsets in ordinary host memory.
+Each method returns a Python integer. Medians cover 11 solves after three
+warm-ups. The direct CuPy kernels reuse pinned buffers and CUDA graphs.
+The chart includes staging and transfers. The separate resident timing
+skips the upload. Reading, parsing, compilation and graph setup are excluded.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
 page. Use the navigation links to share a section such as
 [Day 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01),
 [Day 2](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02),
-[Day 3](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03) or the
+[Day 3](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03),
+[Day 4](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, [Day 3 timings](results/day03-l4.json), [summary.md](summary.md)
+   chart, [Day 3 timings](results/day03-l4.json), [Day 4 timings](results/day04-l4.json), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.
