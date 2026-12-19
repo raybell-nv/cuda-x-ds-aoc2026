@@ -57,6 +57,65 @@
       .overview-links { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .6rem; margin-bottom: 1rem; }
       .overview-links h2 { font-size: 1.5rem; }
       .overview-links a { font-size: 1rem; font-weight: bold; color: #103c39; }
+      #overview > p { max-width: none; }
+      #overview > p a { color: #103c39; font-weight: bold; }
+      #calendar { margin: 1.1rem 0; }
+      .calendar-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1rem; }
+      .calendar-heading h3 { font-size: 1.15rem; margin: 0; }
+      .calendar-heading div { display: flex; gap: 1rem; font-size: .94rem; }
+      .calendar-heading label { display: flex; gap: .4rem; align-items: center; min-height: 2.5rem; cursor: pointer; }
+      .calendar-heading input { accent-color: #568700; margin: 0; }
+      .calendar-days {
+        display: grid;
+        grid-template-columns: repeat(var(--days,12),minmax(0,1fr));
+        gap: .65rem .25rem;
+        margin-left: 3.6rem;
+        text-align: center;
+        font: bold .88rem/1.25 "NVIDIA Sans", Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      .calendar-days > div { display: grid; gap: .25rem; }
+      .calendar-days a, .calendar-days .finale {
+        position: relative;
+        display: grid;
+        align-content: center;
+        min-height: 3.6rem;
+        font-size: .75rem;
+        text-decoration: none;
+        background: #f7f7f7;
+      }
+      .calendar-days a { --metric: var(--ratio); }
+      .calendar-days .gpu { background: color-mix(in srgb, var(--green) calc(22% + 78% * var(--metric)), white); }
+      .calendar-days .cpu { background: color-mix(in srgb, #757575 calc(12% + 58% * var(--metric)), white); }
+      .calendar-days a:hover, .calendar-days a:focus-visible { outline: 2px solid #103c39; outline-offset: -2px; }
+      .calendar-days a::before {
+        content: attr(data-part); display: var(--row-label,none);
+        position: absolute; left: -3.6rem; align-self: center; font-size: .88rem;
+      }
+      .calendar-days strong { font-size: .97rem; line-height: 1.4; }
+      .calendar-days .saved { display: none; }
+      .calendar-days > :first-child { --row-label: block; }
+      @media screen {
+        #calendar:has([value="saved"]:checked) a { --metric: var(--gap); }
+        #calendar:has([value="saved"]:checked) .factor { display: none; }
+        #calendar:has([value="saved"]:checked) .saved { display: block; }
+      }
+      @media (650px <= width < 1100px) {
+        .calendar-days { --days: 6; }
+        .calendar-days > :nth-child(7) { --row-label: block; }
+      }
+      @media (430px <= width < 650px) {
+        .calendar-days { --days: 4; }
+        .calendar-days > :nth-child(4n+1) { --row-label: block; }
+      }
+      @media (width < 430px) {
+        .calendar-days { --days: 3; }
+        .calendar-days > :nth-child(3n+1) { --row-label: block; }
+      }
+      @media print {
+        .calendar-heading div { display: none; }
+        .calendar-days a, .calendar-days .finale { min-height: 2.5rem; }
+      }
       #overview table { margin: 0; }
       #overview :is(td,th) { text-align: left; vertical-align: top; padding: .85rem .75rem; }
       #overview td:first-of-type { width: 52%; line-height: 1.5; }
@@ -596,9 +655,96 @@
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
     </nav>
     <main>
-      <section id="overview" aria-label="Fastest methods on the original inputs">
+      <section id="overview" aria-labelledby="overview-title">
         <div class="overview-links">
-          <h2>Fastest methods by day</h2>
+          <h2 id="overview-title">All 12 days at a glance</h2>
+          <a href="#fastest">Jump to the winning methods ↓</a>
+        </div>
+        <p>On the original inputs, the <strong>Intel Xeon CPU won 14 of 23 timed parts</strong>
+        and the <strong>NVIDIA L4 GPU won 9</strong>. Numba accounted for 11 CPU wins.
+        All nine GPU wins used custom CUDA kernels through CuPy. The GPU saw its largest speedup
+        counting squares on Day 3 (53.68×) and saved the most time routing robots on Day 10
+        (34.69 ms per solve).</p>
+        <figure id="calendar" aria-labelledby="calendar-title">
+          <div class="calendar-heading">
+            <h3 id="calendar-title">Faster processor by puzzle part</h3>
+            <div role="radiogroup" aria-label="Chart metric">
+              <label><input type="radio" name="calendar-view" value="speedup" checked>Speedup</label>
+              <label><input type="radio" name="calendar-view" value="saved">Time saved</label>
+            </div>
+          </div>
+          <div class="calendar-days">
+<!-- Begin calendar -->
+<div><b>Day 1</b>
+<a href="#day-01-arrays" class="cpu" data-part="Part 1" title="Day 1, Part 1 · CPU 10.745 µs · GPU 1,205.674 µs" aria-label="Day 1, Part 1 · CPU 10.745 µs · GPU 1,205.674 µs. CPU wins by 112.21×, saving 1.19 ms." style="--ratio:1.0000;--gap:0.6779">CPU<strong class="factor">112.21×</strong><strong class="saved">1.19 ms</strong></a>
+<a href="#day-01-part-2" class="gpu" data-part="Part 2" title="Day 1, Part 2 · CPU 17.556 µs · GPU 11.842 µs" aria-label="Day 1, Part 2 · CPU 17.556 µs · GPU 11.842 µs. GPU wins by 1.48×, saving 5.7 µs." style="--ratio:0.0834;--gap:0.1821">GPU<strong class="factor">1.48×</strong><strong class="saved">5.7 µs</strong></a>
+</div>
+<div><b>Day 2</b>
+<a href="#day-02-times" class="cpu" data-part="Part 1" title="Day 2, Part 1 · CPU 2.685 µs · GPU 20.199 µs" aria-label="Day 2, Part 1 · CPU 2.685 µs · GPU 20.199 µs. CPU wins by 7.52×, saving 17.5 µs." style="--ratio:0.4275;--gap:0.2792">CPU<strong class="factor">7.52×</strong><strong class="saved">17.5 µs</strong></a>
+<a href="#day-02-times" class="cpu" data-part="Part 2" title="Day 2, Part 2 · CPU 0.499 µs · GPU 20.278 µs" aria-label="Day 2, Part 2 · CPU 0.499 µs · GPU 20.278 µs. CPU wins by 40.64×, saving 19.8 µs." style="--ratio:0.7848;--gap:0.2902">CPU<strong class="factor">40.64×</strong><strong class="saved">19.8 µs</strong></a>
+</div>
+<div><b>Day 3</b>
+<a href="#day-03-times" class="gpu" data-part="Part 1" title="Day 3, Part 1 · CPU 48.108 µs · GPU 27.588 µs" aria-label="Day 3, Part 1 · CPU 48.108 µs · GPU 27.588 µs. GPU wins by 1.74×, saving 20.5 µs." style="--ratio:0.1178;--gap:0.2936">GPU<strong class="factor">1.74×</strong><strong class="saved">20.5 µs</strong></a>
+<a href="#day-03-times" class="gpu" data-part="Part 2" title="Day 3, Part 2 · CPU 1,924.748 µs · GPU 35.857 µs" aria-label="Day 3, Part 2 · CPU 1,924.748 µs · GPU 35.857 µs. GPU wins by 53.68×, saving 1.89 ms." style="--ratio:0.8438;--gap:0.7216">GPU<strong class="factor">53.68×</strong><strong class="saved">1.89 ms</strong></a>
+</div>
+<div><b>Day 4</b>
+<a href="#day-04-times" class="gpu" data-part="Part 1" title="Day 4, Part 1 · CPU 237.169 µs · GPU 47.274 µs" aria-label="Day 4, Part 1 · CPU 237.169 µs · GPU 47.274 µs. GPU wins by 5.02×, saving 189.9 µs." style="--ratio:0.3417;--gap:0.5023">GPU<strong class="factor">5.02×</strong><strong class="saved">189.9 µs</strong></a>
+<a href="#day-04-times" class="gpu" data-part="Part 2" title="Day 4, Part 2 · CPU 111.619 µs · GPU 36.748 µs" aria-label="Day 4, Part 2 · CPU 111.619 µs · GPU 36.748 µs. GPU wins by 3.04×, saving 74.9 µs." style="--ratio:0.2354;--gap:0.4141">GPU<strong class="factor">3.04×</strong><strong class="saved">74.9 µs</strong></a>
+</div>
+<div><b>Day 5</b>
+<a href="#day-05-times" class="cpu" data-part="Part 1" title="Day 5, Part 1 · CPU 1.854 µs · GPU 19.371 µs" aria-label="Day 5, Part 1 · CPU 1.854 µs · GPU 19.371 µs. CPU wins by 10.45×, saving 17.5 µs." style="--ratio:0.4971;--gap:0.2792">CPU<strong class="factor">10.45×</strong><strong class="saved">17.5 µs</strong></a>
+<a href="#day-05-times" class="gpu" data-part="Part 2" title="Day 5, Part 2 · CPU 661.405 µs · GPU 153.411 µs" aria-label="Day 5, Part 2 · CPU 661.405 µs · GPU 153.411 µs. GPU wins by 4.31×, saving 508.0 µs." style="--ratio:0.3096;--gap:0.5962">GPU<strong class="factor">4.31×</strong><strong class="saved">508.0 µs</strong></a>
+</div>
+<div><b>Day 6</b>
+<a href="#day-06-times" class="cpu" data-part="Part 1" title="Day 6, Part 1 · CPU 15.882 µs · GPU 48.772 µs" aria-label="Day 6, Part 1 · CPU 15.882 µs · GPU 48.772 µs. CPU wins by 3.07×, saving 32.9 µs." style="--ratio:0.2377;--gap:0.3370">CPU<strong class="factor">3.07×</strong><strong class="saved">32.9 µs</strong></a>
+<a href="#day-06-times" class="cpu" data-part="Part 2" title="Day 6, Part 2 · CPU 22.270 µs · GPU 68.396 µs" aria-label="Day 6, Part 2 · CPU 22.270 µs · GPU 68.396 µs. CPU wins by 3.07×, saving 46.1 µs." style="--ratio:0.2377;--gap:0.3685">CPU<strong class="factor">3.07×</strong><strong class="saved">46.1 µs</strong></a>
+</div>
+<div><b>Day 7</b>
+<a href="#day-07-times" class="cpu" data-part="Part 1" title="Day 7, Part 1 · CPU 4.100 µs · GPU 38.612 µs" aria-label="Day 7, Part 1 · CPU 4.100 µs · GPU 38.612 µs. CPU wins by 9.42×, saving 34.5 µs." style="--ratio:0.4751;--gap:0.3415">CPU<strong class="factor">9.42×</strong><strong class="saved">34.5 µs</strong></a>
+<a href="#day-07-times" class="cpu" data-part="Part 2" title="Day 7, Part 2 · CPU 15.415 µs · GPU 98.356 µs" aria-label="Day 7, Part 2 · CPU 15.415 µs · GPU 98.356 µs. CPU wins by 6.38×, saving 82.9 µs." style="--ratio:0.3926;--gap:0.4238">CPU<strong class="factor">6.38×</strong><strong class="saved">82.9 µs</strong></a>
+</div>
+<div><b>Day 8</b>
+<a href="#day-08-times" class="cpu" data-part="Part 1" title="Day 8, Part 1 · CPU 2.750 µs · GPU 18.217 µs" aria-label="Day 8, Part 1 · CPU 2.750 µs · GPU 18.217 µs. CPU wins by 6.62×, saving 15.5 µs." style="--ratio:0.4006;--gap:0.2680">CPU<strong class="factor">6.62×</strong><strong class="saved">15.5 µs</strong></a>
+<a href="#day-08-times" class="cpu" data-part="Part 2" title="Day 8, Part 2 · CPU 2.916 µs · GPU 20.995 µs" aria-label="Day 8, Part 2 · CPU 2.916 µs · GPU 20.995 µs. CPU wins by 7.20×, saving 18.1 µs." style="--ratio:0.4182;--gap:0.2820">CPU<strong class="factor">7.20×</strong><strong class="saved">18.1 µs</strong></a>
+</div>
+<div><b>Day 9</b>
+<a href="#day-09-times" class="gpu" data-part="Part 1" title="Day 9, Part 1 · CPU 3,097.928 µs · GPU 126.418 µs" aria-label="Day 9, Part 1 · CPU 3,097.928 µs · GPU 126.418 µs. GPU wins by 24.51×, saving 2.97 ms." style="--ratio:0.6777;--gap:0.7650">GPU<strong class="factor">24.51×</strong><strong class="saved">2.97 ms</strong></a>
+<a href="#day-09-times" class="gpu" data-part="Part 2" title="Day 9, Part 2 · CPU 4,093.436 µs · GPU 783.406 µs" aria-label="Day 9, Part 2 · CPU 4,093.436 µs · GPU 783.406 µs. GPU wins by 5.23×, saving 3.31 ms." style="--ratio:0.3503;--gap:0.7753">GPU<strong class="factor">5.23×</strong><strong class="saved">3.31 ms</strong></a>
+</div>
+<div><b>Day 10</b>
+<a href="#day-10-times" class="cpu" data-part="Part 1" title="Day 10, Part 1 · CPU 69.535 µs · GPU 336.047 µs" aria-label="Day 10, Part 1 · CPU 69.535 µs · GPU 336.047 µs. CPU wins by 4.83×, saving 266.5 µs." style="--ratio:0.3338;--gap:0.5346">CPU<strong class="factor">4.83×</strong><strong class="saved">266.5 µs</strong></a>
+<a href="#day-10-times" class="gpu" data-part="Part 2" title="Day 10, Part 2 · CPU 38,582.211 µs · GPU 3,888.335 µs" aria-label="Day 10, Part 2 · CPU 38,582.211 µs · GPU 3,888.335 µs. GPU wins by 9.92×, saving 34.69 ms." style="--ratio:0.4862;--gap:1.0000">GPU<strong class="factor">9.92×</strong><strong class="saved">34.69 ms</strong></a>
+</div>
+<div><b>Day 11</b>
+<a href="#day-11-times" class="cpu" data-part="Part 1" title="Day 11, Part 1 · CPU 1.815 µs · GPU 40.967 µs" aria-label="Day 11, Part 1 · CPU 1.815 µs · GPU 40.967 µs. CPU wins by 22.57×, saving 39.2 µs." style="--ratio:0.6603;--gap:0.3532">CPU<strong class="factor">22.57×</strong><strong class="saved">39.2 µs</strong></a>
+<a href="#day-11-times" class="cpu" data-part="Part 2" title="Day 11, Part 2 · CPU 38.043 µs · GPU 101.016 µs" aria-label="Day 11, Part 2 · CPU 38.043 µs · GPU 101.016 µs. CPU wins by 2.66×, saving 63.0 µs." style="--ratio:0.2069;--gap:0.3978">CPU<strong class="factor">2.66×</strong><strong class="saved">63.0 µs</strong></a>
+</div>
+<div><b>Day 12</b>
+<a href="#day-12-times" class="cpu" data-part="Part 1" title="Day 12, Part 1 · CPU 1,820.781 µs · GPU 1,885.733 µs" aria-label="Day 12, Part 1 · CPU 1,820.781 µs · GPU 1,885.733 µs. CPU wins by 1.04×, saving 65.0 µs." style="--ratio:0.0074;--gap:0.4007">CPU<strong class="factor">1.04×</strong><strong class="saved">65.0 µs</strong></a>
+<span class="finale" aria-label="No second timed part">—</span>
+</div>
+<!-- End calendar -->
+          </div>
+          <figcaption>Darker shading means a larger gap. Select a result for its timings.
+          Day 12 has one timed part.</figcaption>
+        </figure>
+        <p><strong>Input size changed the winner.</strong> On Day 5, Part 1, the CPU won on one keypad.
+        The GPU solved a <a href="#day-05-speedup">batch of 1,024 synthetic keypads</a> 13.13× as fast as the CPU.</p>
+        <p>In the separate <a href="#data-processing">Parquet tests</a>, Polars on the CPU was fastest
+        on all three original inputs. At the largest synthetic sizes, cuDF, cudf.pandas, Polars GPU
+        and DuckDB with Sirius each beat their CPU baseline on all three queries.</p>
+        <details>
+          <summary>How to read the comparison</summary>
+          <p>Each cell compares the fastest measured CPU and GPU median for one part.
+          Speedup divides the slower time by the faster one. Time saved subtracts them.
+          The shading uses a logarithmic scale for each metric.</p>
+          <p>Solves start with prepared input in host memory and include GPU transfers.
+          We exclude warm-up, separate pinned-input trials and runs that start with data on the GPU.
+          Day 12 includes route preparation. The methods can use different algorithms.
+          See <a href="#comparisons">how we choose CPU baselines</a>.</p>
+        </details>
+        <div class="overview-links">
+          <h2 id="fastest">Fastest methods by day</h2>
           <a href="#data-processing">Compare data processing libraries ↓</a>
         </div>
         <table aria-label="Fastest methods and median times on the original inputs">

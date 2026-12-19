@@ -59,6 +59,58 @@ class TestSite(unittest.TestCase):
                 self.assertTrue(ref.startswith("#"), ref)
                 self.assertIn(ref[1:], self.ids)
 
+    def test_calendar_uses_original_host_timings(self):
+        chart = self.page.html.split("<!-- Begin calendar -->")[1].split(
+            "<!-- End calendar -->"
+        )[0]
+        self.assertEqual(chart.count('class="finale"'), 1)
+        links = re.findall(
+            r'<a href="([^"]+)"[^>]*title="([^"]+)"[^>]*>(.*?)</a>', chart
+        )
+        self.assertEqual(len(links), 23)
+        root = DOCS.parent / "results"
+        first = json.loads((root / "day01-puzzle.json").read_text())
+        parts = {(1, part): first[f"part{part}"] for part in (1, 2)}
+        for day in range(2, 13):
+            report = json.loads((root / f"day{day:02d}-l4.json").read_text())
+            for row in report["results"]:
+                if row["case"] == "input":
+                    parts[day, row["part"]] = row.get("complete", row)
+
+        cpu_methods = ("python", "numba", "numpy", "scipy", "pandas", "bytes")
+        for (day, part), (href, title, body) in zip(sorted(parts), links, strict=True):
+            with self.subTest(day=day, part=part):
+                times = parts[day, part]["median_us"]
+                cpu = min(
+                    v
+                    for k, v in times.items()
+                    if k.startswith(cpu_methods) and "pinned" not in k
+                )
+                gpu = min(
+                    v
+                    for k, v in times.items()
+                    if k.startswith(("cu", "fused"))
+                    and "resident" not in k
+                    and "pinned" not in k
+                )
+                target = f"#day-{day:02d}-times"
+                if day == 1:
+                    target = "#day-01-arrays" if part == 1 else "#day-01-part-2"
+                self.assertEqual(href, target)
+                self.assertEqual(
+                    title,
+                    f"Day {day}, Part {part} · CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs",
+                )
+                winner = "CPU" if cpu < gpu else "GPU"
+                ratio = max(cpu, gpu) / min(cpu, gpu)
+                gap = abs(cpu - gpu)
+                saved = f"{gap / 1000:.2f} ms" if gap >= 1000 else f"{gap:.1f} µs"
+                self.assertEqual(
+                    re.sub(r"<[^>]+>", "", body), f"{winner}{ratio:.2f}×{saved}"
+                )
+        self.assertEqual(chart.count('class="cpu"'), 14)
+        self.assertEqual(chart.count('class="gpu"'), 9)
+
     def test_data_processing_pairs(self):
         report = json.loads(
             (DOCS.parent / "results/data-processing-l4.json").read_text()

@@ -117,6 +117,67 @@ def replace_block(page, start, end, content):
     return before + start + "\n" + content + end + after
 
 
+def fastest_times(methods):
+    """Return the lowest CPU and GPU medians starting from ordinary host input."""
+    # Day 1's fused histogram is a GPU kernel. Day 2's separately pinned
+    # inputs have a different starting point from its ordinary host timings.
+    gpu = ("cupy", "cudf", "cugraph", "fused")
+    host = {
+        k: v for k, v in methods.items() if not k.endswith(("_resident", "_pinned"))
+    }
+    cpu_us = min(v for k, v in host.items() if not k.startswith(gpu))
+    gpu_us = min(v for k, v in host.items() if k.startswith(gpu))
+    return cpu_us, gpu_us
+
+
+def original_times(first, daily):
+    """Keep the full solve for each timed part of the original puzzles."""
+    times = {
+        (1, part): fastest_times(first[f"part{part}"]["median_us"]) for part in (1, 2)
+    }
+    for day, results in daily.items():
+        for row in results:
+            if row["case"] == "input":
+                # Day 12 also times just the final sums over precomputed routes.
+                solve = row["complete"] if day == 12 else row
+                times[day, row["part"]] = fastest_times(solve["median_us"])
+    return times
+
+
+def calendar_chart(times):
+    """Encode the size of each gap on a log scale, with exact text labels."""
+    max_ratio = max(abs(math.log2(cpu / gpu)) for cpu, gpu in times.values())
+    max_gap = max(abs(cpu - gpu) for cpu, gpu in times.values())
+    cells = []
+    for day in range(1, 13):
+        cells.append(f"<div><b>Day {day}</b>")
+        for part in (1, 2):
+            if (day, part) == (12, 2):
+                cells.append(
+                    '<span class="finale" aria-label="No second timed part">—</span>'
+                )
+                continue
+            cpu, gpu = times[day, part]
+            winner = "CPU" if cpu < gpu else "GPU"
+            ratio, gap = max(cpu, gpu) / min(cpu, gpu), abs(cpu - gpu)
+            saved = f"{gap / 1000:.2f} ms" if gap >= 1000 else f"{gap:.1f} µs"
+            intensity = math.log2(ratio) / max_ratio
+            duration = math.log1p(gap) / math.log1p(max_gap)
+            target = f"day-{day:02d}-times"
+            if day == 1:
+                target = "day-01-arrays" if part == 1 else "day-01-part-2"
+            title = f"Day {day}, Part {part} · CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs"
+            cells.append(
+                f'<a href="#{target}" class="{winner.lower()}" data-part="Part {part}" '
+                f'title="{title}" aria-label="{title}. {winner} wins by {ratio:.2f}×, saving {saved}." '
+                f'style="--ratio:{intensity:.4f};--gap:{duration:.4f}">'
+                f'{winner}<strong class="factor">{ratio:.2f}×</strong>'
+                f'<strong class="saved">{saved}</strong></a>'
+            )
+        cells.append("</div>")
+    return "\n".join(cells) + "\n"
+
+
 def processing_table(results):
     """Read each speedup against the CPU library for that API."""
     pairs = (
@@ -196,17 +257,10 @@ def selection_rows(results):
 def speedup_chart(results):
     """Compare the lowest host-to-answer median on each processor."""
     cases = {}
-    gpu_prefixes = ("cupy", "cudf", "cugraph")
     for row in results:
         if row["case"] == "example":
             continue
-        times = row["median_us"]
-        cpu = min(v for k, v in times.items() if not k.startswith(gpu_prefixes))
-        gpu = min(
-            v
-            for k, v in times.items()
-            if k.startswith(gpu_prefixes) and not k.endswith("_resident")
-        )
+        cpu, gpu = fastest_times(row["median_us"])
         if "tables" in row:
             dimensions = (row["tables"],)
         elif "programs" in row:
@@ -272,6 +326,18 @@ def main():
     updated = replace_block(
         updated, "<!-- Begin summary -->", "<!-- End summary -->", guide
     )
+    folder = ROOT / "results"
+    first = json.loads((folder / "day01-puzzle.json").read_text())
+    daily = {
+        day: json.loads((folder / f"day{day:02d}-l4.json").read_text())["results"]
+        for day in range(2, 13)
+    }
+    updated = replace_block(
+        updated,
+        "<!-- Begin calendar -->",
+        "<!-- End calendar -->",
+        calendar_chart(original_times(first, daily)),
+    )
     queries = json.loads((ROOT / "results/data-processing-l4.json").read_text())
     updated = replace_block(
         updated,
@@ -294,12 +360,11 @@ def main():
         inline_svg(chart, "overview") + "\n",
     )
     for day in range(3, 13):
-        results = ROOT / f"results/day{day:02d}-l4.json"
         updated = replace_block(
             updated,
             f"<!-- Begin day {day} -->",
             f"<!-- End day {day} -->",
-            speedup_chart(json.loads(results.read_text(encoding="utf-8"))["results"]),
+            speedup_chart(daily[day]),
         )
     if updated != original:
         page.write_text(updated, encoding="utf-8")

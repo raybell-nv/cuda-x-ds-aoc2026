@@ -2,6 +2,12 @@
 
 How large does an Advent of Code input have to be before a GPU beats a CPU?
 
+On the original inputs, the Intel Xeon won 14 of 23 timed parts and the
+NVIDIA L4 won 9. The [12-day chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#overview)
+shows the speedup and time saved for each part, including GPU transfers.
+The largest GPU speedup came on Day 3 (53.68×), while Day 10 saved the
+most time per solve (34.69 ms).
+
 [Compare data processing libraries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
 [Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
 [Data processing feedback](feedback.md#data-processing-feedback)
@@ -953,7 +959,7 @@ Choose **Download HTML** to save a copy with all the charts and tables for offli
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved selection and Days 3–12 timings](results/), [summary.md](summary.md)
+   chart, the [saved benchmark timings](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.
