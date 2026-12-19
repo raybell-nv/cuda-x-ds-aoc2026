@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6)
 
 ## Day 1
 
@@ -361,3 +361,50 @@ explicit graphs already contain **5.76 million edges**.
 Run `uv run benchmarks.py --day 5` for the examples and synthetic batches.
 The [timing samples](results/day05-l4.json) include both the original
 keypad and batches of up to 1,024 independent keypads.
+
+## Day 6
+
+The [41 × 41 grid](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06)
+has 1,681 vertices and 3,280 undirected edges. Only four positions matter
+in Part 2. A single CPU thread following grid lines found them in
+**22.27 µs**. The same approach in CuPy took **68.40 µs** including upload.
+The fastest method changed as the grid grew.
+
+### 1. Make small distance queries easier to express in cuGraph
+
+Part 1 needs the distance to the nearest corner. One call to
+`pylibcugraph.bfs` with four sources handles that case. Part 2 needs
+separate distances from two adjacent corners. The [solver](day06.py)
+runs two searches, reorders the results by vertex ID and extracts eight
+distances. A single multi-source call would lose the distinction between
+the two sources.
+
+**Benchmark a query that accepts source and target IDs and returns a
+small distance matrix.** Compare full traversal with stopping once every
+target is reached. Include a grid with few vertices at each distance and
+a graph with many. Measure graph construction, traversal, result
+reordering and transfer separately. This would show where an optimized
+query could save time.
+
+Here the complete Part 2 solve took **42.14 ms** in cuGraph. Reusing
+the built graph took **44.58 ms**. The sample ranges overlap, so the
+difference between medians cannot tell us the construction cost.
+
+### 2. Show how to reuse a neighbor table in CuPy
+
+At 641 × 641, the CuPy grid walk took **1.70 ms** for Part 2 including
+upload and **0.47 ms** with the neighbor table and query indices on the
+GPU. The full CuPy breadth-first search took **5.12 ms** including
+upload. The grid walk builds the same table but follows only the
+perimeter and four straight lines.
+
+**Add a working example of CUDA graph replay with changing inputs.**
+Capture one path that uploads a new edge list and builds a four-column
+neighbor table, and a second that reuses it. Show how to keep the pinned
+buffers alive and clear the per-vertex counters before rebuilding.
+The [reuse test](tests/test_day06.py) alternates two grids of the same
+size to catch stale connections, then repeats each query on the GPU.
+
+Run `uv run benchmarks.py --day 6` for the example and synthetic grids.
+The [timing samples](results/day06-l4.json) include the original input
+and six synthetic sizes.

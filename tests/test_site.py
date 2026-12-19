@@ -64,6 +64,9 @@ class TestSite(unittest.TestCase):
     def test_day05_timings(self):
         self.check_timings(5, (4268, 35332647))
 
+    def test_day06_timings(self):
+        self.check_timings(6, (6, [12, 22]))
+
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
         chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(
@@ -83,17 +86,21 @@ class TestSite(unittest.TestCase):
             cpu = min(
                 v
                 for k, v in times.items()
-                if k.startswith(("numpy", "numba", "python"))
+                if k.startswith(("numpy", "numba", "python", "scipy"))
             )
             gpu = min(
                 v
                 for k, v in times.items()
-                if k in ("cupy", "cupy_fft", "cudf", "cugraph")
+                if k in ("cupy", "cupy_fft", "cupy_bfs", "cudf", "cugraph")
             )
             self.assertIn(f"CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs", chart)
             self.assertIn(f"<b>{cpu / gpu:.2f}×</b>", chart)
             if row["case"] == "input":
-                self.assertIn(f"{row['answer']:,}", section)
+                answer = row["answer"]
+                label = (
+                    str(tuple(answer)) if isinstance(answer, list) else f"{answer:,}"
+                )
+                self.assertIn(label, section)
                 for value in times.values():
                     self.assertIn(f">{value:,.3f}<", section)
 
