@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9)
 
 ## Day 1
 
@@ -494,3 +494,54 @@ memory and time the gather separately from conversion back to Python.
 Run `uv run benchmarks.py --day 8` for the example and synthetic reads.
 The [timing samples](results/day08-l4.json) include both starting positions
 and a separate CuPy run with the seed and start already on the GPU.
+
+## Day 9
+
+The [circuit board](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09)
+has 19,600 tiles. Local deductions reveal 17,149 traces. Connecting
+all 19,036 traces takes seven rounds on the L4, including the final
+connectivity check. The number of unresolved tiles drops from
+**1,887 to 522, 153, 52, 21, 8 and finally 0**.
+
+### 1. Show how to cover a grid when CuPy reduces a cooperative launch
+
+The [local repair kernel](day09.py) synchronizes CUDA blocks after every
+pass over the board. The original board needed 27 passes in Part 1,
+including the final check for changes. Synchronizing on the GPU lets the
+kernel repeat without returning a flag to Python after each pass.
+
+On the 768 × 768 board we requested 4,608 blocks of 128 threads.
+CuPy warned that it reduced the cooperative launch to 696 blocks.
+A kernel that updates just one tile per thread would leave most tiles
+untouched. Our loop advances by the number of threads actually launched
+and keeps every thread in the synchronization calls.
+
+**Add an oversized grid to the CuPy cooperative groups example.**
+In the [CuPy repository](https://github.com/cupy/cupy), pair the
+`RawModule` example with a test that covers more tiles than can be
+resident at once. Compare every tile with a CPU reference, including
+the final partial block. The warning could link to this example and
+suggest a grid-stride loop.
+
+### 2. Benchmark cuGraph on a growing set of connections
+
+In Part 2 the [cuGraph implementation](day09.py) builds a symmetric
+edge list from the confirmed links, creates an `SGGraph`, calls
+`weakly_connected_components` and puts the labels back in tile order.
+The median solve time was **371.566 ms**. CuPy used union-find directly
+on the grid and took **0.783 ms**. Both medians include the local
+deductions, upload and return of the print time. The comparison does
+not isolate the cost of the component algorithm.
+
+**Add a sequence of edge insertions to the
+[cuGraph benchmarks](https://github.com/rapidsai/cugraph).** Keep
+the 19,600 vertex IDs fixed and retain isolated vertices as links
+appear. Report edge extraction, graph construction, component labeling
+and label reordering separately. Compare a fresh graph in each round
+with reusing the previous labels to merge newly connected components.
+Verify the partition by vertex membership because label numbers can
+differ between implementations.
+
+Run `uv run benchmarks.py --day 9` to reproduce the example and
+synthetic boards. The [timing samples](results/day09-l4.json) include
+the number of local passes in each round.

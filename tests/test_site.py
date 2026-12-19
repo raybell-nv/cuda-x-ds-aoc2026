@@ -73,6 +73,9 @@ class TestSite(unittest.TestCase):
     def test_day08_timings(self):
         self.check_timings(8, ("dceacbed", "edebcaac"))
 
+    def test_day09_timings(self):
+        self.check_timings(9, (290521, 662985))
+
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
         chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(

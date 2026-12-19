@@ -59,6 +59,9 @@ def render(markdown, *, guide=False):
             "day-8",
             "day-8-cupy",
             "day-8-cudf",
+            "day-9",
+            "day-9-cupy",
+            "day-9-cugraph",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -176,7 +179,7 @@ def main():
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
     )
-    for day in range(3, 9):
+    for day in range(3, 10):
         results = ROOT / f"results/day{day:02d}-l4.json"
         updated = replace_block(
             updated,

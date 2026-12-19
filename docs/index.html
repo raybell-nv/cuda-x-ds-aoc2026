@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on eight tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid, calculate coordinates and read a growing string.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on nine tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid, calculate coordinates, read a growing string and repair a circuit board.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -24,7 +24,7 @@
       .meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .93rem; margin-bottom: .65rem; }
       .meta b { text-transform: uppercase; font-size: .85rem; letter-spacing: .09em; }
       header p { margin: .55rem 0 0; font-size: 1.12rem; color: #454545; }
-      .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 2.2vw, 2rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
+      .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 1.7vw, 1.6rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
       .sections .narrow { display: none; }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout, .circuit-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -144,6 +144,16 @@
       .string-demo .sequence { display: block; padding: .45rem .6rem; margin: .25rem 0 .65rem; background: #f3f3f3; word-break: break-all; line-height: 1.6; }
       .string-demo mark { color: #1a1a1a; background: #e6f4cf; border-bottom: 2px solid #568700; }
       .string-demo .after mark { background: var(--green); border-color: #1a1a1a; }
+      .circuit-demo { text-align: center; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+      .circuit-demo label { display: inline-flex; gap: .35rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
+      .circuit-demo label + label { margin-left: .8rem; }
+      .circuit-demo input { margin: 0; accent-color: #568700; }
+      .circuit-demo svg { max-width: 218px; margin: .3rem auto .65rem; }
+      .circuit-demo .repair { color: #487400; fill: currentColor; }
+      .circuit-demo text { display: none; font-size: 20px; font-weight: 700; text-anchor: middle; }
+      .circuit-demo:has([type=checkbox]:checked) .trace { display: none; }
+      .circuit-demo:has([type=checkbox]:checked) text { display: block; }
+      .circuit-demo output { display: block; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -187,7 +197,7 @@
         #feedback nav strong { width: 100%; }
       }
       @media (max-height: 1300px) { #feedback nav { position: static; } }
-      @media screen and (max-width: 1024px) {
+      @media screen and (max-width: 1120px) {
         .sections { gap: 1.45vw; }
         .sections .wide { display: none; }
         .sections .narrow { display: inline; }
@@ -213,7 +223,7 @@
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
         .square-demo, .barcode-layout, .keypad-layout { display: block; }
-        .wiring-layout, .location-layout, .string-layout { grid-template-columns: 1fr; gap: 0; }
+        .wiring-layout, .location-layout, .string-layout, .circuit-layout { grid-template-columns: 1fr; gap: 0; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -222,10 +232,12 @@
         .zoom { display: block; margin: .5rem 0; padding: .4rem .7rem; font: inherit; font-size: .9rem; font-weight: 700; border: 1px solid #767676; background: white; color: inherit; cursor: pointer; }
         .zoom[aria-pressed="true"] + .plot svg { min-width: 830px; }
       }
-      @media screen and (max-width: 640px) {
+      @media screen and (max-width: 820px) {
         :root { --bar: 5rem; }
-        .sections { display: grid; grid-template-columns: repeat(4, 1fr) 1.45fr 1fr; text-align: center; font-size: clamp(.8rem, 3.8vw, 1rem); }
+        .sections { display: grid; gap: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: clamp(.8rem, 3.8vw, 1rem); }
         .sections a { padding-block: .48rem; }
+        .sections a[href="#feedback"] { grid-column: span 2; }
+        .sections a:last-child { margin-left: 0; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
@@ -261,6 +273,7 @@
       <a href="#day-06">Day 6</a>
       <a href="#day-07">Day 7</a>
       <a href="#day-08">Day 8</a>
+      <a href="#day-09">Day 9</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -319,6 +332,12 @@
               <td>Grow a string by appending reversed slices. Read a short section, then read another 100 trillion positions later.</td>
               <td data-label="Fastest · Part 1"><a href="#day-08-times">Numba</a><span class="time">2.750 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-08-times">Numba</a><span class="time">2.916 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-09">Day 9</a><span class="context">140 × 140 tiles</span></th>
+              <td>Repair damaged circuit traces using neighboring tiles. Then connect every trace in a single loop.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-09-times">CuPy</a><span class="time">126.418 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-09-times">CuPy</a><span class="time">783.406 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -5020,14 +5039,127 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-09" aria-labelledby="day-09-title">
+        <h2 id="day-09-title">Day 9 · Repairing a circuit board</h2>
+        <nav class="links" aria-label="Day 9 sections">
+          <a href="#day-09-speedup">Speedup chart</a>
+          <a href="#day-09-times">Input timings</a>
+          <a href="#day-09-method">How it works</a>
+          <a href="#day-9">Day 9 feedback</a>
+        </nav>
+        <div class="circuit-layout">
+          <div>
+            <p>Every trace connects to exactly two neighbors. A dot marks
+            a damaged trace and a square blocks all connections. Switch between
+            stages to see which repairs the clues force.</p>
+            <p><strong>Part 1.</strong> The top-left trace has only two possible
+            neighbors, so it must turn right and down. Applying that rule and
+            accepting pairs of incoming links fixes 17 of the 34 traces in the
+            example. Printing them takes <strong>290,521 µs</strong>.</p>
+            <p><strong>Part 2.</strong> All traces must form one loop. In the
+            second row, joining the first two dots would close a loop around
+            just six tiles in the upper left. Ruling out that link helps resolve
+            the rest. The full circuit takes <strong>662,985 µs</strong> to print.</p>
+          </div>
+          <div class="circuit-demo" role="group" aria-label="Repair the six-by-six example board" hidden>
+            <div>
+              <label><input type="radio" name="circuit-stage" value="0">Input</label>
+              <label><input type="radio" name="circuit-stage" value="1" checked>Part 1</label>
+              <label><input type="radio" name="circuit-stage" value="2">Part 2</label>
+            </div>
+            <svg viewBox="-1 -1 218 218" role="img" aria-label="Circuit board">
+              <path d="M0 0H216V216H0Z M36 0V216 M72 0V216 M108 0V216 M144 0V216 M180 0V216
+                       M0 36H216 M0 72H216 M0 108H216 M0 144H216 M0 180H216" fill="#f8f8f8" stroke="#d6d6d6"/>
+              <g fill="currentColor"></g>
+            </svg>
+            <output aria-live="polite" aria-atomic="true"></output>
+            <label><input type="checkbox">Show symbols</label>
+          </div>
+        </div>
+        <p>On the original 140 × 140 board, the 17,149 traces known after Part 1
+        take <strong>8,023,509,727 µs</strong> to print. Part 2 resolves the remaining
+        1,887 traces and brings the print time to <strong>8,776,825,166 µs</strong>.
+        A separate walk checked that the circuit visits all 19,036 traces exactly once.</p>
+        <p>CuPy solved the original board <strong>24.51×</strong> as fast as the best CPU
+        method in Part 1 and <strong>5.23×</strong> as fast in Part 2, including upload.
+        Part 2 required seven checks of which traces were connected.</p>
+        <figure id="day-09-speedup">
+          <table class="ratios">
+            <caption>GPU speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Board</th><th scope="col">Part 1 · Local clues</th><th scope="col">Part 2 · One loop</th></tr></thead>
+            <tbody>
+<!-- Begin day 9 -->
+<tr><th scope="row">24 × 24</th><td title="CPU 91.441 µs · GPU 87.696 µs"><span><i class="gpu" style="--bar-size:0.603%"></i><b>1.04×</b></span></td><td title="CPU 116.940 µs · GPU 328.311 µs"><span><i class="cpu" style="--bar-size:-14.893%"></i><b>0.36×</b></span></td></tr>
+<tr><th scope="row">48 × 48</th><td title="CPU 369.120 µs · GPU 88.474 µs"><span><i class="gpu" style="--bar-size:20.608%"></i><b>4.17×</b></span></td><td title="CPU 459.411 µs · GPU 660.479 µs"><span><i class="cpu" style="--bar-size:-5.237%"></i><b>0.70×</b></span></td></tr>
+<tr><th scope="row">96 × 96</th><td title="CPU 577.754 µs · GPU 89.894 µs"><span><i class="gpu" style="--bar-size:26.842%"></i><b>6.43×</b></span></td><td title="CPU 1,825.483 µs · GPU 1,413.004 µs"><span><i class="gpu" style="--bar-size:3.695%"></i><b>1.29×</b></span></td></tr>
+<tr class="original"><th scope="row">140 × 140 · Input</th><td title="CPU 3,097.928 µs · GPU 126.418 µs"><span><i class="gpu" style="--bar-size:46.150%"></i><b>24.51×</b></span></td><td title="CPU 4,093.436 µs · GPU 783.406 µs"><span><i class="gpu" style="--bar-size:23.855%"></i><b>5.23×</b></span></td></tr>
+<tr><th scope="row">192 × 192</th><td title="CPU 833.551 µs · GPU 94.448 µs"><span><i class="gpu" style="--bar-size:31.417%"></i><b>8.83×</b></span></td><td title="CPU 7,328.033 µs · GPU 3,217.198 µs"><span><i class="gpu" style="--bar-size:11.876%"></i><b>2.28×</b></span></td></tr>
+<tr><th scope="row">384 × 384</th><td title="CPU 1,594.539 µs · GPU 137.769 µs"><span><i class="gpu" style="--bar-size:35.328%"></i><b>11.57×</b></span></td><td title="CPU 29,520.965 µs · GPU 11,236.811 µs"><span><i class="gpu" style="--bar-size:13.935%"></i><b>2.63×</b></span></td></tr>
+<tr><th scope="row">768 × 768</th><td title="CPU 4,042.899 µs · GPU 283.495 µs"><span><i class="gpu" style="--bar-size:38.340%"></i><b>14.26×</b></span></td><td title="CPU 120,007.159 µs · GPU 57,701.768 µs"><span><i class="gpu" style="--bar-size:10.564%"></i><b>2.08×</b></span></td></tr>
+<!-- End day 9 -->
+            </tbody>
+          </table>
+          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU
+          median including upload. Green bars extend right of 1× when the GPU wins.
+          Gray bars extend left when the CPU wins. Each doubling takes the same
+          distance. The highlighted board is the puzzle input. Each other board
+          joins small circuits into one loop. The 24 × 24 timings overlap in
+          Part 1. The smallest synthetic board where CuPy won both parts
+          was 96 × 96.</figcaption>
+        </figure>
+        <h3 id="day-09-times">Median solve time on the original input</h3>
+        <table aria-label="Day 9 solve times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Numba, one thread with a queue</th><td>3,590.023</td><td>4,093.436</td></tr>
+            <tr><th scope="row">Numba, four threads for local clues</th><td>3,097.928</td><td>7,218.314</td></tr>
+            <tr><th scope="row">CuPy including upload</th><td><strong>126.418</strong></td><td><strong>783.406</strong></td></tr>
+            <tr><th scope="row">CuPy and cuGraph including upload</th><td>—</td><td>371,565.535</td></tr>
+            <tr><th scope="row">CuPy with board on GPU</th><td>108.066</td><td>778.320</td></tr>
+          </tbody>
+        </table>
+        <p>These timings measure how long it takes to calculate the answers.
+        Part 1 needs only local clues, so the cuGraph comparison applies to
+        Part 2. The last row starts with the board on the GPU and is excluded
+        from the speedup chart.</p>
+        <h3 id="day-09-method">How to rule out a short loop</h3>
+        <p><strong>Keep two connections.</strong> Four bits represent north, east,
+        south and west. A tile is fixed when only two directions remain possible
+        or two neighbors already point into it. Single-threaded Numba keeps a
+        queue of fixed tiles. Four-thread Numba first scans rows in parallel
+        and uses the same queue for the single-loop check.</p>
+        <p><strong>Track connected paths.</strong> Numba pairs the two open ends
+        of each path as it grows. CuPy labels connected tiles directly on the grid
+        using union-find. The alternative builds an edge list and asks cuGraph for
+        connected components. An optional link between two ends of the same path
+        would close a loop too soon. After each round of local deductions, the GPU
+        had <strong>1,887 → 522 → 153 → 52 → 21 → 8 → 0</strong> unresolved traces.</p>
+        <p><strong>Calculate print time.</strong> The shapes <code>| - F 7 L J</code>
+        cost 2, 3, 5, 7, 11 and 13 µs respectively. Multiply each by
+        <code>1 + row + 1000 × column</code>, counting from zero. Skip obstructions
+        and unresolved tiles. Both totals require more than 32 bits.</p>
+        <p>Each median covers 11 solves after three warm-ups. The measurement
+        starts with one byte per tile and includes returning the answer. It excludes
+        parsing, compilation and independent checks. Numba allocates working arrays
+        during each solve. CuPy reuses buffers. The cuGraph timing includes building
+        a new graph in each round.
+        Synthetic boards join copies of the six-by-six circuit with known borders.
+        Each block after the first connects to a block above or to the left using
+        random seed 2026. The 768 × 768 board required 125 connectivity checks.
+        The checks compare every resolved shape against the expected board.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/9">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
 <p>On the original inputs, the largest GPU speedup came from <strong>Day 3, Part 2</strong>.
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
-including the upload. For graph problems, <strong>Day 5</strong> and <strong>Day 6</strong> show
-how cuGraph compares with custom searches in CuPy.</p>
-<h3 id="measured-days">Days 1–8 · Benchmarked on an NVIDIA L4</h3>
+including the upload. <strong>Days 5, 6 and 9</strong> compare cuGraph with custom
+CuPy kernels for reachability, grid reconstruction and connected components.</p>
+<h3 id="measured-days">Days 1–9 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -5117,6 +5249,16 @@ how cuGraph compares with custom searches in CuPy.</p>
 <td>Move the start forward 100 trillion positions and read another 16 letters.</td>
 <td><strong>Numba</strong> returned <code>rchfddcqnrchfnwd</code> in <strong>2.916 µs</strong>. A fused <strong>CuPy</strong> kernel took <strong>20.995 µs</strong>. Generating a separate index array and gathering with <strong>cuDF</strong> took <strong>1.92 ms</strong>.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/9">Day 9, Part 1</a></td>
+<td>Infer damaged traces from their neighbors and sum the print times of known traces.</td>
+<td><strong>CuPy</strong> processed the grid in parallel, identifying 17,149 traces in <strong>126.418 µs</strong>. The board would take <strong>8,023,509,727 µs</strong> to print.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/9#part2">Day 9, Part 2</a></td>
+<td>Make every trace part of a single loop.</td>
+<td><strong>CuPy</strong> tracked connected paths on the grid, finding a print time of <strong>8,776,825,166 µs</strong> in <strong>783.406 µs</strong>. Building an edge list and using <strong>cuGraph</strong> in each round took <strong>371.57 ms</strong> overall.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -5130,8 +5272,9 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-06-speedup">Day 6 grid reconstruction</a> favored single-threaded Numba on the original 41 × 41 grid. The smallest tested grid where CuPy won both parts was <strong>161 × 161</strong>. On the 641 × 641 grid, CuPy reached <strong>10.33×</strong> for the center and <strong>5.95×</strong> for the coordinates.</li>
 <li><a href="#day-07-speedup">Day 7 coordinates</a> favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, <strong>4.70×</strong> in Part 1 and <strong>5.33×</strong> in Part 2. These measurements start after parsing and include upload.</li>
 <li><a href="#day-08-speedup">Day 8 string reads</a> favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was <strong>65,536 letters</strong>. At 4,194,304 letters, CuPy reached <strong>3.58×</strong> and <strong>3.16×</strong>, including the return of the entire string.</li>
+<li><a href="#day-09-speedup">Day 9 circuit repairs</a> ran <strong>24.51×</strong> and <strong>5.23×</strong> as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.</li>
 </ul>
-<h3 id="suggested-days">Days 9–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 10–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -5143,11 +5286,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/9">Day 9</a></td>
-<td>Deduce damaged circuit traces from neighboring tiles and sum the position-weighted print times of known traces.</td>
-<td><strong>CuPy</strong> can store possible shapes as bit masks, eliminate incompatible connections across the grid, and repeat until nothing changes.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/10">Day 10</a></td>
 <td>Move robots to separate shelters without collisions in as few moves as possible. Multiply the regional totals.</td>
@@ -5209,11 +5347,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-8">Day 8 feedback</a></strong>
           <a href="#day-8-cupy">String queries in CuPy</a>
           <a href="#day-8-cudf">String queries in cuDF</a>
+          <strong><a href="#day-9">Day 9 feedback</a></strong>
+          <a href="#day-9-cupy">Grid updates in CuPy</a>
+          <a href="#day-9-cugraph">Components in cuGraph</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -5715,24 +5856,65 @@ memory and time the gather separately from conversion back to Python.</p>
 <p>Run <code>uv run benchmarks.py --day 8</code> for the example and synthetic reads.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">timing samples</a> include both starting positions
 and a separate CuPy run with the seed and start already on the GPU.</p>
+<h3 id="day-9">Day 9</h3>
+<p>The <a href="#day-09">circuit board</a>
+has 19,600 tiles. Local deductions reveal 17,149 traces. Connecting
+all 19,036 traces takes seven rounds on the L4, including the final
+connectivity check. The number of unresolved tiles drops from
+<strong>1,887 to 522, 153, 52, 21, 8 and finally 0</strong>.</p>
+<h4 id="day-9-cupy">1. Show how to cover a grid when CuPy reduces a cooperative launch</h4>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">local repair kernel</a> synchronizes CUDA blocks after every
+pass over the board. The original board needed 27 passes in Part 1,
+including the final check for changes. Synchronizing on the GPU lets the
+kernel repeat without returning a flag to Python after each pass.</p>
+<p>On the 768 × 768 board we requested 4,608 blocks of 128 threads.
+CuPy warned that it reduced the cooperative launch to 696 blocks.
+A kernel that updates just one tile per thread would leave most tiles
+untouched. Our loop advances by the number of threads actually launched
+and keeps every thread in the synchronization calls.</p>
+<p><strong>Add an oversized grid to the CuPy cooperative groups example.</strong>
+In the <a href="https://github.com/cupy/cupy">CuPy repository</a>, pair the
+<code>RawModule</code> example with a test that covers more tiles than can be
+resident at once. Compare every tile with a CPU reference, including
+the final partial block. The warning could link to this example and
+suggest a grid-stride loop.</p>
+<h4 id="day-9-cugraph">2. Benchmark cuGraph on a growing set of connections</h4>
+<p>In Part 2 the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">cuGraph implementation</a> builds a symmetric
+edge list from the confirmed links, creates an <code>SGGraph</code>, calls
+<code>weakly_connected_components</code> and puts the labels back in tile order.
+The median solve time was <strong>371.566 ms</strong>. CuPy used union-find directly
+on the grid and took <strong>0.783 ms</strong>. Both medians include the local
+deductions, upload and return of the print time. The comparison does
+not isolate the cost of the component algorithm.</p>
+<p><strong>Add a sequence of edge insertions to the
+<a href="https://github.com/rapidsai/cugraph">cuGraph benchmarks</a>.</strong> Keep
+the 19,600 vertex IDs fixed and retain isolated vertices as links
+appear. Report edge extraction, graph construction, component labeling
+and label reordering separately. Compare a fresh graph in each round
+with reusing the previous labels to merge newly connected components.
+Verify the partition by vertex membership because label numbers can
+differ between implementations.</p>
+<p>Run <code>uv run benchmarks.py --day 9</code> to reproduce the example and
+synthetic boards. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">timing samples</a> include
+the number of local passes in each round.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all eight days</h2>
+        <h2 id="run-title">Run benchmarks for all nine days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves eleven reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        and saves twelve reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
         in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
         the Day 6 connections in <code>inputs/day06.txt</code>, the Day 7 location
-        instructions in <code>inputs/day07.txt</code> and the Day 8 seed, start and length
-        in <code>inputs/day08.txt</code>.</p>
+        instructions in <code>inputs/day07.txt</code>, the Day 8 seed, start and length
+        in <code>inputs/day08.txt</code> and the Day 9 circuit board in <code>inputs/day09.txt</code>.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
@@ -5935,6 +6117,55 @@ and a separate CuPy run with the seed and start already on the GPU.</p>
             `Reversing “${source}” adds “${added}” for a total of ${text.length + n} letters.`;
         }
         step.addEventListener("input", update);
+        update();
+        demo.hidden = false;
+      })();
+
+      // Draw each trace between the midpoints of its two connected edges.
+      (() => {
+        const demo = document.querySelector(".circuit-demo");
+        const graph = demo.querySelector("svg");
+        const boards = [
+          ["...#..", "......", "F...F.", "L..7..", "......", "...#.."],
+          ["F-7#F7", "L.....", "F..JF.", "L..7..", "F.....", "L-J#LJ"],
+          ["F-7#F7", "L7|FJ|", "FJLJFJ", "L7F7L7", "FJ|L7|", "L-J#LJ"]
+        ];
+        const paths = {
+          "|": "M18 0V36", "-": "M0 18H36",
+          F: "M18 36V26Q18 18 26 18H36", "7": "M18 36V26Q18 18 10 18H0",
+          L: "M18 0V10Q18 18 26 18H36", J: "M18 0V10Q18 18 10 18H0"
+        };
+        const costs = {"|": 2, "-": 3, F: 5, "7": 7, L: 11, J: 13};
+        function update() {
+          const stage = Number(demo.querySelector("input[type=radio]:checked").value);
+          const board = boards[stage];
+          let total = 0, known = 0, tiles = "";
+          board.forEach((row, y) => [...row].forEach((symbol, x) => {
+            const repair = boards[0][y][x] === "." && symbol !== ".";
+            let shape;
+            if (symbol === ".") {
+              shape = '<circle cx="18" cy="18" r="2.5" fill="#777"/>';
+            } else if (symbol === "#") {
+              shape = '<rect x="4" y="4" width="28" height="28"/>';
+            } else {
+              known++;
+              total += costs[symbol] * (1 + y + 1000 * x);
+              shape = `<path d="${paths[symbol]}" stroke="currentColor" stroke-width="6" fill="none"/>`;
+            }
+            tiles += `<g transform="translate(${36*x} ${36*y})" class="${repair ? "repair" : ""}">
+              <g class="trace">${shape}</g><text x="18" y="25">${symbol}</text></g>`;
+          }));
+          graph.querySelector("g").innerHTML = tiles;
+          graph.setAttribute("aria-label", "Board rows from top to bottom. " + board.join(", "));
+          const caption = [
+            "The board has 30 damaged traces and two obstructions.",
+            "Neighbors determine 13 more traces, shown in green.",
+            "All 34 traces now form a single loop."
+          ][stage];
+          demo.querySelector("output").innerHTML =
+            `<strong>${known} traces · ${total.toLocaleString("en-US")} µs</strong><br>${caption}`;
+        }
+        demo.querySelector("div").addEventListener("change", update);
         update();
         demo.hidden = false;
       })();
