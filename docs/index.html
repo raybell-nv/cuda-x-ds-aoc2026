@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on nine tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid, calculate coordinates, read a growing string and repair a circuit board.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on ten tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid, calculate coordinates, read a growing string, repair a circuit board and route robots to shelters.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout, .circuit-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -154,6 +154,19 @@
       .circuit-demo:has([type=checkbox]:checked) .trace { display: none; }
       .circuit-demo:has([type=checkbox]:checked) text { display: block; }
       .circuit-demo output { display: block; }
+      .robot-demo { text-align: center; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+      .robot-demo svg { background: #333; }
+      .robot-demo text { font-size: 14px; font-weight: 700; text-anchor: middle; }
+      .robot-demo .shelter rect { fill: var(--green); }
+      .robot-demo .robot text { fill: white; }
+      .robot-demo code { display: grid; grid-template-columns: repeat(21, 1fr); margin: .5rem 0 .25rem; background: #f3f3f3; font-size: 1rem; line-height: 1.8; }
+      .robot-demo mark { color: inherit; background: var(--green); font-weight: 700; }
+      .robot-controls { display: flex; align-items: center; gap: .6rem; }
+      .robot-controls input { flex: 1; min-width: 0; height: 2.75rem; margin: 0; accent-color: #568700; cursor: pointer; }
+      .robot-controls button { background: white; color: inherit; font: inherit; border: 1px solid #767676; padding: .4rem .8rem; cursor: pointer; }
+      .robot-controls button:enabled:hover { background: #e6f4cf; }
+      .robot-controls button:disabled { color: #656565; border-color: #ccc; cursor: default; }
+      .robot-demo output { display: block; margin-top: .3rem; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -198,7 +211,7 @@
       }
       @media (max-height: 1300px) { #feedback nav { position: static; } }
       @media screen and (max-width: 1120px) {
-        .sections { gap: 1.45vw; }
+        .sections { gap: 1.3vw; font-size: min(1rem, 1.85vw); }
         .sections .wide { display: none; }
         .sections .narrow { display: inline; }
       }
@@ -223,7 +236,7 @@
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
         .square-demo, .barcode-layout, .keypad-layout { display: block; }
-        .wiring-layout, .location-layout, .string-layout, .circuit-layout { grid-template-columns: 1fr; gap: 0; }
+        .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout { grid-template-columns: 1fr; gap: 0; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -234,9 +247,8 @@
       }
       @media screen and (max-width: 820px) {
         :root { --bar: 5rem; }
-        .sections { display: grid; gap: 0; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: clamp(.8rem, 3.8vw, 1rem); }
+        .sections { display: grid; gap: 0; grid-template-columns: repeat(3, 1fr) 1.25fr 1fr 1.65fr 1fr; text-align: center; font-size: clamp(.8rem, 3.8vw, 1rem); }
         .sections a { padding-block: .48rem; }
-        .sections a[href="#feedback"] { grid-column: span 2; }
         .sections a:last-child { margin-left: 0; }
       }
       @media print {
@@ -274,6 +286,7 @@
       <a href="#day-07">Day 7</a>
       <a href="#day-08">Day 8</a>
       <a href="#day-09">Day 9</a>
+      <a href="#day-10">Day 10</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -338,6 +351,12 @@
               <td>Repair damaged circuit traces using neighboring tiles. Then connect every trace in a single loop.</td>
               <td data-label="Fastest · Part 1"><a href="#day-09-times">CuPy</a><span class="time">126.418 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-09-times">CuPy</a><span class="time">783.406 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-10">Day 10</a><span class="context">26 robots in 5 regions</span></th>
+              <td>Guide robots to shelters. First move one robot at a time, then broadcast each direction to the whole region.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-10-times">Numba</a><span class="time">69.535 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-10-times">CuPy</a><span class="time">3,888.335 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -5152,14 +5171,128 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-10" aria-labelledby="day-10-title">
+        <h2 id="day-10-title">Day 10 · Routing robots to shelters</h2>
+        <nav class="links" aria-label="Day 10 sections">
+          <a href="#day-10-speedup">Speedup chart</a>
+          <a href="#day-10-times">Input timings</a>
+          <a href="#day-10-method">How it works</a>
+          <a href="#day-10-feedback">Day 10 feedback</a>
+        </nav>
+        <div class="robot-layout">
+          <div>
+            <p>Find the fewest commands that put every robot in a shelter at
+            the same time. Each wall blocks movement for just the robots
+            that hit it.</p>
+            <p><strong>Part 1.</strong> Each command moves one robot.
+            In the first example region, the three shortest routes total
+            <strong>28 commands</strong>.</p>
+            <p><strong>Part 2.</strong> Every robot in a region hears the same
+            command. Step through the example to see robot 2 reach its shelter
+            on step 12, leave on step 16 and return on step 21.
+            All three finish together in <strong>21 broadcasts</strong>.</p>
+          </div>
+          <div class="robot-demo" role="group" aria-label="Broadcast instructions in the first region" hidden>
+            <svg viewBox="0 0 456 168" role="img" aria-label="Robot positions">
+              <g class="maze"></g>
+              <g class="robots"></g>
+            </svg>
+            <code aria-label="Broadcast sequence"></code>
+            <div class="robot-controls">
+              <button type="button">Back</button>
+              <input type="range" min="0" max="21" value="0" aria-label="Broadcast step">
+              <button type="button">Next</button>
+            </div>
+            <output aria-live="polite" aria-atomic="true"></output>
+          </div>
+        </div>
+        <p>Multiply the minimum counts across the five input regions.
+        In Part 1, 52 × 104 × 80 × 124 × 780 gives <strong>41,844,940,800</strong>.
+        In Part 2, 30 × 24 × 29 × 70 × 573 gives <strong>837,496,800</strong>.</p>
+        <p>On these maps the Xeon solved Part 1 <strong>4.83×</strong> as fast
+        as the L4. For Part 2, CuPy searched the combined positions
+        <strong>9.92×</strong> as fast as the best CPU method, including upload.</p>
+        <figure id="day-10-speedup">
+          <table class="ratios">
+            <caption>GPU speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Regions</th><th scope="col">Part 1 · Individual moves</th><th scope="col">Part 2 · Broadcasts</th></tr></thead>
+            <tbody>
+<!-- Begin day 10 -->
+<tr><th scope="row">1</th><td title="CPU 15.629 µs · GPU 74.566 µs"><span><i class="cpu" style="--bar-size:-22.543%"></i><b>0.21×</b></span></td><td title="CPU 101.234 µs · GPU 107.406 µs"><span><i class="cpu" style="--bar-size:-0.854%"></i><b>0.94×</b></span></td></tr>
+<tr><th scope="row">4</th><td title="CPU 17.827 µs · GPU 75.272 µs"><span><i class="cpu" style="--bar-size:-20.780%"></i><b>0.24×</b></span></td><td title="CPU 66.268 µs · GPU 109.206 µs"><span><i class="cpu" style="--bar-size:-7.207%"></i><b>0.61×</b></span></td></tr>
+<tr class="original"><th scope="row">5 · Input</th><td title="CPU 69.535 µs · GPU 336.047 µs"><span><i class="cpu" style="--bar-size:-22.729%"></i><b>0.21×</b></span></td><td title="CPU 38,582.211 µs · GPU 3,888.335 µs"><span><i class="gpu" style="--bar-size:33.107%"></i><b>9.92×</b></span></td></tr>
+<tr><th scope="row">16</th><td title="CPU 23.203 µs · GPU 84.348 µs"><span><i class="cpu" style="--bar-size:-18.620%"></i><b>0.28×</b></span></td><td title="CPU 590.262 µs · GPU 126.426 µs"><span><i class="gpu" style="--bar-size:22.231%"></i><b>4.67×</b></span></td></tr>
+<tr><th scope="row">64</th><td title="CPU 71.076 µs · GPU 106.253 µs"><span><i class="cpu" style="--bar-size:-5.801%"></i><b>0.67×</b></span></td><td title="CPU 1,620.081 µs · GPU 153.683 µs"><span><i class="gpu" style="--bar-size:33.980%"></i><b>10.54×</b></span></td></tr>
+<tr><th scope="row">256</th><td title="CPU 265.482 µs · GPU 190.872 µs"><span><i class="gpu" style="--bar-size:4.760%"></i><b>1.39×</b></span></td><td title="CPU 5,671.862 µs · GPU 304.933 µs"><span><i class="gpu" style="--bar-size:42.173%"></i><b>18.60×</b></span></td></tr>
+<tr><th scope="row">1,024</th><td title="CPU 1,124.803 µs · GPU 605.440 µs"><span><i class="gpu" style="--bar-size:8.936%"></i><b>1.86×</b></span></td><td title="CPU 18,217.477 µs · GPU 663.828 µs"><span><i class="gpu" style="--bar-size:47.784%"></i><b>27.44×</b></span></td></tr>
+<!-- End day 10 -->
+            </tbody>
+          </table>
+          <figcaption>Each ratio divides the fastest CPU median by the fastest
+          GPU median including upload. Green bars extend right from 1× for a GPU
+          win and gray bars extend left for a CPU win. Each doubling takes the
+          same distance. The highlighted input has two to twelve robots per
+          region. Each synthetic region has three robots in separate 17-cell
+          mazes, so the input can take longer than a much larger batch.</figcaption>
+        </figure>
+        <h3 id="day-10-times">Median solve time on the original input</h3>
+        <table aria-label="Day 10 solve times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Numba, one thread with A* in Part 2</th><td><strong>69.535</strong></td><td>176,983.288</td></tr>
+            <tr><th scope="row">Numba, four threads with A*</th><td>—</td><td>106,354.065</td></tr>
+            <tr><th scope="row">Numba, four threads with bounded breadth-first search</th><td>—</td><td>38,582.211</td></tr>
+            <tr><th scope="row">CuPy including upload</th><td>336.047</td><td><strong>3,888.335</strong></td></tr>
+            <tr><th scope="row">cuGraph and CuPy including upload</th><td>133,837.285</td><td>131,550.233</td></tr>
+            <tr><th scope="row">CuPy with maps on GPU</th><td>292.687</td><td>3,845.408</td></tr>
+          </tbody>
+        </table>
+        <p>The extra CPU methods search for broadcasts in Part 2.
+        The last row starts with the maps on the L4 and is excluded from the chart.
+        In the synthetic batches, CuPy first beat the fastest CPU method at
+        256 regions for Part 1 and 16 for Part 2.</p>
+        <h3 id="day-10-method">How to rule out a broadcast sequence</h3>
+        <p>The parser checks that each robot is in a separate room with
+        exactly one shelter. That settles the assignment for all 26 robots.
+        Starting at the shelters, a breadth-first search finds each cell’s
+        distance to safety. Part 1 adds the distances at the starting cells
+        in each region.</p>
+        <p>For Part 2, suppose a robot is still six moves from its shelter
+        after 15 broadcasts. Its group cannot finish in 20 commands, even
+        if all the other robots are already safe. The farthest robot gives
+        this lower bound for every combination of positions.</p>
+        <p>Numba uses that bound to prioritize promising routes in A*.
+        Both CuPy and a second Numba implementation search one step at a time
+        and skip positions that cannot finish within a command limit. If the
+        search ruled out any positions and found no solution, it raises the
+        limit and tries again. The first solution is shortest because a
+        shorter route would have passed every bound and finished earlier.</p>
+        <p>CuPy uses one CUDA block per room for distances and one per
+        region for broadcasts. The cuGraph version builds a graph of all
+        rooms, searches from all shelters at once and puts distances back in
+        cell order. It uses the same CuPy kernel for broadcasts.</p>
+        <p>Each median covers 11 solves after three warm-ups, starting with
+        movement tables, starting cells, shelters and region boundaries.
+        Timing includes returning the counts and multiplying them in Python.
+        It excludes parsing, compilation and answer checks. Numba allocates
+        its queues during each solve. CuPy reuses buffers. The cuGraph timing
+        includes graph construction on every solve. A separate
+        <a href="#day-10-cugraph">test on prebuilt graphs</a> measures how
+        route length affects the search.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/10">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
 <p>On the original inputs, the largest GPU speedup came from <strong>Day 3, Part 2</strong>.
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
-including the upload. <strong>Days 5, 6 and 9</strong> compare cuGraph with custom
-CuPy kernels for reachability, grid reconstruction and connected components.</p>
-<h3 id="measured-days">Days 1–9 · Benchmarked on an NVIDIA L4</h3>
+including the upload. <strong>Days 5, 6, 9 and 10</strong> compare cuGraph with custom
+CuPy kernels for reachability, grid reconstruction, connected components
+and shortest paths.</p>
+<h3 id="measured-days">Days 1–10 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -5259,6 +5392,16 @@ CuPy kernels for reachability, grid reconstruction and connected components.</p>
 <td>Make every trace part of a single loop.</td>
 <td><strong>CuPy</strong> tracked connected paths on the grid, finding a print time of <strong>8,776,825,166 µs</strong> in <strong>783.406 µs</strong>. Building an edge list and using <strong>cuGraph</strong> in each round took <strong>371.57 ms</strong> overall.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/10">Day 10, Part 1</a></td>
+<td>Move one robot at a time to a shelter. Multiply the minimum command counts across regions.</td>
+<td><strong>cuGraph</strong> can search from all shelters at once. Each robot can reach just one shelter. <strong>Numba</strong> found the product <strong>41,844,940,800</strong> in <strong>69.535 µs</strong>, 4.83× as fast as CuPy including upload.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/10#part2">Day 10, Part 2</a></td>
+<td>Broadcast each direction to every robot in a region until all are sheltered at once.</td>
+<td><strong>CuPy</strong> used the farthest robot’s remaining distance to prune the search. It found <strong>837,496,800</strong> in <strong>3.89 ms</strong> including upload, 9.92× as fast as four-thread Numba.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -5273,8 +5416,9 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-07-speedup">Day 7 coordinates</a> favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, <strong>4.70×</strong> in Part 1 and <strong>5.33×</strong> in Part 2. These measurements start after parsing and include upload.</li>
 <li><a href="#day-08-speedup">Day 8 string reads</a> favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was <strong>65,536 letters</strong>. At 4,194,304 letters, CuPy reached <strong>3.58×</strong> and <strong>3.16×</strong>, including the return of the entire string.</li>
 <li><a href="#day-09-speedup">Day 9 circuit repairs</a> ran <strong>24.51×</strong> and <strong>5.23×</strong> as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.</li>
+<li><a href="#day-10-speedup">Day 10 robot routes</a> tested batches of regions with three robots each. CuPy first beat Numba at <strong>256 synthetic regions</strong> in Part 1 and <strong>16</strong> in Part 2. At 1,024 regions it reached <strong>1.86×</strong> and <strong>27.44×</strong>, including upload.</li>
 </ul>
-<h3 id="suggested-days">Days 10–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 11–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -5286,11 +5430,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/10">Day 10</a></td>
-<td>Move robots to separate shelters without collisions in as few moves as possible. Multiply the regional totals.</td>
-<td><strong>cuGraph</strong> can compute shortest routes. <strong>cuOpt</strong> can assign robots to shelters using those distances. Check that the moves can be scheduled without sharing a cell.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/11">Day 11</a></td>
 <td>Run a sequence of conditional arithmetic instructions to find the storage location of item 2026.</td>
@@ -5350,11 +5489,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-9">Day 9 feedback</a></strong>
           <a href="#day-9-cupy">Grid updates in CuPy</a>
           <a href="#day-9-cugraph">Components in cuGraph</a>
+          <strong><a href="#day-10-feedback">Day 10 feedback</a></strong>
+          <a href="#day-10-cupy">Search queues in CuPy</a>
+          <a href="#day-10-cugraph">Room distances in cuGraph</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a> · <a href="#day-10-feedback">Day 10 · Routing robots to shelters</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -5897,24 +6039,65 @@ differ between implementations.</p>
 <p>Run <code>uv run benchmarks.py --day 9</code> to reproduce the example and
 synthetic boards. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">timing samples</a> include
 the number of local passes in each round.</p>
+<h3 id="day-10-feedback">Day 10 feedback</h3>
+<p>On the <a href="#day-10">five maps</a>,
+each of the 26 robots can reach just one shelter. This removes the need
+for an assignment solver. We also checked package compatibility.
+<code>cuopt-cu13==26.10.1</code> requires cuDF 26.10.x, while the shared environment
+pins cuDF 26.12.0. We kept that environment intact and did not time cuOpt.</p>
+<h4 id="day-10-cupy">1. Show how to recover when a CuPy search queue fills up</h4>
+<p>The second region has 12 robots with 17 possible positions each.
+Even one bit for each of the 17¹² combinations would require <strong>66 TiB</strong>.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py">CuPy search</a> packs a combination into a 60-bit key and
+stores only the keys it visits in a hash table. Smaller regions can
+use a bitset. Each block signals overflow before writing past the queue.
+Python doubles the capacity and retries the search.</p>
+<p><strong>Add a bounded queue example to the <a href="https://github.com/cupy/cupy">CuPy repository</a>.</strong>
+Show how to distinguish a full queue from an exhausted search and how
+to clear the visited set before retrying. Our <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day10.py">regression test</a>
+starts with space for 256 states and a corridor that needs 300 commands.
+It forces a retry with both storage formats and checks the answer again
+with the input already on the device. A second case has no solution.</p>
+<h4 id="day-10-cugraph">2. Measure how cuGraph BFS handles long, narrow paths</h4>
+<p>Part 1 took <strong>133.837 ms</strong> with cuGraph and <strong>0.336 ms</strong> with CuPy.
+Both include transfers. The cuGraph version also builds the graph and
+restores cell order. To separate those costs, we timed just
+<code>pylibcugraph.bfs</code> and device synchronization on prebuilt graphs with
+<strong>3,072 vertices</strong> and one source per disjoint path.</p>
+<p>Moving the source from one end to the middle of each path kept the
+graph and source count fixed. On three paths of 1,024 vertices each,
+the maximum distance fell from 1,023 to 512 edges and the median fell
+from <strong>273.637 ms to 130.463 ms</strong>. On 192 paths of 16 vertices each,
+the change was smaller, from <strong>7.872 ms to 6.703 ms</strong>.</p>
+<p><strong>Add this path sweep to the <a href="https://github.com/rapidsai/cugraph">cuGraph benchmarks</a>.</strong>
+Starting in the middle reduces the number of search levels and lets
+each level visit more vertices. Record active vertices, kernel launches
+and host waits per level to see which costs dominate. Try advancing
+multiple levels per launch for narrow paths. Check every vertex’s
+distance against its offset from the source in both directions.</p>
+<p>Run <code>uv run benchmarks.py --day 10</code> on a CUDA 13 host. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py"><code>graph_paths</code> function</a> runs without the private maps.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">raw samples</a> include both source positions
+at five path lengths, with three warm-ups and 11 timed searches per case.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all nine days</h2>
+        <h2 id="run-title">Run benchmarks for all ten days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves twelve reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        and saves thirteen reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
         in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
         the Day 6 connections in <code>inputs/day06.txt</code>, the Day 7 location
         instructions in <code>inputs/day07.txt</code>, the Day 8 seed, start and length
-        in <code>inputs/day08.txt</code> and the Day 9 circuit board in <code>inputs/day09.txt</code>.</p>
+        in <code>inputs/day08.txt</code>, the Day 9 circuit board in <code>inputs/day09.txt</code>
+        and the Day 10 maps in <code>inputs/day10.txt</code> with a blank line between regions.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
@@ -6166,6 +6349,70 @@ the number of local passes in each round.</p>
             `<strong>${known} traces · ${total.toLocaleString("en-US")} µs</strong><br>${caption}`;
         }
         demo.querySelector("div").addEventListener("change", update);
+        update();
+        demo.hidden = false;
+      })();
+
+      // Each robot has its own corridor, but all three hear the same command.
+      (() => {
+        const demo = document.querySelector(".robot-demo");
+        const svg = demo.querySelector("svg");
+        const slider = demo.querySelector("input");
+        const [back, next] = demo.querySelectorAll("button");
+        const map = [
+          "###################", "#@#...#@....#@....#", "#.#.#.#.###.#.#####",
+          "#...#.#.#.#.#.#...#", "#.#####.#.#.#.#.#.#", "#....S#...#S#...#S#",
+          "###################"
+        ];
+        const board = map.join(""), width = map[0].length;
+        const route = "RRRRDLLLLDDDDRRUURRDD";
+        const delta = {R: 1, L: -1, D: width, U: -width};
+        const names = {R: "Right", L: "Left", D: "Down", U: "Up"};
+        const at = i => `translate(${24 * (i % width) + 12} ${24 * Math.floor(i / width) + 12})`;
+        const starts = [];
+        svg.querySelector(".maze").innerHTML = [...board].map((tile, i) => {
+          if (tile === "#") return "";
+          if (tile === "@") starts.push(i);
+          return `<g class="${tile === "S" ? "shelter" : "path"}" transform="${at(i)}">
+            <rect x="-12" y="-12" width="24" height="24" fill="white" stroke="#ddd"/>
+            ${tile === "S" ? '<text y="5">S</text>' : ""}</g>`;
+        }).join("");
+        const frames = [starts];
+        for (const move of route) {
+          frames.push(frames.at(-1).map(i => board[i + delta[move]] === "#" ? i : i + delta[move]));
+        }
+        function update() {
+          const step = slider.valueAsNumber;
+          const cells = frames[step], previous = frames[step - 1];
+          const sheltered = cells.filter(i => board[i] === "S").length;
+          const direction = step ? names[route[step - 1]] : "Start";
+          svg.querySelector(".robots").innerHTML = cells.map((cell, i) =>
+            `<g class="robot" data-cell="${cell}" transform="${at(cell)}">
+              <circle r="9" fill="#1a1a1a"/><text y="5">${i + 1}</text></g>`).join("");
+          svg.setAttribute("aria-label", cells.map((cell, i) =>
+            `Robot ${i + 1} at row ${Math.floor(cell / width) + 1}, column ${cell % width + 1}` +
+            (board[cell] === "S" ? " in shelter" : "")).join(". "));
+          demo.querySelector("code").innerHTML = [...route].map((c, i) =>
+            i + 1 === step ? `<mark>${c}</mark>` : `<span>${c}</span>`).join("");
+          const blocked = cells.flatMap((cell, i) => previous && previous[i] === cell ? [i + 1] : []);
+          const left = cells.findIndex((cell, i) => previous && board[previous[i]] === "S" && board[cell] !== "S");
+          const entered = cells.findIndex((cell, i) => previous && board[previous[i]] !== "S" && board[cell] === "S");
+          const note = !step ? "Move the numbered robots to the green shelters." :
+            sheltered === 3 ? "All three robots are now safe." :
+            left >= 0 ? `Robot ${left + 1} leaves its shelter when it moves ${direction.toLowerCase()}.` :
+            entered >= 0 ? `Robot ${entered + 1} enters its shelter.` :
+            blocked.length === 2 ? `Robots ${blocked.join(" and ")} are blocked.` :
+            blocked.length ? `Robot ${blocked[0]} is blocked.` : "All three robots move.";
+          const label = `Step ${step} of ${route.length} · ${direction}`;
+          slider.setAttribute("aria-valuetext", label);
+          demo.querySelector("output").innerHTML =
+            `<strong>${label} · ${sheltered} of 3 sheltered</strong><br>${note}`;
+          back.disabled = step === 0;
+          next.disabled = step === route.length;
+        }
+        back.addEventListener("click", () => { slider.stepDown(); update(); });
+        next.addEventListener("click", () => { slider.stepUp(); update(); });
+        slider.addEventListener("input", update);
         update();
         demo.hidden = false;
       })();

@@ -4,6 +4,7 @@ import json
 import re
 import unittest
 from html.parser import HTMLParser
+from math import prod
 from pathlib import Path
 from statistics import median
 
@@ -75,6 +76,25 @@ class TestSite(unittest.TestCase):
 
     def test_day09_timings(self):
         self.check_timings(9, (290521, 662985))
+
+    def test_day10_timings(self):
+        self.check_timings(10, (48384, 11424))
+        report = json.loads((DOCS.parent / "results/day10-l4.json").read_text())
+        self.assertCountEqual(
+            [
+                (r["vertices_per_path"], r["source_offset"])
+                for r in report["graph_paths"]
+            ],
+            [(w, offset) for w in (16, 64, 256, 512, 1024) for offset in (0, w // 2)],
+        )
+        for row in report["graph_paths"]:
+            self.assertEqual(row["paths"] * row["vertices_per_path"], 3072)
+            self.assertEqual(len(row["samples_ns"]), report["repeats"])
+            self.assertEqual(median(row["samples_ns"]) / 1000, row["median_us"])
+        for row in report["results"]:
+            if row["case"] != "synthetic":
+                self.assertEqual(len(row["counts"]), row["regions"])
+                self.assertEqual(prod(row["counts"]), row["answer"])
 
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())

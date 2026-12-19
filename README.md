@@ -13,6 +13,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 7** | Use coordinates, offsets and midpoints to locate two targets. Some points have several definitions. | [Parts 1 and 2](#day-7-calculating-coordinates) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07-speedup) |
 | **Day 8** | Append reversed slices of a string. Read 16 letters, then read another 16 starting 100 trillion positions later. | [Parts 1 and 2](#day-8-reading-a-growing-string) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08-speedup) |
 | **Day 9** | Repair circuit traces using local connections, then require every trace to belong to one loop. | [Parts 1 and 2](#day-9-repairing-a-circuit-board) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09-speedup) |
+| **Day 10** | Get every robot to a shelter in as few commands as possible. First direct one robot at a time, then broadcast to the whole region. | [Parts 1 and 2](#day-10-routing-robots-to-shelters) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -84,22 +85,22 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all nine days with [uv](https://docs.astral.sh/uv/).
+run all ten days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves twelve reports to
+Sirius extension, checks the answers and saves thirteen reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
 the keypad buttons in `inputs/day05.txt`, the wiring list in
 `inputs/day06.txt`, the location instructions in `inputs/day07.txt`, the
-string parameters in `inputs/day08.txt` and the circuit board in
-`inputs/day09.txt`. Use `--day` with a number from 1 to 9 to run one day
-in the same environment.
+string parameters in `inputs/day08.txt`, the circuit board in
+`inputs/day09.txt` and the robot maps in `inputs/day10.txt`. Use `--day`
+with a number from 1 to 10 to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -564,6 +565,77 @@ Run `uv run benchmarks.py --day 9` on the GPU host. For just the public
 example and your board on the CPU, run
 `uv run day09.py --input inputs/day09.txt --sizes`.
 
+## Day 10. Routing robots to shelters
+
+[Problem](https://adventofcode.com/2026/day/10) · [Solver](day10.py) ·
+[Interactive example and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10) ·
+[Timing samples](results/day10-l4.json) · [Day 10 feedback](feedback.md#day-10-feedback)
+
+All 26 robots on the five maps occupy separate rooms with one reachable
+shelter each. The parser checks this property. Multiply the minimum
+command counts across regions to get each answer.
+
+| Task | Commands per region | Product |
+| --- | --- | ---: |
+| Part 1, one robot per command | 52, 104, 80, 124, 780 | 41,844,940,800 |
+| Part 2, all robots per command | 30, 24, 29, 70, 573 | 837,496,800 |
+
+On these maps, **Numba won Part 1 by 4.83×**. In Part 2, **CuPy won by
+9.92×** against the fastest CPU method, which used the same search
+algorithm on four threads.
+
+| Method | Part 1 (µs) | Part 2 (µs) |
+| --- | ---: | ---: |
+| Numba, one thread with A* in Part 2 | 69.535 | 176,983.288 |
+| Numba, four threads with A* | — | 106,354.065 |
+| Numba, four threads with bounded breadth-first search | — | 38,582.211 |
+| CuPy including upload | 336.047 | 3,888.335 |
+| cuGraph and CuPy including upload | 133,837.285 | 131,550.233 |
+| CuPy with maps on GPU | 292.687 | 3,845.408 |
+
+**Part 1.** Search outward from the shelters and add the distances at the
+robots’ starting cells in each region. CuPy assigns one CUDA block per
+room. The cuGraph version builds a graph of all rooms and runs a single
+multi-source breadth-first search from the shelters. We skipped cuOpt
+because each robot has only one possible destination. The cuOpt 26.10.1
+package also requires cuDF 26.10.x, which conflicts with the benchmark’s
+cuDF 26.12.0 pin.
+
+**Part 2.** Every robot in a region receives the same direction. A blocked
+robot stays put. A robot can leave a shelter, so the search tracks all
+positions together until every robot is sheltered at once. The solver
+packs each region’s positions into at most 63 bits.
+
+The farthest robot’s distance to its shelter gives a lower bound on the
+remaining broadcasts. Numba uses it to prioritize states in A* search.
+CuPy and a second Numba implementation search one broadcast at a time,
+skipping states that cannot finish within a command limit. They increase
+the limit and retry if needed. Both GPU methods use the same CuPy kernel
+for this search.
+
+Each median covers 11 solves after three warm-ups. Timings start from a
+table of moves, starting cells, shelters and region boundaries. The chart
+compares the fastest CPU and GPU medians including upload, return of the
+regional counts and multiplication in Python. The separate resident run
+skips upload. Parsing, compilation, reusable GPU buffer allocation and
+answer checks are outside the timer.
+
+The synthetic batches contain 1 to 1,024 independent regions with three
+robots each. A randomized depth-first search with seed 2026 carves three
+17-cell mazes per region. This measures how well each method handles more
+regions of the same size. The original maps vary from two to 12 robots
+per region and include two rooms with 1,151 cells each. At 1,024 synthetic
+regions, CuPy reached **1.86×** Numba’s speed in Part 1 and **27.44×**
+in Part 2.
+
+Save optional maps in `inputs/day10.txt` with a blank line between regions.
+Run `uv run benchmarks.py --day 10` on the GPU host. The report also
+records a separate cuGraph BFS measurement on prebuilt paths with
+sources at the ends and in the middle. See the
+[cuGraph results](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cugraph).
+To check the example and your maps on the CPU, run
+`uv run day10.py --input inputs/day10.txt --sizes`.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -576,14 +648,15 @@ page. Use the navigation links to share a section such as
 [Day 6](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06),
 [Day 7](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07),
 [Day 8](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08),
-[Day 9](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09) or the
+[Day 9](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09),
+[Day 10](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–9](results/), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–10](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

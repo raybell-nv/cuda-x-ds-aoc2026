@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback)
 
 ## Day 1
 
@@ -545,3 +545,53 @@ differ between implementations.
 Run `uv run benchmarks.py --day 9` to reproduce the example and
 synthetic boards. The [timing samples](results/day09-l4.json) include
 the number of local passes in each round.
+
+## Day 10 feedback
+
+On the [five maps](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10),
+each of the 26 robots can reach just one shelter. This removes the need
+for an assignment solver. We also checked package compatibility.
+`cuopt-cu13==26.10.1` requires cuDF 26.10.x, while the shared environment
+pins cuDF 26.12.0. We kept that environment intact and did not time cuOpt.
+
+### 1. Show how to recover when a CuPy search queue fills up
+
+The second region has 12 robots with 17 possible positions each.
+Even one bit for each of the 17¹² combinations would require **66 TiB**.
+The [CuPy search](day10.py) packs a combination into a 60-bit key and
+stores only the keys it visits in a hash table. Smaller regions can
+use a bitset. Each block signals overflow before writing past the queue.
+Python doubles the capacity and retries the search.
+
+**Add a bounded queue example to the [CuPy repository](https://github.com/cupy/cupy).**
+Show how to distinguish a full queue from an exhausted search and how
+to clear the visited set before retrying. Our [regression test](tests/test_day10.py)
+starts with space for 256 states and a corridor that needs 300 commands.
+It forces a retry with both storage formats and checks the answer again
+with the input already on the device. A second case has no solution.
+
+### 2. Measure how cuGraph BFS handles long, narrow paths
+
+Part 1 took **133.837 ms** with cuGraph and **0.336 ms** with CuPy.
+Both include transfers. The cuGraph version also builds the graph and
+restores cell order. To separate those costs, we timed just
+`pylibcugraph.bfs` and device synchronization on prebuilt graphs with
+**3,072 vertices** and one source per disjoint path.
+
+Moving the source from one end to the middle of each path kept the
+graph and source count fixed. On three paths of 1,024 vertices each,
+the maximum distance fell from 1,023 to 512 edges and the median fell
+from **273.637 ms to 130.463 ms**. On 192 paths of 16 vertices each,
+the change was smaller, from **7.872 ms to 6.703 ms**.
+
+**Add this path sweep to the [cuGraph benchmarks](https://github.com/rapidsai/cugraph).**
+Starting in the middle reduces the number of search levels and lets
+each level visit more vertices. Record active vertices, kernel launches
+and host waits per level to see which costs dominate. Try advancing
+multiple levels per launch for narrow paths. Check every vertex’s
+distance against its offset from the source in both directions.
+
+Run `uv run benchmarks.py --day 10` on a CUDA 13 host. The
+[`graph_paths` function](day10.py) runs without the private maps.
+The [raw samples](results/day10-l4.json) include both source positions
+at five path lengths, with three warm-ups and 11 timed searches per case.
