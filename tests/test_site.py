@@ -77,6 +77,15 @@ class TestSite(unittest.TestCase):
     def test_day09_timings(self):
         self.check_timings(9, (290521, 662985))
 
+    def test_day10_cuopt_feedback(self):
+        page = self.page.html
+        feedback = page.split('<h4 id="day-10-cuopt">')[1].split("</article>")[0]
+        intro, details = feedback.split("<details>")
+        self.assertIn("60-second limit", intro)
+        self.assertIn("<summary>", details)
+        self.assertIn("uv run day10_cuopt.py", details.split("</details>")[0])
+        self.assertEqual(page.count("uv run day10_cuopt.py"), 1)
+
     def test_day10_timings(self):
         self.check_timings(10, (48384, 11424))
         report = json.loads((DOCS.parent / "results/day10-l4.json").read_text())

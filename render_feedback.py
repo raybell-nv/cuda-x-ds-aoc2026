@@ -20,7 +20,7 @@ END = "          <!-- End feedback -->"
 
 
 def render(markdown, *, guide=False):
-    parser = MarkdownIt("commonmark", {"html": False}).enable("table")
+    parser = MarkdownIt("commonmark").disable("html_inline").enable("table")
     tokens = parser.parse(markdown)
     # Keep topic links stable when a heading is reworded.
     ids = (
@@ -73,6 +73,11 @@ def render(markdown, *, guide=False):
         heading.attrSet("id", anchor)
 
     for token in tokens:
+        # Support GitHub's collapsible sections without accepting arbitrary HTML.
+        if token.type == "html_block" and not re.fullmatch(
+            r"<details>\s*<summary>[^<>\n]+</summary>|</details>", token.content.strip()
+        ):
+            raise ValueError("Only plain details and summary tags are supported")
         if token.type in ("heading_open", "heading_close"):
             token.tag = {"h1": "h2", "h2": "h3", "h3": "h4"}[token.tag]
         elif token.type == "th_open":

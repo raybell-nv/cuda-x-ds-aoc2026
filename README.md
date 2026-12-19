@@ -634,21 +634,6 @@ sources at the ends and in the middle. See the
 To check the example and your maps on the CPU, run
 `uv run day10.py --input inputs/day10.txt --sizes`.
 
-### Separate cuOpt experiment
-
-Run `uv run day10_cuopt.py` on a CUDA 13 host. The [script](day10_cuopt.py)
-uses its own inline dependencies for cuOpt 26.10.1 and cuDF 26.10.2.
-The main runner retains cuDF 26.12.0. This experiment uses the first
-public region and needs no private input.
-
-The mixed-integer model checks whether a fixed number of broadcasts
-can put all three robots in shelters. cuOpt found a valid 21-step
-sequence in 1.07 seconds. The 20-step solve reached its 60-second limit.
-The independent search establishes the minimum of 21. Each case ran once
-and is excluded from the speedup chart.
-[Recorded results](results/day10-cuopt.json) ·
-[Feedback for cuOpt maintainers](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cuopt)
-
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
