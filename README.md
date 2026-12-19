@@ -596,10 +596,8 @@ algorithm on four threads.
 **Part 1.** Search outward from the shelters and add the distances at the
 robots’ starting cells in each region. CuPy assigns one CUDA block per
 room. The cuGraph version builds a graph of all rooms and runs a single
-multi-source breadth-first search from the shelters. We skipped cuOpt
-because each robot has only one possible destination. The cuOpt 26.10.1
-package also requires cuDF 26.10.x, which conflicts with the benchmark’s
-cuDF 26.12.0 pin.
+multi-source breadth-first search from the shelters. Each robot has
+only one possible destination, so there is no assignment to optimize.
 
 **Part 2.** Every robot in a region receives the same direction. A blocked
 robot stays put. A robot can leave a shelter, so the search tracks all
@@ -635,6 +633,21 @@ sources at the ends and in the middle. See the
 [cuGraph results](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cugraph).
 To check the example and your maps on the CPU, run
 `uv run day10.py --input inputs/day10.txt --sizes`.
+
+### Separate cuOpt experiment
+
+Run `uv run day10_cuopt.py` on a CUDA 13 host. The [script](day10_cuopt.py)
+uses its own inline dependencies for cuOpt 26.10.1 and cuDF 26.10.2.
+The main runner retains cuDF 26.12.0. This experiment uses the first
+public region and needs no private input.
+
+The mixed-integer model checks whether a fixed number of broadcasts
+can put all three robots in shelters. cuOpt found a valid 21-step
+sequence in 1.07 seconds. The 20-step solve reached its 60-second limit.
+The independent search establishes the minimum of 21. Each case ran once
+and is excluded from the speedup chart.
+[Recorded results](results/day10-cuopt.json) ·
+[Feedback for cuOpt maintainers](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cuopt)
 
 ## Share HTML with GitHub Pages
 

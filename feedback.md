@@ -548,11 +548,10 @@ the number of local passes in each round.
 
 ## Day 10 feedback
 
-On the [five maps](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10),
-each of the 26 robots can reach just one shelter. This removes the need
-for an assignment solver. We also checked package compatibility.
-`cuopt-cu13==26.10.1` requires cuDF 26.10.x, while the shared environment
-pins cuDF 26.12.0. We kept that environment intact and did not time cuOpt.
+We benchmarked CuPy and cuGraph on the
+[five maps](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10).
+We also tested cuOpt on the first public region in a separate uv
+environment. It found a valid 21-step route. The 20-step case timed out.
 
 ### 1. Show how to recover when a CuPy search queue fills up
 
@@ -595,3 +594,50 @@ Run `uv run benchmarks.py --day 10` on a CUDA 13 host. The
 [`graph_paths` function](day10.py) runs without the private maps.
 The [raw samples](results/day10-l4.json) include both source positions
 at five path lengths, with three warm-ups and 11 timed searches per case.
+
+### 3. Test cuOpt on two nearly identical broadcast problems
+
+Each of the 26 robots on the original maps can reach just one shelter,
+so Part 1 leaves no assignment decision for cuOpt. Part 2 has a different
+decision. Which direction should every robot receive at each step?
+
+The [mixed-integer model](day10_cuopt.py) chooses one of four directions
+per step. Each robot follows that direction or stays put at a wall.
+It can leave a shelter. The model requires all robots to be sheltered
+at the final step. Run `uv run day10_cuopt.py` on a CUDA 13 host to
+reproduce both cases with the first public region.
+
+- **20 steps, 80 binary variables and 699 constraints.** cuOpt spent
+  5.60 seconds on root cut passes, explored 1,242 nodes and returned
+  `TimeLimit` after 60.15 seconds. The [exact search](tests/test_day10.py)
+  establishes that 20 steps are infeasible. The timeout alone is inconclusive.
+- **21 steps, 84 binary variables and 759 constraints.** cuOpt explored
+  six nodes and returned `Optimal` in 1.07 seconds.
+  Replaying `RRRRDLLLLDDDDRRUURRDD` put all
+  three robots in their shelters. The objective is constant, so this
+  status certifies feasibility at 21 steps. It says nothing about shorter routes.
+
+**Add both cases to the [cuOpt MIP benchmarks](https://github.com/NVIDIA/cuopt).**
+Track time to the first feasible solution separately from time to prove
+infeasibility. For the 20-step case, compare the default settings with
+fewer root cut passes and record root time, nodes explored and final status.
+The [L4 results](results/day10-cuopt.json) cover one `Solve` call per case,
+in that order, with a 60-second limit. They exclude model construction
+and replay. We kept these measurements separate from the full-input chart.
+
+**Show the supported cuDF range beside the pip command in the
+[cuOpt install selector](https://docs.nvidia.com/cuopt/user-guide/latest/install.html#install-selector).**
+The [26.10.1 wheel metadata](https://pypi.org/pypi/cuopt-cu13/26.10.1/json)
+requires `cudf-cu13==26.10.*`. Our [shared environment](benchmarks.py)
+pins `cudf-cu13==26.12.0`. The following dry run reproduces the conflict
+on Linux x86-64 with Python 3.12 and uv 0.14.0.
+
+```sh
+uv pip install --dry-run --python 3.12 --index-url https://pypi.org/simple \
+  'cuopt-cu13==26.10.1' 'cudf-cu13==26.12.0'
+```
+
+The resolver exited with code 1. Changing only the cuDF constraint to
+`cudf-cu13==26.10.*` selected 26.10.2. The standalone script pins that
+version alongside cuOpt 26.10.1. A release check could verify that the
+pair shown in the selector resolves together.

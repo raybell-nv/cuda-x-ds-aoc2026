@@ -65,6 +65,7 @@ def render(markdown, *, guide=False):
             "day-10-feedback",
             "day-10-cupy",
             "day-10-cugraph",
+            "day-10-cuopt",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]

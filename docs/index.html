@@ -5251,6 +5251,11 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         The last row starts with the maps on the L4 and is excluded from the chart.
         In the synthetic batches, CuPy first beat the fastest CPU method at
         256 regions for Part 1 and 16 for Part 2.</p>
+        <p>In a <a href="#day-10-cuopt">separate cuOpt experiment</a> on the
+        first public region, cuOpt found a valid 21-step sequence in 1.07 seconds.
+        The 20-step case reached the 60-second limit. Run
+        <code>uv run day10_cuopt.py</code> to try both cases with cuDF 26.10.2
+        in an isolated environment.</p>
         <h3 id="day-10-method">How to rule out a broadcast sequence</h3>
         <p>The parser checks that each robot is in a separate room with
         exactly one shelter. That settles the assignment for all 26 robots.
@@ -5492,6 +5497,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-10-feedback">Day 10 feedback</a></strong>
           <a href="#day-10-cupy">Search queues in CuPy</a>
           <a href="#day-10-cugraph">Room distances in cuGraph</a>
+          <a href="#day-10-cuopt">Broadcasts in cuOpt</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
@@ -6040,11 +6046,10 @@ differ between implementations.</p>
 synthetic boards. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">timing samples</a> include
 the number of local passes in each round.</p>
 <h3 id="day-10-feedback">Day 10 feedback</h3>
-<p>On the <a href="#day-10">five maps</a>,
-each of the 26 robots can reach just one shelter. This removes the need
-for an assignment solver. We also checked package compatibility.
-<code>cuopt-cu13==26.10.1</code> requires cuDF 26.10.x, while the shared environment
-pins cuDF 26.12.0. We kept that environment intact and did not time cuOpt.</p>
+<p>We benchmarked CuPy and cuGraph on the
+<a href="#day-10">five maps</a>.
+We also tested cuOpt on the first public region in a separate uv
+environment. It found a valid 21-step route. The 20-step case timed out.</p>
 <h4 id="day-10-cupy">1. Show how to recover when a CuPy search queue fills up</h4>
 <p>The second region has 12 robots with 17 possible positions each.
 Even one bit for each of the 17¹² combinations would require <strong>66 TiB</strong>.
@@ -6079,6 +6084,46 @@ distance against its offset from the source in both directions.</p>
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py"><code>graph_paths</code> function</a> runs without the private maps.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">raw samples</a> include both source positions
 at five path lengths, with three warm-ups and 11 timed searches per case.</p>
+<h4 id="day-10-cuopt">3. Test cuOpt on two nearly identical broadcast problems</h4>
+<p>Each of the 26 robots on the original maps can reach just one shelter,
+so Part 1 leaves no assignment decision for cuOpt. Part 2 has a different
+decision. Which direction should every robot receive at each step?</p>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10_cuopt.py">mixed-integer model</a> chooses one of four directions
+per step. Each robot follows that direction or stays put at a wall.
+It can leave a shelter. The model requires all robots to be sheltered
+at the final step. Run <code>uv run day10_cuopt.py</code> on a CUDA 13 host to
+reproduce both cases with the first public region.</p>
+<ul>
+<li><strong>20 steps, 80 binary variables and 699 constraints.</strong> cuOpt spent
+5.60 seconds on root cut passes, explored 1,242 nodes and returned
+<code>TimeLimit</code> after 60.15 seconds. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day10.py">exact search</a>
+establishes that 20 steps are infeasible. The timeout alone is inconclusive.</li>
+<li><strong>21 steps, 84 binary variables and 759 constraints.</strong> cuOpt explored
+six nodes and returned <code>Optimal</code> in 1.07 seconds.
+Replaying <code>RRRRDLLLLDDDDRRUURRDD</code> put all
+three robots in their shelters. The objective is constant, so this
+status certifies feasibility at 21 steps. It says nothing about shorter routes.</li>
+</ul>
+<p><strong>Add both cases to the <a href="https://github.com/NVIDIA/cuopt">cuOpt MIP benchmarks</a>.</strong>
+Track time to the first feasible solution separately from time to prove
+infeasibility. For the 20-step case, compare the default settings with
+fewer root cut passes and record root time, nodes explored and final status.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-cuopt.json">L4 results</a> cover one <code>Solve</code> call per case,
+in that order, with a 60-second limit. They exclude model construction
+and replay. We kept these measurements separate from the full-input chart.</p>
+<p><strong>Show the supported cuDF range beside the pip command in the
+<a href="https://docs.nvidia.com/cuopt/user-guide/latest/install.html#install-selector">cuOpt install selector</a>.</strong>
+The <a href="https://pypi.org/pypi/cuopt-cu13/26.10.1/json">26.10.1 wheel metadata</a>
+requires <code>cudf-cu13==26.10.*</code>. Our <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">shared environment</a>
+pins <code>cudf-cu13==26.12.0</code>. The following dry run reproduces the conflict
+on Linux x86-64 with Python 3.12 and uv 0.14.0.</p>
+<pre><code class="language-sh">uv pip install --dry-run --python 3.12 --index-url https://pypi.org/simple \
+  'cuopt-cu13==26.10.1' 'cudf-cu13==26.12.0'
+</code></pre>
+<p>The resolver exited with code 1. Changing only the cuDF constraint to
+<code>cudf-cu13==26.10.*</code> selected 26.10.2. The standalone script pins that
+version alongside cuOpt 26.10.1. A release check could verify that the
+pair shown in the selector resolves together.</p>
           <!-- End feedback -->
         </article>
       </section>
@@ -6089,7 +6134,9 @@ at five path lengths, with three warm-ups and 11 timed searches per case.</p>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
-        <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
+        <p>One Python environment runs the CPU and GPU comparisons in the charts.
+        The <a href="#day-10-cuopt">cuOpt example</a> runs separately.
+        The runner checks the answers
         and saves thirteen reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,

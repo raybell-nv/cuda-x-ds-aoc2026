@@ -1,0 +1,36 @@
+{
+  "case": "first public region",
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "python": "3.12.16",
+    "numpy": "2.4.6",
+    "numba": "0.64.0",
+    "cpu_threads": 4,
+    "cuopt": "26.10.1",
+    "cudf": "26.10.2",
+    "scipy": "1.18.1"
+  },
+  "reference_minimum": 21,
+  "time_limit_s": 60,
+  "results": [
+    {
+      "constraints": 699,
+      "binary": 80,
+      "continuous": 1568,
+      "nonzeros": 5024,
+      "steps": 20,
+      "termination": "TimeLimit",
+      "solve_ns": 60145029726
+    },
+    {
+      "constraints": 759,
+      "binary": 84,
+      "continuous": 1754,
+      "nonzeros": 5598,
+      "steps": 21,
+      "termination": "Optimal",
+      "solve_ns": 1067328906,
+      "commands": "RRRRDLLLLDDDDRRUURRDD"
+    }
+  ]
+}
