@@ -10,6 +10,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 4** | Find the shortest pattern that fits the known colors in each row, then in all the rows joined together. | [Parts 1 and 2](#day-4-finding-repeating-patterns) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) |
 | **Day 5** | Sum the distinct numbers reachable from zero, first with three presses and then with a four-digit display. | [Parts 1 and 2](#day-5-reachable-numbers) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05-speedup) |
 | **Day 6** | Find the center of a square grid from its connections. Use three known positions to locate a fourth point. | [Parts 1 and 2](#day-6-reconstructing-a-grid) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06-speedup) |
+| **Day 7** | Use coordinates, offsets and midpoints to locate two targets. Some points have several definitions. | [Parts 1 and 2](#day-7-calculating-coordinates) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -81,19 +82,20 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all six days with [uv](https://docs.astral.sh/uv/).
+run all seven days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves nine reports to
+Sirius extension, checks the answers and saves ten reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
-the keypad buttons in `inputs/day05.txt` and the wiring list in
-`inputs/day06.txt`. Use `--day` with a number from 1 to 6
+the keypad buttons in `inputs/day05.txt`, the wiring list in
+`inputs/day06.txt` and the location instructions in `inputs/day07.txt`.
+Use `--day` with a number from 1 to 7
 to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
@@ -410,6 +412,59 @@ own wiring list, save it in `inputs/day06.txt`. A line such as `1-4,6`
 connects 1 to both 4 and 6 in either direction. To check just the example
 and input on the CPU, run `uv run day06.py --input inputs/day06.txt --sizes`.
 
+## Day 7. Calculating coordinates
+
+[Problem](https://adventofcode.com/2026/day/7) · [Solver](day07.py) ·
+[Interactive example and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07) ·
+[Timing samples](results/day07-l4.json) · [Day 7 feedback](feedback.md#day-7)
+
+The 827 instructions specify fixed positions, offsets and midpoints for
+929 named points. Preserve every equation, including multiple definitions
+of the same point. Both requested locations are uniquely determined.
+
+| Target | Equations | Points | Coordinates | Numba | CuPy with upload |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Part 1 | 153 | 153 | `15512,14274` | 4.100 µs | 38.612 µs |
+| Part 2 | 674 | 776 | `12187,14041` | 15.415 µs | 98.356 µs |
+
+**Preparation.** Python follows the names shared by instructions to find
+the target’s connected component. The GPU version uses cuDF to extract
+the fields and encode names, then CuPy and cuGraph to find components.
+Both return the same integer array to the CPU. On Part 2 this took
+3.18 ms in Python and 50.88 ms on the GPU. Preparation is timed separately.
+
+**Solving.** A midpoint M of A and B gives the equation `2M − A − B = 0`.
+For Part 2, two points share the same midpoint definition. Subtract the
+equations to equate the points even when the endpoints are unknown.
+More generally, find weights that cancel every name except the target.
+A name appearing in just one remaining equation determines its weight.
+Apply it to both coordinate columns, remove that equation and repeat.
+
+Numba and the custom CuPy kernel use this shortcut on systems that
+can be reduced by removing single occurrences. The binary fractions
+in these systems fit in double precision. A separate sparse elimination
+using Python fractions checks that each target has exactly one answer.
+Use `day07.exact(*day07.parse(text, target))` for systems where the
+shortcut stalls.
+
+**Batching.** Each synthetic system starts with a known target and
+builds a tree of offsets and midpoints. Part 2 reverses some offsets
+and introduces 102 pairs of unknown endpoints with shared midpoints.
+The generator shuffles equations with seed 2026 and matches the counts
+above. Each CUDA block handles one system. At 256 systems CuPy reached
+**4.70×** and **5.33×** the speed of four-thread Numba.
+
+The chart uses the best CPU and GPU medians over 11 solves after three
+warm-ups. Both start with prepared equations in host memory and return
+all coordinate pairs. GPU timings include staging, upload and
+synchronization. Compilation, reusable buffer allocation, CUDA graph
+capture and reference checks are excluded.
+
+Run `uv run benchmarks.py --day 7` on the GPU host. For a CPU check
+with a local input, use `uv run day07.py --input inputs/day07.txt --sizes`.
+The public example includes only the first target. A separate four-line
+example checks Part 2.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -419,14 +474,15 @@ page. Use the navigation links to share a section such as
 [Day 3](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03),
 [Day 4](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04),
 [Day 5](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05),
-[Day 6](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06) or the
+[Day 6](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06),
+[Day 7](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–6](results/), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–7](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

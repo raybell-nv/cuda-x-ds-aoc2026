@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on six tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers and reconstruct a grid.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on seven tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid and calculate coordinates.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -24,7 +24,7 @@
       .meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .93rem; margin-bottom: .65rem; }
       .meta b { text-transform: uppercase; font-size: .85rem; letter-spacing: .09em; }
       header p { margin: .55rem 0 0; font-size: 1.12rem; color: #454545; }
-      .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 3vw, 2.5rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
+      .sections { position: sticky; top: 0; background: white; display: flex; gap: clamp(1rem, 2.2vw, 2rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
       .sections .narrow { display: none; }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout, .keypad-layout, .wiring-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -123,6 +123,18 @@
       .wiring-grid button:nth-child(3n+1)::before { content: attr(data-y); right: 145%; top: 50%; transform: translateY(-50%); }
       .wiring-grid button:nth-child(n+7)::after { content: attr(data-x); top: 119%; left: 50%; transform: translateX(-50%); }
       .wiring-demo output { display: block; min-height: 2.8em; }
+      .location-demo { text-align: center; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+      .location-demo label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; cursor: pointer; font-weight: 700; }
+      .location-demo label + label { margin-left: 1.2rem; }
+      .location-demo input { margin: 0; accent-color: #568700; }
+      .location-demo input[type=range] { width: min(10rem, 38vw); cursor: pointer; }
+      .location-demo svg { max-width: 20rem; margin: 0 auto; }
+      .location-demo :is(.point-c,.point-x) circle { fill: white; }
+      .location-demo:has([value=C]:checked) .point-c circle,
+      .location-demo:has([value=X]:checked) .point-x circle { fill: var(--green); }
+      .location-demo:has([value=C]:checked) .midpoint { display: none; }
+      .location-demo output { display: block; min-height: 2.9em; }
+      .location-demo output span { display: block; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -165,7 +177,7 @@
         #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
         #feedback nav strong { width: 100%; }
       }
-      @media (max-height: 1040px) { #feedback nav { position: static; } }
+      @media (max-height: 1170px) { #feedback nav { position: static; } }
       @media screen and (max-width: 920px) {
         .sections .wide { display: none; }
         .sections .narrow { display: inline; }
@@ -191,7 +203,7 @@
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
         .square-demo, .barcode-layout, .keypad-layout { display: block; }
-        .wiring-layout { grid-template-columns: 1fr; gap: 0; }
+        .wiring-layout, .location-layout { grid-template-columns: 1fr; gap: 0; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -202,10 +214,10 @@
       }
       @media screen and (max-width: 570px) {
         :root { --bar: 5rem; }
-        .sections { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+        .sections { display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; font-size: clamp(.75rem, 3.8vw, 1rem); }
         .sections a { padding-block: .48rem; }
         .sections a:nth-last-child(-n+3) { grid-column: span 2; }
-        .sections a:nth-last-child(2) { grid-column: span 3; }
+        .sections a:nth-last-child(2) { grid-column: span 4; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
@@ -239,6 +251,7 @@
       <a href="#day-04">Day 4</a>
       <a href="#day-05">Day 5</a>
       <a href="#day-06">Day 6</a>
+      <a href="#day-07">Day 7</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -285,6 +298,12 @@
               <td>Find the center of a square grid from a list of connections. Use three known positions to locate a fourth point.</td>
               <td data-label="Fastest · Part 1"><a href="#day-06-times">Numba</a><span class="time">15.882 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-06-times">Numba</a><span class="time">22.270 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-07">Day 7</a><span class="context">827 instructions</span></th>
+              <td>Find two target points from a list of coordinates, offsets and midpoints. Work out which instructions each target needs.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-07-times">Numba</a><span class="time">4.100 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-07-times">Numba</a><span class="time">15.415 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -4758,6 +4777,133 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day06-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-07" aria-labelledby="day-07-title">
+        <h2 id="day-07-title">Day 7 · Calculating coordinates</h2>
+        <nav class="links" aria-label="Day 7 sections">
+          <a href="#day-07-speedup">Speedup chart</a>
+          <a href="#day-07-times">Input timings</a>
+          <a href="#day-07-method">How it works</a>
+          <a href="#day-7">Day 7 feedback</a>
+        </nav>
+        <div class="location-layout">
+          <div>
+            <p>Each instruction gives a point’s coordinates, its offset from another
+            point or its position halfway between two points. Both parts use the
+            same list, but each asks for a different target.</p>
+            <p><strong>Illustrative example.</strong> Start with A at (2, 4) and
+            B at (5, 4). To find C, move right from A and down two units.</p>
+            <p>The only clue about X says B is halfway between C and X.
+            Work backward from the midpoint. The step from B to X must
+            match the step from C to B, so X = 2B − C.</p>
+            <p>Choose X and adjust the horizontal offset. Moving C two
+            units to the right moves X two units to the left, keeping B fixed.</p>
+          </div>
+          <div class="location-demo" role="group" aria-label="Illustrative coordinate example" hidden>
+            <div>
+              <label><input type="radio" name="location-target" value="C" checked>Find C</label>
+              <label><input type="radio" name="location-target" value="X">Find X</label>
+            </div>
+            <svg viewBox="0 0 320 232" role="img" aria-label="Coordinates of the selected point">
+              <path d="M26 25H296 M26 85H296 M26 145H296 M86 10V205 M146 10V205 M206 10V205 M266 10V205" fill="none" stroke="#d6d6d6"/>
+              <path d="M26 10V205H296" fill="none" stroke="#555" stroke-width="1.5"/>
+              <g font-size="14" fill="#555" text-anchor="middle">
+                <text x="13" y="30">6</text><text x="13" y="90">4</text><text x="13" y="150">2</text>
+                <text x="26" y="224">0</text><text x="86" y="224">2</text><text x="146" y="224">4</text>
+                <text x="206" y="224">6</text><text x="266" y="224">8</text>
+              </g>
+              <line class="offset-line" x1="86" y1="85" x2="266" y2="145" stroke="#555" stroke-width="2" stroke-dasharray="5 3"/>
+              <line class="midpoint" x1="86" y1="25" x2="266" y2="145" stroke="#1a1a1a" stroke-width="2"/>
+              <g fill="#1a1a1a" font-size="16" font-weight="700">
+                <circle cx="86" cy="85" r="5"/><text x="62" y="91">A</text>
+                <g class="midpoint">
+                  <circle cx="176" cy="85" r="5"/><text x="191" y="90">B</text>
+                  <g class="point-x">
+                    <circle r="8" stroke="#1a1a1a" stroke-width="2"/><text x="15" y="4">X</text>
+                  </g>
+                </g>
+                <g class="point-c">
+                  <circle r="8" stroke="#1a1a1a" stroke-width="2"/><text x="15" y="6">C</text>
+                </g>
+              </g>
+            </svg>
+            <label>Move right <input type="range" min="2" max="6" step="2" value="6"><b>6</b> units</label>
+            <output aria-live="polite" aria-atomic="true">
+              <span class="offset-formula"></span>
+              <span class="midpoint"></span>
+            </output>
+          </div>
+        </div>
+        <p>The original 827 instructions describe 929 points. The first target is at
+        <strong>(15512, 14274)</strong>. The second, X, is at <strong>(12187, 14041)</strong>.
+        Both positions are fixed even though some other points can move.</p>
+        <p>Single-threaded Numba solved the prepared equations <strong>9.42× faster</strong>
+        than CuPy in Part 1 and <strong>6.38× faster</strong> in Part 2.
+        The L4 could work on many independent systems at once. Its largest speedups
+        came at 256 systems, reaching <strong>4.70×</strong> and <strong>5.33×</strong>
+        against four-thread Numba, including upload.</p>
+        <figure id="day-07-speedup">
+          <table class="ratios">
+            <caption>GPU speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Systems</th><th scope="col">Part 1 · 153 equations</th><th scope="col">Part 2 · 674 equations</th></tr></thead>
+            <tbody>
+<!-- Begin day 7 -->
+<tr class="original"><th scope="row">1 · Input</th><td title="CPU 4.100 µs · GPU 38.612 µs"><span><i class="cpu" style="--bar-size:-40.442%"></i><b>0.11×</b></span></td><td title="CPU 15.415 µs · GPU 98.356 µs"><span><i class="cpu" style="--bar-size:-33.421%"></i><b>0.16×</b></span></td></tr>
+<tr><th scope="row">4</th><td title="CPU 12.528 µs · GPU 34.608 µs"><span><i class="cpu" style="--bar-size:-18.324%"></i><b>0.36×</b></span></td><td title="CPU 79.143 µs · GPU 75.188 µs"><span><i class="gpu" style="--bar-size:0.924%"></i><b>1.05×</b></span></td></tr>
+<tr><th scope="row">16</th><td title="CPU 54.043 µs · GPU 42.362 µs"><span><i class="gpu" style="--bar-size:4.392%"></i><b>1.28×</b></span></td><td title="CPU 338.961 µs · GPU 107.234 µs"><span><i class="gpu" style="--bar-size:20.754%"></i><b>3.16×</b></span></td></tr>
+<tr><th scope="row">64</th><td title="CPU 271.218 µs · GPU 65.529 µs"><span><i class="gpu" style="--bar-size:25.616%"></i><b>4.14×</b></span></td><td title="CPU 964.231 µs · GPU 199.866 µs"><span><i class="gpu" style="--bar-size:28.379%"></i><b>4.82×</b></span></td></tr>
+<tr><th scope="row">256</th><td title="CPU 771.790 µs · GPU 164.375 µs"><span><i class="gpu" style="--bar-size:27.890%"></i><b>4.70×</b></span></td><td title="CPU 3,504.426 µs · GPU 657.740 µs"><span><i class="gpu" style="--bar-size:30.170%"></i><b>5.33×</b></span></td></tr>
+<tr><th scope="row">1,024</th><td title="CPU 2,284.293 µs · GPU 587.730 µs"><span><i class="gpu" style="--bar-size:24.482%"></i><b>3.89×</b></span></td><td title="CPU 9,542.766 µs · GPU 3,877.552 µs"><span><i class="gpu" style="--bar-size:16.241%"></i><b>2.46×</b></span></td></tr>
+<!-- End day 7 -->
+            </tbody>
+          </table>
+          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
+          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
+          Each doubling takes the same distance. The highlighted row shows the original input.
+          Other rows use synthetic batches. At four systems in Part 2, CPU and GPU
+          timings overlap. The chart excludes text preparation.</figcaption>
+        </figure>
+        <h3 id="day-07-times">Median time on the original input</h3>
+        <table aria-label="Day 7 solve and preparation times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Numba, one thread</th><td><strong>4.100</strong></td><td><strong>15.415</strong></td></tr>
+            <tr><th scope="row">Numba, four threads available</th><td>79.765</td><td>105.795</td></tr>
+            <tr><th scope="row">CuPy including upload</th><td>38.612</td><td>98.356</td></tr>
+            <tr><th scope="row">CuPy with equations on GPU</th><td>34.288</td><td>83.654</td></tr>
+            <tr><th scope="row">Preparation only · Python</th><td>2,299.925</td><td>3,178.345</td></tr>
+            <tr><th scope="row">Preparation only · cuDF, CuPy and cuGraph</th><td>49,629.792</td><td>50,876.050</td></tr>
+          </tbody>
+        </table>
+        <p>The chart compares the first three rows. Preparation starts with the text and
+        ends with the relevant equations in CPU memory. On this input, reading and grouping
+        the instructions took much longer than solving them.</p>
+        <h3 id="day-07-method">How to resolve the coordinates</h3>
+        <p><strong>Group the instructions.</strong> Keep all definitions of each name.
+        Connect names that occur in the same instruction, then select the group containing
+        the target. Python follows these links directly. On the GPU, cuDF extracts the
+        fields and assigns numeric IDs. CuPy builds a sparse graph and calls cuGraph
+        to find connected components.</p>
+        <p><strong>Cancel the unknowns.</strong> In Part 2, two instructions say that
+        KBH and VMWV are each halfway between the same two points. That makes KBH
+        equal to VMWV even if both endpoints are unknown. Another instruction places
+        KBH nine units above and to the right of X. Once KBH is known at (12196, 14050),
+        subtracting (9, 9) gives X.</p>
+        <p><strong>Automate the cancellation.</strong> Give each equation a weight so
+        that adding the weighted equations leaves the target alone. When a name appears
+        in just one remaining equation, its required coefficient determines that
+        equation’s weight. Repeat until the other names cancel. Numba uses a queue
+        and CuPy runs a CUDA block per system. Both answers match an independent
+        calculation with exact fractions.</p>
+        <p>Each median covers 11 solves after three warm-ups. The chart includes staging,
+        upload, synchronization and the return of every coordinate pair. It excludes
+        compilation, reusable buffer allocation, CUDA graph capture and answer checks.
+        Synthetic systems use seed 2026 and match the original equation and point counts
+        for each part. Their connections and coordinates vary.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/7">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day07.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
@@ -4765,7 +4911,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
 including the upload. For graph problems, <strong>Day 5</strong> and <strong>Day 6</strong> show
 how cuGraph compares with custom searches in CuPy.</p>
-<h3 id="measured-days">Days 1–6 · Benchmarked on an NVIDIA L4</h3>
+<h3 id="measured-days">Days 1–7 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -4835,6 +4981,16 @@ how cuGraph compares with custom searches in CuPy.</p>
 <td>Use three known positions to find the coordinates of ID 2026.</td>
 <td><strong>cuGraph</strong> can measure distances from two adjacent corners. <strong>CuPy</strong> and <strong>Numba</strong> can trace just four paths to the perimeter. Numba found <strong>(36, 57)</strong> in <strong>22.270 µs</strong>, 3.07× as fast as CuPy including upload.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/7">Day 7, Part 1</a></td>
+<td>Find a point using fixed coordinates, offsets and midpoints. Ignore unrelated instructions.</td>
+<td><strong>cuDF</strong> extracted names and numbers. <strong>cuGraph</strong> identified the 153 connected equations. Python prepared this small input faster, and <strong>Numba</strong> solved it in <strong>4.100 µs</strong>, returning <strong>(15512, 14274)</strong>.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/7#part2">Day 7, Part 2</a></td>
+<td>Find X by combining equations, even when other points have no unique position.</td>
+<td><strong>Numba</strong> isolated X at <strong>(12187, 14041)</strong> in <strong>15.415 µs</strong>. A custom <strong>CuPy</strong> kernel used one CUDA block per system to solve independent batches in parallel.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -4846,8 +5002,9 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-04-speedup">Day 4 repeating patterns</a> favored the CPU at 1,000 synthetic symbols. At 5,000 symbols, CuPy won both parts including upload. At 500,000 symbols it reached <strong>19.62×</strong> for separate rows and <strong>8.08×</strong> for the joined sequence.</li>
 <li><a href="#day-05-speedup">Day 5 reachability</a> scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch <strong>13.13×</strong> as fast as four-thread Numba in Part 1 and <strong>262.50×</strong> as fast in Part 2.</li>
 <li><a href="#day-06-speedup">Day 6 grid reconstruction</a> favored single-threaded Numba on the original 41 × 41 grid. The smallest tested grid where CuPy won both parts was <strong>161 × 161</strong>. On the 641 × 641 grid, CuPy reached <strong>10.33×</strong> for the center and <strong>5.95×</strong> for the coordinates.</li>
+<li><a href="#day-07-speedup">Day 7 coordinates</a> favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, <strong>4.70×</strong> in Part 1 and <strong>5.33×</strong> in Part 2. These measurements start after parsing and include upload.</li>
 </ul>
-<h3 id="suggested-days">Days 7–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 8–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -4859,11 +5016,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/7">Day 7</a></td>
-<td>Locate a shovel from coordinates, offsets, and midpoints buried among unrelated clues.</td>
-<td><strong>cuGraph</strong> can follow dependencies from the shovel. <strong>cuDF</strong> can join coordinates to resolve many independent clues together. For one short chain, use a Python dictionary.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/8">Day 8</a></td>
 <td>Repeatedly append reversed slices of a seed string, then read a specified substring.</td>
@@ -4929,11 +5081,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-6">Day 6 feedback</a></strong>
           <a href="#day-6-cugraph">Grid search in cuGraph</a>
           <a href="#day-6-cupy">Grid search in CuPy</a>
+          <strong><a href="#day-7">Day 7 feedback</a></strong>
+          <a href="#day-7-cudf">Coordinates in cuDF</a>
+          <a href="#day-7-cupy">Coordinates in CuPy</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -5368,22 +5523,57 @@ size to catch stale connections, then repeats each query on the GPU.</p>
 <p>Run <code>uv run benchmarks.py --day 6</code> for the example and synthetic grids.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day06-l4.json">timing samples</a> include the original input
 and six synthetic sizes.</p>
+<h3 id="day-7">Day 7</h3>
+<p>The <a href="#day-07">coordinate benchmark</a>
+starts with 827 instructions. Several instructions can refer to the same
+point, so keeping only the last definition loses information. We timed
+preparing the equations and solving them separately.</p>
+<h4 id="day-7-cudf">1. Show how to share one name index across cuDF columns</h4>
+<p>Each instruction contains up to three point names. The same name needs
+the same integer ID in every column. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day07.py">GPU parser</a> extracts
+fields with <code>str.extract</code>, fills missing fields, concatenates three name
+columns and factorizes them together. CuPy builds a sparse graph and
+cuGraph identifies the connected component containing the target.</p>
+<p>For Part 2, the full preparation step took <strong>50.88 ms</strong> on the L4 and
+<strong>3.18 ms</strong> in Python. Both started with text and returned 674 rows
+of integers to host memory. These measurements include the graph
+operations and transfers, so they cannot isolate the cost of cuDF.</p>
+<p><strong>Provide an example that encodes several nullable columns together.</strong>
+Compare concatenation and factorization with reusing a shared dictionary.
+Show how to preserve missing values and repeated definitions, then pass
+the integer arrays directly to a GPU graph operation. Report the time
+and peak memory for each stage as the number of instructions grows.</p>
+<h4 id="day-7-cupy">2. Show when to keep batches of small systems in CuPy</h4>
+<p>At 256 independent systems, the custom CuPy kernel solved Part 2 in
+<strong>0.658 ms</strong> including upload, <strong>5.33×</strong> as fast as four-thread Numba.
+At 1,024 systems the speedup fell to <strong>2.46×</strong>. The larger batch took
+<strong>3.878 ms</strong> starting in host memory and <strong>0.266 ms</strong> with the equations
+already on the GPU. Both runs returned all 1,024 coordinate pairs.</p>
+<p><strong>Add a CuPy example that separates staging from transfer time.</strong>
+Compare a single upload, two alternating pinned buffers and input
+produced directly on the GPU. Time the host copy, device transfer,
+computation and result transfer separately. Verify every coordinate
+after changing the batch to catch stale buffer reuse.</p>
+<p>Run <code>uv run benchmarks.py --day 7</code> for the examples and synthetic batches.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">saved samples</a> also include preparation and
+solve times on the original instructions.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all six days</h2>
+        <h2 id="run-title">Run benchmarks for all seven days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves nine reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        and saves ten reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
-        in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>
-        and the Day 6 connections in <code>inputs/day06.txt</code>.</p>
+        in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
+        the Day 6 connections in <code>inputs/day06.txt</code> and the Day 7 location
+        instructions in <code>inputs/day07.txt</code>.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
@@ -5525,6 +5715,36 @@ and six synthetic sizes.</p>
         }
         demo.addEventListener("change", arrange);
         arrange();
+        demo.hidden = false;
+      })();
+
+      // Plot x from the origin at 26 pixels, with 30 pixels per unit.
+      (() => {
+        const demo = document.querySelector(".location-demo");
+        const offset = demo.querySelector("input[type=range]");
+        const graph = demo.querySelector("svg");
+        function update() {
+          const dx = offset.valueAsNumber;
+          const c = 2 + dx;
+          const x = 2 * 5 - c;
+          const end = 26 + 30 * c;
+          const midpoint = demo.querySelector("[value=X]").checked;
+          demo.querySelector("b").textContent = dx;
+          for (const line of graph.querySelectorAll("line")) line.setAttribute("x2", end);
+          graph.querySelector("line.midpoint").setAttribute("x1", 26 + 30 * x);
+          graph.querySelector(".point-c").setAttribute("transform", `translate(${end} 145)`);
+          graph.querySelector(".point-x").setAttribute("transform", `translate(${26 + 30 * x} 25)`);
+          const description = `A at (2, 4) connects to C at (${c}, 2).`;
+          graph.setAttribute("aria-label", midpoint
+            ? description + ` B at (5, 4) is halfway between C and X at (${x}, 6).`
+            : description);
+          demo.querySelector(".offset-formula").textContent = `C = (2 + ${dx}, 4 − 2) = (${c}, 2)`;
+          demo.querySelector("output .midpoint").textContent = midpoint
+            ? `X = (2 × 5 − ${c}, 2 × 4 − 2) = (${x}, 6)`
+            : "";
+        }
+        demo.addEventListener("input", update);
+        update();
         demo.hidden = false;
       })();
 

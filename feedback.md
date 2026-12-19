@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7)
 
 ## Day 1
 
@@ -408,3 +408,47 @@ size to catch stale connections, then repeats each query on the GPU.
 Run `uv run benchmarks.py --day 6` for the example and synthetic grids.
 The [timing samples](results/day06-l4.json) include the original input
 and six synthetic sizes.
+
+## Day 7
+
+The [coordinate benchmark](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07)
+starts with 827 instructions. Several instructions can refer to the same
+point, so keeping only the last definition loses information. We timed
+preparing the equations and solving them separately.
+
+### 1. Show how to share one name index across cuDF columns
+
+Each instruction contains up to three point names. The same name needs
+the same integer ID in every column. The [GPU parser](day07.py) extracts
+fields with `str.extract`, fills missing fields, concatenates three name
+columns and factorizes them together. CuPy builds a sparse graph and
+cuGraph identifies the connected component containing the target.
+
+For Part 2, the full preparation step took **50.88 ms** on the L4 and
+**3.18 ms** in Python. Both started with text and returned 674 rows
+of integers to host memory. These measurements include the graph
+operations and transfers, so they cannot isolate the cost of cuDF.
+
+**Provide an example that encodes several nullable columns together.**
+Compare concatenation and factorization with reusing a shared dictionary.
+Show how to preserve missing values and repeated definitions, then pass
+the integer arrays directly to a GPU graph operation. Report the time
+and peak memory for each stage as the number of instructions grows.
+
+### 2. Show when to keep batches of small systems in CuPy
+
+At 256 independent systems, the custom CuPy kernel solved Part 2 in
+**0.658 ms** including upload, **5.33×** as fast as four-thread Numba.
+At 1,024 systems the speedup fell to **2.46×**. The larger batch took
+**3.878 ms** starting in host memory and **0.266 ms** with the equations
+already on the GPU. Both runs returned all 1,024 coordinate pairs.
+
+**Add a CuPy example that separates staging from transfer time.**
+Compare a single upload, two alternating pinned buffers and input
+produced directly on the GPU. Time the host copy, device transfer,
+computation and result transfer separately. Verify every coordinate
+after changing the batch to catch stale buffer reuse.
+
+Run `uv run benchmarks.py --day 7` for the examples and synthetic batches.
+The [saved samples](results/day07-l4.json) also include preparation and
+solve times on the original instructions.
