@@ -8,9 +8,10 @@
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
-      body { margin: 0 auto; max-width: 1192px; padding: 0 clamp(1rem, 4vw, 3rem) 2rem; color: #1a1a1a; background: white; font: 17px/1.55 "NVIDIA Sans", Arial, sans-serif; }
+      body { margin: 0; padding-bottom: 2rem; color: #1a1a1a; background: white; font: 17px/1.55 "NVIDIA Sans", Arial, sans-serif; }
+      .hero-inner, .sections, main { width: min(1096px, 100% - 2 * clamp(1rem, 4vw, 3rem)); margin-inline: auto; }
       h1, h2, h3, h4 { line-height: 1.16; margin: 0; text-wrap: balance; letter-spacing: -.025em; }
-      h1 { font-size: clamp(2rem, 4.4vw, 3.3rem); }
+      h1 { font-size: clamp(2rem, 4.5vw, 3.6rem); line-height: 1.16; }
       h2 { font-size: clamp(1.75rem, 3.1vw, 2.35rem); }
       h3 { font-size: clamp(1.4rem, 2.3vw, 1.75rem); margin: 2rem 0 .65rem; }
       h4 { font-size: 1.25rem; margin: 1.7rem 0 .5rem; }
@@ -20,17 +21,37 @@
       :focus-visible { outline: 2px solid #4b7500; outline-offset: 4px; }
       code { font: .9em/1.45 "Roboto Mono", Consolas, monospace; overflow-wrap: anywhere; }
       pre { padding: 1rem; background: #1a1a1a; color: white; white-space: pre-wrap; }
-      header { border-top: 6px solid var(--green); padding: clamp(1rem, 2.8vw, 2rem) 0 1.2rem; }
-      .meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .93rem; margin-bottom: .65rem; }
-      .meta b { text-transform: uppercase; font-size: .85rem; letter-spacing: .09em; }
-      header p { margin: .55rem 0 0; font-size: 1.12rem; color: #454545; }
+      header {
+        position: relative;
+        overflow: hidden;
+        color: white;
+        background: radial-gradient(ellipse 52rem 31rem at calc(50% + 22rem) 94%, #1d827d, #0b3a44 50%, transparent 90%), #06171f;
+      }
+      .hero-inner { position: relative; padding-block: clamp(1.8rem, 3vw, 2.6rem); }
+      .winter { position: absolute; bottom: -1px; left: calc(50% - min(13vw, 170px)); width: min(68vw, 875px); overflow: visible; pointer-events: none; }
+      .season { display: flex; align-items: center; gap: .65rem; margin-bottom: 1rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .14em; }
+      .season svg { width: 1.55rem; color: #a0db40; }
+      header h1 span { display: block; color: #91d320; }
+      header p { max-width: min(44vw, 29rem); margin: 1rem 0 1.4rem; font-size: clamp(1rem, 1.5vw, 1.16rem); line-height: 1.45; color: #deedef; }
+      .download { display: inline-flex; align-items: center; gap: .65rem; padding: .7rem 1.1rem; background: var(--green); color: #081613; font-size: .96rem; font-weight: 700; text-decoration: none; }
+      .download svg { width: 1.15rem; }
+      .download:hover, .download:focus-visible { background: #96d930; text-decoration: none; outline-color: white; }
       .sections { position: sticky; top: 0; background: white; display: flex; gap: .68rem; align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
       .sections .narrow { display: none; }
       .sections a:hover, .sections a:focus-visible, .sections a[aria-current] { box-shadow: inset 0 -4px var(--green); }
       .links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; font-weight: 700; font-size: 1rem; }
-      main > section { padding-top: 1.35rem; margin-top: 2.8rem; border-top: 5px solid var(--green); }
+      main > section, footer { position: relative; padding-top: 1.35rem; margin-top: 2.8rem; border-top: 3px solid var(--green); }
+      main > section:not(#overview)::before, footer::before {
+        content: "";
+        position: absolute;
+        top: -14px;
+        right: 0;
+        width: 47px;
+        height: 20px;
+        background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 65 28'%3E%3Cpath fill='%23568700' d='M8 24l7-10h-4l7-10 7 10h-4l7 10zm36 0 7-8h-4l7-10 7 10h-4l7 8z'/%3E%3Cpath fill='%230c4544' d='M23 24l8-10h-5L35 1l9 13h-5l8 10z'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
       main > section > .links { margin: .9rem 0; }
       #overview { margin: 1.35rem 0 0; padding: 0; border: 0; }
       #overview table { margin: 0; }
@@ -38,8 +59,17 @@
       #overview td:first-of-type { width: 52%; line-height: 1.5; }
       #overview td a { font-weight: 700; }
       #overview th[scope=row] { font-weight: 700; font-size: 1.16rem; }
+      #overview thead th { background: #edf5f3; color: #103c39; }
+      #overview th[scope=row] a { display: inline-flex; align-items: center; gap: .45rem; color: #103c39; }
+      #overview th[scope=row] a::before {
+        content: ""; width: .85rem; height: 1rem; background: #d8900b;
+        clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+      }
       #overview .time { display: block; margin-top: .22rem; }
       #overview .context { display: block; color: #555; font-size: .87rem; margin-top: .24rem; white-space: nowrap; }
+      @media screen and (min-width: 921px) {
+        #overview .context { margin-left: 1.3rem; font-weight: 400; }
+      }
       table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
       th, td { text-align: right; padding: .65rem .55rem; border-bottom: 1px solid #e0e0e0; }
       thead th { background: #f5f5f5; vertical-align: bottom; border-bottom: 2px solid var(--green); }
@@ -206,7 +236,6 @@
       #feedback h3 { border-top: 3px solid var(--green); padding-top: 1rem; }
       #feedback h4 { border-top: 1px solid var(--rule); padding-top: 1.2rem; }
       #feedback td:not(:first-child) { white-space: nowrap; }
-      footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding-top: 1rem; }
       @media screen and (max-width: 920px) {
         .breakdown, .breakdown tbody { display: block; }
         .breakdown thead, #overview thead, #summary thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
@@ -236,8 +265,6 @@
       }
       @media screen and (max-width: 720px) {
         main > section { margin-top: 2rem; }
-        .meta { font-size: .84rem; }
-        .meta b { font-size: .76rem; }
         .links { gap: .5rem 1rem; }
         .findings { grid-template-columns: 1fr; gap: .6rem; }
         .findings div { display: grid; grid-template-columns: 1fr auto; align-items: center; padding-top: .4rem; }
@@ -268,19 +295,35 @@
         .sections a:nth-child(-n+8) { flex-basis: 12.5%; }
         .sections a:last-child { margin-left: 0; }
       }
+      @media screen and (max-width: 680px) {
+        header { background: radial-gradient(ellipse 90% 60% at 65% 100%, #1d827d, #0b3a44 55%, transparent 100%), #06171f; }
+        .hero-inner { padding-block: 1.5rem min(53vw, 17.75rem); }
+        .season { margin-bottom: .8rem; font-size: .77rem; }
+        .season svg { width: 1.35rem; }
+        h1 { font-size: min(8.35vw, 2.85rem); }
+        header p { max-width: 27rem; margin: .8rem 0 1rem; }
+        .winter { width: min(124vw, 665px); left: auto; right: -4%; }
+        .winter .sky { display: none; }
+      }
       @media screen and (max-width: 490px) {
         .sections .day-prefix { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
         .sections a:first-child, .sections a:nth-child(2) { white-space: nowrap; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
-        nav, footer, .links, .meta a, .overview-chart figcaption { display: none !important; }
+        nav, footer, .links, header svg, .download, .overview-chart figcaption, main > section::before, #overview th[scope=row] a::before { display: none !important; }
+        header, header h1 span, header p { background: none; color: inherit; }
+        .hero-inner, main { width: 100%; }
+        .hero-inner { padding: 0; }
+        header h1 span { display: inline; }
+        header p { max-width: none; }
         #feedback { display: block; }
         main > section:not(#overview), #day-01 > article { break-before: page; }
         h2, h3, h4, summary { break-after: avoid; }
         table, figure, .findings, pre, tr { break-inside: avoid; }
         #summary table { break-inside: auto; }
         td, th { padding: .35rem; font-size: 9pt; }
+        .chart span::after { inset-block: -.35rem; }
         pre { color: inherit; background: none; }
         .plot svg { min-width: 0; max-height: 320px; }
         details::details-content { content-visibility: visible; }
@@ -289,12 +332,213 @@
   </head>
   <body id="top">
     <header>
-      <div class="meta">
-        <b>Advent of Code 2026</b>
-        <a href="" download="cuda-x-benchmarks.html">Download HTML</a>
+      <svg class="winter" viewBox="0 0 880 430" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="dusk">
+            <stop stop-color="white" stop-opacity="0"/>
+            <stop offset=".12" stop-color="white" stop-opacity=".3"/>
+            <stop offset=".22" stop-color="white"/>
+            <stop offset=".72" stop-color="white"/>
+            <stop offset="1" stop-color="white" stop-opacity="0"/>
+          </linearGradient>
+          <mask id="horizon" maskUnits="userSpaceOnUse" x="0" y="-300" width="1250" height="730">
+            <path fill="url(#dusk)" d="M0-300h1250v730H0z"/>
+          </mask>
+          <radialGradient id="halo">
+            <stop stop-color="#ffde7f" stop-opacity=".6"/>
+            <stop offset="1" stop-color="#ffbd5b" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="snow" x2=".35" y2="1">
+            <stop stop-color="#e8ffff"/>
+            <stop offset="1" stop-color="#82c6dc"/>
+          </linearGradient>
+          <linearGradient id="fir">
+            <stop stop-color="#317b50"/>
+            <stop offset=".6" stop-color="#09503d"/>
+            <stop offset="1" stop-color="#042c2b"/>
+          </linearGradient>
+          <linearGradient id="firelight" x2="0" y2="1">
+            <stop stop-color="#fff6bb"/>
+            <stop offset="1" stop-color="#ff9d2b"/>
+          </linearGradient>
+          <path id="spark" d="M0-10Q1-1 8 0 1 1 0 10-1 1-8 0-1-1 0-10"/>
+          <pattern id="starlight" width="231" height="140" patternUnits="userSpaceOnUse">
+            <g fill="#dcfaff">
+              <circle cx="20" cy="38" r="1.8"/><circle cx="166" cy="94" r="1.6"/>
+              <circle cx="95" cy="106" r="1"/><circle cx="63" cy="53" r="1.2"/>
+              <circle cx="203" cy="18" r="1.1"/><circle cx="48" cy="124" r="1.4"/>
+              <circle cx="122" cy="12" r=".9"/><circle cx="15" cy="90" r=".8"/>
+              <circle cx="135" cy="69" r="1"/><circle cx="213" cy="129" r="1"/>
+              <use href="#spark" transform="translate(180 47) scale(.52)"/>
+            </g>
+          </pattern>
+          <path id="pine" d="M0-125l13 35-6-2 14 29-10-3 17 34-12-4L36 0Q0-8-36 0l21-35-13 4 17-34-10 3 14-30-6 2z"/>
+          <g id="grove">
+            <use href="#pine" transform="scale(.6)"/>
+            <use href="#pine" transform="translate(23 3) scale(.47 .82)"/>
+            <use href="#pine" transform="translate(46 8) scale(.7 .52)"/>
+            <use href="#pine" transform="translate(68) scale(.6 .93)"/>
+            <use href="#pine" transform="translate(94 5) scale(.54 .72)"/>
+          </g>
+          <g id="frostpine">
+            <use href="#pine" fill="#07343c"/>
+            <path fill="#95d0da" d="M0-126l11 31-10-10-5 5 1-9-9 15zm-8 35 6-3-8 18 3-1-13 13zm-4 27 7-4-10 21-4-2-9 16zm-5 32 9-6-14 22-4-3-9 15z"/>
+            <path fill="#317883" d="M4-85l6 7 4 1 6 13-11-7zm4 25 8 5 10 21-14-13zm2 26 10 6L34-2 17-16z"/>
+          </g>
+          <g id="bulb">
+            <circle r="13" fill="url(#halo)"/>
+            <circle r="3.2" fill="#ffec94"/><circle cy="-.5" r="1.8" fill="#ffffe8"/>
+          </g>
+          <g id="bauble">
+            <path d="M-2-9h4v5h-4z" fill="#ffd562"/>
+            <circle r="7" fill="#bd2c30"/><circle cy="-1" r="6" fill="#fc5641"/>
+            <circle cx="-2" cy="-3" r="1.8" fill="#ffcdc0"/>
+          </g>
+          <g id="window">
+            <circle r="42" fill="url(#halo)"/>
+            <rect x="-11" y="-14" width="22" height="28" fill="url(#firelight)" stroke="#42252a" stroke-width="3"/>
+            <path d="M0-14V14M-11 0h22" stroke="#71372b" stroke-width="2"/>
+            <path d="M-15 15h30" stroke="#d8faff" stroke-width="4"/>
+          </g>
+        </defs>
+        <g mask="url(#horizon)">
+          <!-- Stars, moon and distant ridgelines -->
+          <path class="sky" d="M0-300h1250v720H0z" fill="url(#starlight)" opacity=".75"/>
+          <g fill="#ffe8a2">
+            <use href="#spark" x="287" y="165"/><use href="#spark" x="483" y="99"/>
+            <use href="#spark" x="742" y="77"/><use href="#spark" x="550" y="40"/>
+            <use href="#spark" x="229" y="78"/><use href="#spark" x="719" y="175"/>
+            <use href="#spark" x="855" y="132"/>
+          </g>
+          <circle cx="355" cy="113" r="85" fill="url(#halo)" opacity=".35"/>
+          <path d="M363 81a35 35 0 1 0 24 51 33 33 0 0 1-24-51" fill="#fff3c4"/>
+          <path fill="#276475" d="M40 328 165 222l34 21 65-57 84 65 61-46 20 11 76-73 100 101 60-24 90-85 109 86 152-100 167 139 67 4v166H40z"/>
+          <path fill="#6faebf" d="m393 251 112-108-7 30-20 5-17 26-10-1zm293-51 69-65-9 35-19 5-9 15-3-6zm-475 33 53-47-2 24-12-2-7 13zm749-73 56-39-19 31-16-6z"/>
+          <path fill="#9bced3" d="m465 181 40-38 33 33-24-12 5 15-17-13-18 12 2-7zm257-15 33-31 36 28-30-12-5 14-6-14z"/>
+          <path fill="#134858" d="M0 322q170-135 315-64t228 11q125-120 238-63t224 24q137-66 245 9v191H0z"/>
+          <g fill="#103d4a">
+            <use href="#grove" transform="translate(99 319) scale(1.25 1.02)"/>
+            <use href="#grove" transform="translate(220 326) scale(1.1 .9)"/>
+            <use href="#grove" transform="translate(335 330) scale(1.1 .65)"/>
+            <use href="#grove" transform="translate(454 323) scale(1.05 .93)"/>
+            <use href="#grove" transform="translate(580 300) scale(1.16 1.1)"/>
+            <use href="#grove" transform="translate(695 290) scale(1.18 .96)"/>
+            <use href="#grove" transform="translate(814 302) scale(1.6 1.4)"/>
+            <use href="#grove" transform="translate(977 308) scale(1.6 1.2)"/>
+          </g>
+          <path fill="#448d9d" d="M0 334Q186 278 300 317T570 325Q891 240 1250 315V430H0z"/>
+          <path fill="#addde7" d="M0 350Q180 300 326 332T650 329Q977 215 1250 343V430H0z"/>
+          <use href="#frostpine" transform="translate(220 350) scale(1.04 1.19)"/>
+          <use href="#frostpine" transform="translate(263 349) scale(.69 .86)"/>
+          <use href="#frostpine" transform="translate(725 333) scale(1.13 1.32)"/>
+          <use href="#frostpine" transform="translate(789 326) scale(1.5 1.93)"/>
+          <use href="#frostpine" transform="translate(896 307) scale(.9 1.14)"/>
+          <path fill="url(#snow)" d="M0 430v-68Q190 305 404 357T832 325Q1040 254 1250 340v90z"/>
+          <!-- Cabin, chimney smoke and the path through the snow -->
+          <path fill="#d3f0ff" opacity=".42" d="M348 249c-26-30 19-27-8-47-17-13-12-31 8-37-7 10-5 16 10 26 34 23-17 30-10 58"/>
+          <path fill="#532d2a" d="M310 297h101v61H310z"/>
+          <path fill="#995233" d="M400 300l40-47 40 47v58h-80z"/>
+          <path fill="none" stroke="#472629" stroke-width="3" opacity=".55" d="M311 317h168m-168 10h168m-168 10h168m-168 10h168m-168 10h168m-78-51h79m-66-11h52"/>
+          <path fill="#0c2a34" d="M293 313l50-62h97l54 62h-17l-37-45-39 45z"/>
+          <path fill="#8e482f" d="M336 239h20v38h-20z"/><path fill="#542931" d="M336 239h8v38h-8z"/>
+          <path fill="#e1faf8" d="M332 242v-7q12-4 28 0v7z"/>
+          <path fill="#92cddb" d="m293 304 43-54q3-4 10-4h94l-46 60z"/>
+          <path fill="#ebffff" d="m297 300 39-50q3-5 10-5h94l-14 15-74-2q-10 0-15 5l-33 37z"/>
+          <path d="M293 305h101l46-55 54 57" fill="none" stroke="#fff" stroke-width="10" style="stroke-linecap:round"/>
+          <path fill="#42262a" d="M421 315h25v46h-25z"/>
+          <path fill="url(#firelight)" d="M426 320h15v17h-15z"/>
+          <circle cx="441" cy="344" r="1.5" fill="#ffcc72"/>
+          <use href="#window" x="338" y="334"/><use href="#window" x="375" y="334"/>
+          <use href="#window" transform="translate(463 333) scale(.78)"/>
+          <use href="#window" transform="translate(440 290) scale(.56)"/>
+          <g transform="translate(0 312) scale(.73)">
+            <use href="#bulb" x="423"/><use href="#bulb" x="447"/><use href="#bulb" x="471"/>
+            <use href="#bulb" x="495"/><use href="#bulb" x="519"/><use href="#bulb" x="543"/>
+            <use href="#bulb" x="559" y="-20"/><use href="#bulb" x="575" y="-39"/>
+            <use href="#bulb" x="591" y="-58"/><use href="#bulb" x="608" y="-65"/>
+            <use href="#bulb" x="625" y="-47"/><use href="#bulb" x="642" y="-29"/>
+            <use href="#bulb" x="659" y="-11"/>
+          </g>
+          <path fill="#e8fbff" d="M166 373q105-30 249-14h43q59-17 142 12l-56 21-283 13z"/>
+          <path fill="#76b5ca" d="M426 359c-112 24 127 8 29 44l-93 12c196-48-72-29 64-56"/>
+          <path fill="#f6ffff" d="M0 430Q155 326 359 395t435-34q163-63 456-8v77z"/>
+          <path fill="#95d0df" d="M0 430Q219 374 338 406l109 24zm567 0q212-44 297-84 144-69 386-1v85z"/>
+          <use href="#frostpine" transform="translate(294 376) scale(.83 .92)"/>
+          <use href="#frostpine" transform="translate(254 385) scale(.58 .63)"/>
+          <use href="#frostpine" transform="translate(854 384) scale(1.58 2.09)"/>
+          <!-- Christmas tree and lights -->
+          <g transform="translate(612 0)">
+            <ellipse cy="380" rx="115" ry="10" fill="#528faa" opacity=".65"/>
+            <path d="M-15 332h30v49h-30z" fill="#43332a"/>
+            <path fill="#022c29" d="M0 95l51 98-14 6 41 54-23 6 48 57-29 1 50 42q-116 38-248 0l47-45-19-1 42-63-17-3 36-52z"/>
+            <g fill="url(#fir)">
+              <path d="M0 200Q54 304 125 354q-35 10-66 1l8 8q-43 0-67-13-21 13-77 14l13-12q-28 9-61 2 74-51 125-154"/>
+              <path d="M0 163q57 103 101 140-39 15-65 1l8 8q-53 1-65-7-40 14-84-1 58-56 105-141"/>
+              <path d="M0 126q32 72 78 121-26 7-50 1l10 8q-32 1-46-5-34 11-74-4 45-39 82-121"/>
+              <path d="M0 87q16 55 57 104-26 5-51-4l7 7q-30 5-67-1Q-15 145 0 87"/>
+            </g>
+            <g fill="#6cb36f" opacity=".7">
+              <path d="M-54 193Q-13 139 0 87l-7 52 8-5-19 32 3-12-18 26 3-11zm-28 54 43-61 14 2-21 30 12-5-35 30zm-23 57 47-60 11 5-24 34 2-13zM-125 354l54-54 10 6-27 30 3-11z"/>
+            </g>
+            <g fill="url(#snow)">
+              <path d="M0 87q7 25 22 54l-20-16 3 11-13-10-17 23zM-55 192l26-36-6 20 12-4q-21 22-32 20m85-31 28 31-17-6zm-112 86 34-47-8 23 10-4q-17 27-36 28m131-38 30 38-22-11zm-154 96 37-45-9 24 13-8q-15 24-41 29m170-39 37 37-23-8zm-192 89 41-44-8 23 11-3q-21 23-44 24m202-53 50 52-25-7z"/>
+            </g>
+            <g stroke="#f2b448" stroke-width="1.8" fill="none">
+              <path d="M-29 151q26 25 66 20M-50 213q51 12 93-22M-64 244q64 40 137 30M-91 329q111 16 175-35M-21 364q68-8 114-38"/>
+            </g>
+            <use href="#bulb" x="-28" y="152"/><use href="#bulb" x="-9" y="164"/>
+            <use href="#bulb" x="13" y="170"/><use href="#bulb" x="36" y="171"/>
+            <use href="#bulb" x="-49" y="213"/><use href="#bulb" x="-26" y="216"/>
+            <use href="#bulb" x="-2" y="213"/><use href="#bulb" x="22" y="205"/><use href="#bulb" x="42" y="192"/>
+            <use href="#bulb" x="-63" y="245"/><use href="#bulb" x="-42" y="256"/>
+            <use href="#bulb" x="-20" y="265"/><use href="#bulb" x="4" y="271"/>
+            <use href="#bulb" x="28" y="275"/><use href="#bulb" x="51" y="276"/><use href="#bulb" x="72" y="274"/>
+            <use href="#bulb" x="-90" y="329"/><use href="#bulb" x="-64" y="332"/>
+            <use href="#bulb" x="-38" y="333"/><use href="#bulb" x="-12" y="331"/>
+            <use href="#bulb" x="13" y="327"/><use href="#bulb" x="38" y="320"/>
+            <use href="#bulb" x="62" y="309"/><use href="#bulb" x="83" y="295"/>
+            <use href="#bulb" x="-20" y="364"/><use href="#bulb" x="5" y="360"/>
+            <use href="#bulb" x="29" y="354"/><use href="#bulb" x="51" y="347"/>
+            <use href="#bulb" x="73" y="337"/><use href="#bulb" x="92" y="327"/>
+            <use href="#bauble" x="2" y="148"/><use href="#bauble" x="-18" y="189"/>
+            <use href="#bauble" x="40" y="228"/><use href="#bauble" x="-31" y="238"/>
+            <use href="#bauble" x="-54" y="287"/><use href="#bauble" x="14" y="300"/>
+            <use href="#bauble" x="57" y="298"/><use href="#bauble" x="-45" y="352"/>
+            <use href="#bauble" x="81" y="352"/>
+            <g fill="#ffe990">
+              <use href="#spark" x="12" y="236"/><use href="#spark" x="-17" y="304"/>
+              <use href="#spark" x="-77" y="320"/><use href="#spark" x="51" y="334"/>
+            </g>
+            <circle cy="83" r="65" fill="url(#halo)"/>
+            <path fill="#ffd04c" d="m0 54 8 20 22 1-17 14 6 21-19-12-19 12 6-21-17-14 22-1z"/>
+            <path fill="#fff4b8" d="M0 54v30l8-10zm0 30 30-9-17 14zm0 0 19 26L0 98zm0 0-19 26 6-21zm0 0-30-9 22-1z"/>
+          </g>
+          <!-- Foreground snow -->
+          <path fill="#e5f9ff" d="M622 430q160-84 323-61l305 12v49z"/>
+          <use href="#frostpine" transform="translate(113 440) scale(1.7 1.84)"/>
+          <use href="#frostpine" transform="translate(190 443) scale(1.15 1.26)"/>
+          <use href="#frostpine" transform="translate(785 447) scale(1.3 1.44)"/>
+          <use href="#frostpine" transform="translate(849 459) scale(1.8 2)"/>
+          <path d="M0 0h1250v430H0z" fill="url(#starlight)" transform="translate(49 7) scale(1.37)" opacity=".7"/>
+        </g>
+      </svg>
+      <div class="hero-inner">
+        <b class="season">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path id="ice" d="M12 0v24M8 3l4 4 4-4M8 21l4-4 4 4"/>
+            <use href="#ice" transform="rotate(60 12 12)"/><use href="#ice" transform="rotate(120 12 12)"/>
+          </svg>
+          Advent of Code 2026
+        </b>
+        <h1>CUDA-X Data Science <span>benchmarks</span></h1>
+        <p>How large does the input need to be before an NVIDIA L4 beats an Intel Xeon?</p>
+        <a class="download" href="" download="cuda-x-benchmarks.html">
+          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/>
+          </svg>
+          Download HTML
+        </a>
       </div>
-      <h1>CUDA-X Data Science benchmarks</h1>
-      <p>How large does the input need to be before an NVIDIA L4 beats an Intel Xeon?</p>
     </header>
     <nav class="sections" aria-label="Report sections">
       <a href="#top" aria-current="location"><span class="wide">Overview</span><span class="narrow">Top</span></a>
