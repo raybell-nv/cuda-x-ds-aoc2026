@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8)
 
 ## Day 1
 
@@ -452,3 +452,45 @@ after changing the batch to catch stale buffer reuse.
 Run `uv run benchmarks.py --day 7` for the examples and synthetic batches.
 The [saved samples](results/day07-l4.json) also include preparation and
 solve times on the original instructions.
+
+## Day 8
+
+The [string benchmark](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08)
+asks for 16 letters in both parts. Moving the start 100 trillion
+positions forward increased the fastest CPU median from **2.750 µs**
+to **2.916 µs**. Requesting more letters changed the comparison much
+more. At 65,536 letters, the L4 won both parts.
+
+### 1. Show how to test large indices in CuPy kernels
+
+The [CuPy kernel](day08.py) estimates which reversed slice contains
+each letter using a square root. At large positions, a floating-point
+estimate can land on the wrong side of a slice boundary. The kernel
+checks both boundaries with 64-bit integer arithmetic before reading
+the seed. A one-position error can change the rest of the lookup.
+
+**Include a boundary test in the CuPy indexing examples.** Compare
+the kernel against Python’s exact integer square root for the last
+letter of a slice and the first letter of the next. Show how to test
+positions above 2⁵³ with tiny input and output arrays. The
+[replay test](tests/test_day08.py) also changes the seed and position
+between calls to catch accidental reuse of old inputs.
+
+### 2. Measure the cost of a separate gather in cuDF
+
+In Part 2, generating indices in CuPy and gathering bytes with
+`Series.take` in cuDF took **1.921 ms** on the original input.
+The fused CuPy kernel took **20.995 µs**. At 4,194,304 letters, the
+two paths took **5.664 ms** and **2.403 ms** respectively. Both
+returned the entire string to Python. These timings cover the full
+solve, including construction of the cuDF Series.
+
+**Benchmark gathering from a generated index sequence.** At the largest
+size the separate 32-bit index array occupies 16 MiB for a 4 MiB result.
+Compare a materialized index array, a generated index per thread and
+reuse of the same indices across several columns. Report peak temporary
+memory and time the gather separately from conversion back to Python.
+
+Run `uv run benchmarks.py --day 8` for the example and synthetic reads.
+The [timing samples](results/day08-l4.json) include both starting positions
+and a separate CuPy run with the seed and start already on the GPU.

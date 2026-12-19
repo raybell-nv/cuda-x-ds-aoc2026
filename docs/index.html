@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on seven tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid and calculate coordinates.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on eight tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns, sum reachable numbers, reconstruct a grid, calculate coordinates and read a growing string.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -135,6 +135,15 @@
       .location-demo:has([value=C]:checked) .midpoint { display: none; }
       .location-demo output { display: block; min-height: 2.9em; }
       .location-demo output span { display: block; }
+      .string-demo { align-self: start; font-size: .95rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+      .string-demo label { display: flex; align-items: center; gap: .6rem; font-weight: 700; }
+      .string-demo label span { min-width: 5.65rem; }
+      .string-demo input { flex: 1; min-width: 0; height: 2.75rem; cursor: pointer; accent-color: #568700; }
+      .string-demo output { display: block; }
+      .string-demo code { font-size: 1.05rem; font-weight: 700; }
+      .string-demo .sequence { display: block; padding: .45rem .6rem; margin: .25rem 0 .65rem; background: #f3f3f3; word-break: break-all; line-height: 1.6; }
+      .string-demo mark { color: #1a1a1a; background: #e6f4cf; border-bottom: 2px solid #568700; }
+      .string-demo .after mark { background: var(--green); border-color: #1a1a1a; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -177,8 +186,9 @@
         #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
         #feedback nav strong { width: 100%; }
       }
-      @media (max-height: 1170px) { #feedback nav { position: static; } }
-      @media screen and (max-width: 920px) {
+      @media (max-height: 1300px) { #feedback nav { position: static; } }
+      @media screen and (max-width: 1024px) {
+        .sections { gap: 1.45vw; }
         .sections .wide { display: none; }
         .sections .narrow { display: inline; }
       }
@@ -203,7 +213,7 @@
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
         .square-demo, .barcode-layout, .keypad-layout { display: block; }
-        .wiring-layout, .location-layout { grid-template-columns: 1fr; gap: 0; }
+        .wiring-layout, .location-layout, .string-layout { grid-template-columns: 1fr; gap: 0; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -212,12 +222,10 @@
         .zoom { display: block; margin: .5rem 0; padding: .4rem .7rem; font: inherit; font-size: .9rem; font-weight: 700; border: 1px solid #767676; background: white; color: inherit; cursor: pointer; }
         .zoom[aria-pressed="true"] + .plot svg { min-width: 830px; }
       }
-      @media screen and (max-width: 570px) {
+      @media screen and (max-width: 640px) {
         :root { --bar: 5rem; }
-        .sections { display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; font-size: clamp(.75rem, 3.8vw, 1rem); }
+        .sections { display: grid; grid-template-columns: repeat(4, 1fr) 1.45fr 1fr; text-align: center; font-size: clamp(.8rem, 3.8vw, 1rem); }
         .sections a { padding-block: .48rem; }
-        .sections a:nth-last-child(-n+3) { grid-column: span 2; }
-        .sections a:nth-last-child(2) { grid-column: span 4; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
@@ -252,6 +260,7 @@
       <a href="#day-05">Day 5</a>
       <a href="#day-06">Day 6</a>
       <a href="#day-07">Day 7</a>
+      <a href="#day-08">Day 8</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -304,6 +313,12 @@
               <td>Find two target points from a list of coordinates, offsets and midpoints. Work out which instructions each target needs.</td>
               <td data-label="Fastest · Part 1"><a href="#day-07-times">Numba</a><span class="time">4.100 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-07-times">Numba</a><span class="time">15.415 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-08">Day 8</a><span class="context">16 letters</span></th>
+              <td>Grow a string by appending reversed slices. Read a short section, then read another 100 trillion positions later.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-08-times">Numba</a><span class="time">2.750 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-08-times">Numba</a><span class="time">2.916 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -4904,6 +4919,107 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-08" aria-labelledby="day-08-title">
+        <h2 id="day-08-title">Day 8 · Reading a growing string</h2>
+        <nav class="links" aria-label="Day 8 sections">
+          <a href="#day-08-speedup">Speedup chart</a>
+          <a href="#day-08-times">Input timings</a>
+          <a href="#day-08-method">How it works</a>
+          <a href="#day-8">Day 8 feedback</a>
+        </nav>
+        <div class="string-layout">
+          <div>
+            <p>Start with a short string. At step <i>n</i>, copy <i>n</i> letters
+            starting at position <i>n</i>, counting from 1. Reverse the copy
+            and add it to the end. Try the steps with the seed <code>abcde</code>.</p>
+            <p><strong>Part 1.</strong> Read a given number of letters from a
+            starting position. In the example, step 11 brings the length to 71.
+            The eight letters starting at position 60 are <code>dceacbed</code>.</p>
+            <p><strong>Part 2.</strong> Move the start forward by 100 trillion positions.
+            The same example now gives <code>edebcaac</code>. Each new letter is a
+            copy, so we can trace its position back to the seed.</p>
+          </div>
+          <div class="string-demo" role="group" aria-label="Reverse and append letters" hidden>
+            <label><span>Step <b></b> of 11</span> <input type="range" min="1" max="11" value="3" aria-label="Step"></label>
+            <output aria-live="polite" aria-atomic="true">
+              <strong>Before</strong> · <span class="source-range"></span>
+              <code class="sequence before"><span></span><mark></mark><span></span></code>
+              <strong>After</strong> · <span class="added-range"></span>
+              <code class="sequence after"><span></span><mark></mark></code>
+              <span class="copy-rule"></span>
+            </output>
+          </div>
+        </div>
+        <p>On the original input, the 16 letters starting at position 1,454 are
+        <strong><code>hfdwnrcnqcdwnqhf</code></strong>. At position 100,000,000,001,454
+        they are <strong><code>rchfddcqnrchfnwd</code></strong>.</p>
+        <p>Single-threaded Numba read both short slices in <strong>under 3 µs each</strong>.
+        The L4 pulled ahead as the number of requested letters grew. At 4,194,304 letters,
+        CuPy reached <strong>3.58×</strong> the fastest CPU speed in Part 1 and
+        <strong>3.16×</strong> in Part 2, including the time to return the string.</p>
+        <figure id="day-08-speedup">
+          <table class="ratios">
+            <caption>GPU speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Letters</th><th scope="col">Part 1 · Original start</th><th scope="col">Part 2 · Shifted start</th></tr></thead>
+            <tbody>
+<!-- Begin day 8 -->
+<tr class="original"><th scope="row">16 · Input</th><td title="CPU 2.750 µs · GPU 18.217 µs"><span><i class="cpu" style="--bar-size:-45.463%"></i><b>0.15×</b></span></td><td title="CPU 2.916 µs · GPU 20.995 µs"><span><i class="cpu" style="--bar-size:-47.466%"></i><b>0.14×</b></span></td></tr>
+<tr><th scope="row">128</th><td title="CPU 2.741 µs · GPU 20.937 µs"><span><i class="cpu" style="--bar-size:-48.888%"></i><b>0.13×</b></span></td><td title="CPU 4.120 µs · GPU 19.161 µs"><span><i class="cpu" style="--bar-size:-36.958%"></i><b>0.22×</b></span></td></tr>
+<tr><th scope="row">1,024</th><td title="CPU 4.609 µs · GPU 19.272 µs"><span><i class="cpu" style="--bar-size:-34.400%"></i><b>0.24×</b></span></td><td title="CPU 7.308 µs · GPU 19.295 µs"><span><i class="cpu" style="--bar-size:-23.345%"></i><b>0.38×</b></span></td></tr>
+<tr><th scope="row">8,192</th><td title="CPU 19.666 µs · GPU 25.985 µs"><span><i class="cpu" style="--bar-size:-6.700%"></i><b>0.76×</b></span></td><td title="CPU 23.994 µs · GPU 20.856 µs"><span><i class="gpu" style="--bar-size:3.370%"></i><b>1.15×</b></span></td></tr>
+<tr><th scope="row">65,536</th><td title="CPU 130.254 µs · GPU 49.108 µs"><span><i class="gpu" style="--bar-size:23.455%"></i><b>2.65×</b></span></td><td title="CPU 143.955 µs · GPU 49.183 µs"><span><i class="gpu" style="--bar-size:25.823%"></i><b>2.93×</b></span></td></tr>
+<tr><th scope="row">524,288</th><td title="CPU 994.879 µs · GPU 282.320 µs"><span><i class="gpu" style="--bar-size:30.286%"></i><b>3.52×</b></span></td><td title="CPU 968.526 µs · GPU 313.288 µs"><span><i class="gpu" style="--bar-size:27.138%"></i><b>3.09×</b></span></td></tr>
+<tr><th scope="row">4,194,304</th><td title="CPU 7,707.485 µs · GPU 2,154.691 µs"><span><i class="gpu" style="--bar-size:30.646%"></i><b>3.58×</b></span></td><td title="CPU 7,590.028 µs · GPU 2,403.332 µs"><span><i class="gpu" style="--bar-size:27.651%"></i><b>3.16×</b></span></td></tr>
+<!-- End day 8 -->
+            </tbody>
+          </table>
+          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
+          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
+          Each doubling takes the same distance. The highlighted row shows the original input.
+          The other rows vary the length of a synthetic read. CPU and GPU times overlap
+          at 8,192 letters in Part 2.</figcaption>
+        </figure>
+        <h3 id="day-08-times">Median time on the original input</h3>
+        <table aria-label="Day 8 solve times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Python integer square roots</th><td>14.445</td><td>50.902</td></tr>
+            <tr><th scope="row">Numba, one thread copying runs</th><td><strong>2.750</strong></td><td><strong>2.916</strong></td></tr>
+            <tr><th scope="row">Numba, four threads tracing letters</th><td>77.528</td><td>81.945</td></tr>
+            <tr><th scope="row">CuPy indices and cuDF gather</th><td>1,919.576</td><td>1,920.758</td></tr>
+            <tr><th scope="row">Fused CuPy including upload</th><td>18.217</td><td>20.995</td></tr>
+            <tr><th scope="row">Fused CuPy with inputs on GPU</th><td>17.001</td><td>18.024</td></tr>
+          </tbody>
+        </table>
+        <p>The last row reuses the seed and starting position already on the GPU.
+        It still returns the full string to Python. The chart excludes that row.</p>
+        <h3 id="day-08-method">How to trace a letter back to the seed</h3>
+        <p><strong>Find the copy.</strong> After step <i>n</i> the string contains
+        the seed plus <code>n(n + 1) / 2</code> letters. In the original input,
+        the eight-letter seed grows to 1,439 letters after step 53 and 1,493
+        after step 54. So position 1,454 is the 15th letter added at step 54.</p>
+        <p><strong>Follow it backward.</strong> Step 54 copies positions 107 through
+        54 in descending order. Its 15th letter comes from position 93. Repeating
+        the calculation gives <code>1454 → 93 → 19 → 9 → 1</code>.
+        In Part 2 the first character comes from step 14,142,136 and takes just
+        six jumps to reach position 2 of the seed.</p>
+        <p><strong>Read a whole range.</strong> Neighboring letters in one copy
+        stay together until they cross a step boundary. Single-threaded Numba
+        tracks the direction of each run and reverses it on every jump. On long
+        reads it builds a prefix of up to 16,384 bytes to shorten the search.
+        Parallel Numba and CuPy trace individual letters. The cuDF version uses
+        CuPy to compute indices, then gathers the corresponding seed bytes.</p>
+        <p>Each median covers 11 solves after three warm-ups. The chart includes
+        input staging, upload, synchronization, returning every letter and decoding
+        the result as a Python string. It excludes parsing, compilation, reusable
+        buffer allocation, CUDA graph capture and answer checks. Synthetic reads use
+        an eight-letter seed generated with random seed 2026 and start at 1,500
+        or 100,000,000,001,500. Python was timed through 8,192 letters.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/8">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day08.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
@@ -4911,7 +5027,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
 including the upload. For graph problems, <strong>Day 5</strong> and <strong>Day 6</strong> show
 how cuGraph compares with custom searches in CuPy.</p>
-<h3 id="measured-days">Days 1–7 · Benchmarked on an NVIDIA L4</h3>
+<h3 id="measured-days">Days 1–8 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -4991,6 +5107,16 @@ how cuGraph compares with custom searches in CuPy.</p>
 <td>Find X by combining equations, even when other points have no unique position.</td>
 <td><strong>Numba</strong> isolated X at <strong>(12187, 14041)</strong> in <strong>15.415 µs</strong>. A custom <strong>CuPy</strong> kernel used one CUDA block per system to solve independent batches in parallel.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/8">Day 8, Part 1</a></td>
+<td>Append reversed slices to a seed string and read 16 letters at the requested position.</td>
+<td><strong>Numba</strong> traced neighboring letters together and returned <code>hfdwnrcnqcdwnqhf</code> in <strong>2.750 µs</strong>. <strong>CuPy</strong> can trace many positions in parallel.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/8#part2">Day 8, Part 2</a></td>
+<td>Move the start forward 100 trillion positions and read another 16 letters.</td>
+<td><strong>Numba</strong> returned <code>rchfddcqnrchfnwd</code> in <strong>2.916 µs</strong>. A fused <strong>CuPy</strong> kernel took <strong>20.995 µs</strong>. Generating a separate index array and gathering with <strong>cuDF</strong> took <strong>1.92 ms</strong>.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -5003,8 +5129,9 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-05-speedup">Day 5 reachability</a> scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch <strong>13.13×</strong> as fast as four-thread Numba in Part 1 and <strong>262.50×</strong> as fast in Part 2.</li>
 <li><a href="#day-06-speedup">Day 6 grid reconstruction</a> favored single-threaded Numba on the original 41 × 41 grid. The smallest tested grid where CuPy won both parts was <strong>161 × 161</strong>. On the 641 × 641 grid, CuPy reached <strong>10.33×</strong> for the center and <strong>5.95×</strong> for the coordinates.</li>
 <li><a href="#day-07-speedup">Day 7 coordinates</a> favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, <strong>4.70×</strong> in Part 1 and <strong>5.33×</strong> in Part 2. These measurements start after parsing and include upload.</li>
+<li><a href="#day-08-speedup">Day 8 string reads</a> favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was <strong>65,536 letters</strong>. At 4,194,304 letters, CuPy reached <strong>3.58×</strong> and <strong>3.16×</strong>, including the return of the entire string.</li>
 </ul>
-<h3 id="suggested-days">Days 8–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 9–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -5016,11 +5143,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/8">Day 8</a></td>
-<td>Repeatedly append reversed slices of a seed string, then read a specified substring.</td>
-<td><strong>CuPy</strong> can trace the requested character positions back to the seed in parallel, avoiding construction of the entire string.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/9">Day 9</a></td>
 <td>Deduce damaged circuit traces from neighboring tiles and sum the position-weighted print times of known traces.</td>
@@ -5084,11 +5206,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-7">Day 7 feedback</a></strong>
           <a href="#day-7-cudf">Coordinates in cuDF</a>
           <a href="#day-7-cupy">Coordinates in CuPy</a>
+          <strong><a href="#day-8">Day 8 feedback</a></strong>
+          <a href="#day-8-cupy">String queries in CuPy</a>
+          <a href="#day-8-cudf">String queries in cuDF</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -5557,23 +5682,57 @@ after changing the batch to catch stale buffer reuse.</p>
 <p>Run <code>uv run benchmarks.py --day 7</code> for the examples and synthetic batches.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">saved samples</a> also include preparation and
 solve times on the original instructions.</p>
+<h3 id="day-8">Day 8</h3>
+<p>The <a href="#day-08">string benchmark</a>
+asks for 16 letters in both parts. Moving the start 100 trillion
+positions forward increased the fastest CPU median from <strong>2.750 µs</strong>
+to <strong>2.916 µs</strong>. Requesting more letters changed the comparison much
+more. At 65,536 letters, the L4 won both parts.</p>
+<h4 id="day-8-cupy">1. Show how to test large indices in CuPy kernels</h4>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day08.py">CuPy kernel</a> estimates which reversed slice contains
+each letter using a square root. At large positions, a floating-point
+estimate can land on the wrong side of a slice boundary. The kernel
+checks both boundaries with 64-bit integer arithmetic before reading
+the seed. A one-position error can change the rest of the lookup.</p>
+<p><strong>Include a boundary test in the CuPy indexing examples.</strong> Compare
+the kernel against Python’s exact integer square root for the last
+letter of a slice and the first letter of the next. Show how to test
+positions above 2⁵³ with tiny input and output arrays. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day08.py">replay test</a> also changes the seed and position
+between calls to catch accidental reuse of old inputs.</p>
+<h4 id="day-8-cudf">2. Measure the cost of a separate gather in cuDF</h4>
+<p>In Part 2, generating indices in CuPy and gathering bytes with
+<code>Series.take</code> in cuDF took <strong>1.921 ms</strong> on the original input.
+The fused CuPy kernel took <strong>20.995 µs</strong>. At 4,194,304 letters, the
+two paths took <strong>5.664 ms</strong> and <strong>2.403 ms</strong> respectively. Both
+returned the entire string to Python. These timings cover the full
+solve, including construction of the cuDF Series.</p>
+<p><strong>Benchmark gathering from a generated index sequence.</strong> At the largest
+size the separate 32-bit index array occupies 16 MiB for a 4 MiB result.
+Compare a materialized index array, a generated index per thread and
+reuse of the same indices across several columns. Report peak temporary
+memory and time the gather separately from conversion back to Python.</p>
+<p>Run <code>uv run benchmarks.py --day 8</code> for the example and synthetic reads.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">timing samples</a> include both starting positions
+and a separate CuPy run with the seed and start already on the GPU.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all seven days</h2>
+        <h2 id="run-title">Run benchmarks for all eight days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves ten reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        and saves eleven reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
         in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
-        the Day 6 connections in <code>inputs/day06.txt</code> and the Day 7 location
-        instructions in <code>inputs/day07.txt</code>.</p>
+        the Day 6 connections in <code>inputs/day06.txt</code>, the Day 7 location
+        instructions in <code>inputs/day07.txt</code> and the Day 8 seed, start and length
+        in <code>inputs/day08.txt</code>.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
@@ -5744,6 +5903,38 @@ solve times on the original instructions.</p>
             : "";
         }
         demo.addEventListener("input", update);
+        update();
+        demo.hidden = false;
+      })();
+
+      // Only the small example is expanded for the step picker.
+      (() => {
+        const demo = document.querySelector(".string-demo");
+        const step = demo.querySelector("input");
+        const before = demo.querySelector(".before");
+        const after = demo.querySelector(".after");
+        function update() {
+          const n = step.valueAsNumber;
+          let text = "abcde";
+          for (let i = 1; i < n; ++i) {
+            text += [...text.slice(i - 1, 2 * i - 1)].reverse().join("");
+          }
+          const source = text.slice(n - 1, 2 * n - 1);
+          const added = [...source].reverse().join("");
+          demo.querySelector("b").textContent = n;
+          before.firstElementChild.textContent = text.slice(0, n - 1);
+          before.querySelector("mark").textContent = source;
+          before.lastElementChild.textContent = text.slice(2 * n - 1);
+          after.firstElementChild.textContent = text;
+          after.querySelector("mark").textContent = added;
+          demo.querySelector(".source-range").textContent = n === 1
+            ? "Copy position 1" : `Copy positions ${n}–${2 * n - 1}`;
+          demo.querySelector(".added-range").textContent = n === 1
+            ? "Append at position 6" : `Append at positions ${text.length + 1}–${text.length + n}`;
+          demo.querySelector(".copy-rule").textContent =
+            `Reversing “${source}” adds “${added}” for a total of ${text.length + n} letters.`;
+        }
+        step.addEventListener("input", update);
         update();
         demo.hidden = false;
       })();

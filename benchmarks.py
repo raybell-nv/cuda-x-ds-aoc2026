@@ -100,7 +100,7 @@ def run_day1(folder):
 
 def run(folder, day=None):
     reports = run_day1(folder) if day in (None, 1) else {}
-    for number in range(2, 8):
+    for number in range(2, 9):
         if day is None or day == number:
             script = f"day{number:02d}"
             path = ROOT / "inputs" / f"{script}.txt"
@@ -111,7 +111,7 @@ def run(folder, day=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--day", type=int, choices=range(1, 8), help="Run one day only")
+    parser.add_argument("--day", type=int, choices=range(1, 9), help="Run one day only")
     parser.add_argument("--output", type=Path, default=ROOT / "inputs/recheck")
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:

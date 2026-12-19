@@ -70,6 +70,9 @@ class TestSite(unittest.TestCase):
     def test_day07_timings(self):
         self.check_timings(7, ([10185, 13797], [12, 24]))
 
+    def test_day08_timings(self):
+        self.check_timings(8, ("dceacbed", "edebcaac"))
+
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
         chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(
@@ -107,9 +110,12 @@ class TestSite(unittest.TestCase):
                         self.assertEqual(value, prep["median_us"][method])
                         self.assertIn(f">{value:,.3f}<", section)
                 answer = row["answer"]
-                label = (
-                    str(tuple(answer)) if isinstance(answer, list) else f"{answer:,}"
-                )
+                if isinstance(answer, list):
+                    label = str(tuple(answer))
+                elif isinstance(answer, str):
+                    label = answer
+                else:
+                    label = f"{answer:,}"
                 self.assertIn(label, section)
                 for value in times.values():
                     self.assertIn(f">{value:,.3f}<", section)

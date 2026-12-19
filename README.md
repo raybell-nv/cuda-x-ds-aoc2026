@@ -11,6 +11,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 5** | Sum the distinct numbers reachable from zero, first with three presses and then with a four-digit display. | [Parts 1 and 2](#day-5-reachable-numbers) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05-speedup) |
 | **Day 6** | Find the center of a square grid from its connections. Use three known positions to locate a fourth point. | [Parts 1 and 2](#day-6-reconstructing-a-grid) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06-speedup) |
 | **Day 7** | Use coordinates, offsets and midpoints to locate two targets. Some points have several definitions. | [Parts 1 and 2](#day-7-calculating-coordinates) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07-speedup) |
+| **Day 8** | Append reversed slices of a string. Read 16 letters, then read another 16 starting 100 trillion positions later. | [Parts 1 and 2](#day-8-reading-a-growing-string) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -82,21 +83,21 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all seven days with [uv](https://docs.astral.sh/uv/).
+run all eight days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves ten reports to
+Sirius extension, checks the answers and saves eleven reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
 the keypad buttons in `inputs/day05.txt`, the wiring list in
-`inputs/day06.txt` and the location instructions in `inputs/day07.txt`.
-Use `--day` with a number from 1 to 7
-to run one day in the same environment.
+`inputs/day06.txt`, the location instructions in `inputs/day07.txt` and the
+string parameters in `inputs/day08.txt`. Use `--day` with a number from
+1 to 8 to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -465,6 +466,51 @@ with a local input, use `uv run day07.py --input inputs/day07.txt --sizes`.
 The public example includes only the first target. A separate four-line
 example checks Part 2.
 
+## Day 8. Reading a growing string
+
+[Problem](https://adventofcode.com/2026/day/8) · [Solver](day08.py) ·
+[Interactive example and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08) ·
+[Timing samples](results/day08-l4.json) · [Day 8 feedback](feedback.md#day-8)
+
+At step `n`, append a reversed copy of the letters at positions `n`
+through `2n − 1`, counting from 1. Read 16 letters at the specified
+position. In Part 2, add 100 trillion to the starting position.
+
+| Task | Start | Answer | Numba | CuPy with upload |
+| --- | ---: | --- | ---: | ---: |
+| Part 1 | 1,454 | `hfdwnrcnqcdwnqhf` | 2.750 µs | 18.217 µs |
+| Part 2 | 100,000,000,001,454 | `rchfddcqnrchfnwd` | 2.916 µs | 20.995 µs |
+
+**Trace the source.** After step `n`, the string contains the seed
+and `n(n + 1) / 2` additional letters. Find the first step whose length
+reaches the requested position. With a zero-based offset `j` in that
+step, the source position is `2n − 1 − j` in one-based coordinates.
+Repeat until the position lies in the seed. The first letter in Part 2
+takes six jumps. The compiled methods check the integer block boundaries
+after estimating the step with a square root.
+
+**Compare implementations.** Single-threaded Numba copies adjacent
+letters together and caches up to 16 KiB of the beginning of the string
+for longer reads. Parallel Numba and the custom CuPy kernel trace each
+letter independently. A second GPU path generates 32-bit indices in
+CuPy and uses `cuDF.Series.take` to gather the seed bytes.
+
+Synthetic reads start at 1,500 or 100,000,000,001,500 in a string with
+an eight-letter seed generated using random seed 2026. The shortest tested
+length where CuPy won both parts was 65,536. At 4,194,304 letters the
+speedups reached **3.58×** and **3.16×**.
+
+The chart compares the lowest median on each processor over 11 timed
+solves after three warm-ups. Each solve returns a complete Python string.
+GPU timings include staging, upload, synchronization, download and decoding.
+Parsing, compilation, reusable buffers, CUDA graph capture and answer
+checks are excluded. Python was timed through 8,192 letters. Longer reads
+were checked against copies from an independently expanded prefix.
+
+Run `uv run benchmarks.py --day 8` on the GPU host. Save the three input
+lines in `inputs/day08.txt` to include your input. To check just the
+example and input on the CPU, use `uv run day08.py --input inputs/day08.txt --sizes`.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -475,14 +521,15 @@ page. Use the navigation links to share a section such as
 [Day 4](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04),
 [Day 5](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05),
 [Day 6](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06),
-[Day 7](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07) or the
+[Day 7](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07),
+[Day 8](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–7](results/), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–8](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.
