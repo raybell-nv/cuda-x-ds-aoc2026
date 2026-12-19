@@ -954,7 +954,6 @@ page. Use the navigation links to share a section such as
 [Day 11](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11),
 [Day 12](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
-Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.

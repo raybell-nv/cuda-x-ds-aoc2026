@@ -33,9 +33,6 @@
       .season svg { width: 1.55rem; color: #a0db40; }
       header h1 span { display: block; color: #91d320; }
       header p { max-width: min(44vw, 29rem); margin: 1rem 0 1.4rem; font-size: clamp(1rem, 1.5vw, 1.16rem); line-height: 1.45; color: #deedef; }
-      .download { display: inline-flex; align-items: center; gap: .65rem; padding: .7rem 1.1rem; background: var(--green); color: #081613; font-size: .96rem; font-weight: 700; text-decoration: none; }
-      .download svg { width: 1.15rem; }
-      .download:hover, .download:focus-visible { background: #96d930; text-decoration: none; outline-color: white; }
       .sections { position: sticky; top: 0; background: white; display: flex; gap: .68rem; align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
@@ -406,7 +403,7 @@
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
-        nav, footer, .links, header svg, .download, .overview-chart figcaption, main > section::before, #overview th[scope=row] a::before, .overview-links a, .query-choice, #data-processing legend { display: none !important; }
+        nav, footer, .links, header svg, .overview-chart figcaption, main > section::before, #overview th[scope=row] a::before, .overview-links a, .query-choice, #data-processing legend { display: none !important; }
         header, header h1 span, header p { background: none; color: inherit; }
         .hero-inner, main { width: 100%; }
         .hero-inner { padding: 0; }
@@ -628,12 +625,6 @@
         </b>
         <h1>CUDA-X Data Science <span>benchmarks</span></h1>
         <p>How large does the input need to be before an NVIDIA L4 beats an Intel Xeon?</p>
-        <a class="download" href="" download="cuda-x-benchmarks.html">
-          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/>
-          </svg>
-          Download HTML
-        </a>
       </div>
     </header>
     <nav class="sections" aria-label="Report sections">
@@ -7243,7 +7234,6 @@ include graph sizes and timings, the synchronized profile and all six batch size
       <footer class="links">
         <a href="#top">Back to top</a>
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/feedback.md">View feedback on GitHub</a>
-        <a href="" download="cuda-x-benchmarks.html">Download HTML</a>
       </footer>
     </main>
     <script>
