@@ -59,6 +59,65 @@ class TestSite(unittest.TestCase):
                 self.assertTrue(ref.startswith("#"), ref)
                 self.assertIn(ref[1:], self.ids)
 
+    def test_data_processing_pairs(self):
+        report = json.loads(
+            (DOCS.parent / "results/data-processing-l4.json").read_text()
+        )
+        rows = report["results"]
+        self.assertEqual({row["day"] for row in rows}, {1, 4, 5})
+        self.assertTrue(report["settings"]["cudf_pandas"]["accelerator_loaded"])
+        self.assertTrue(report["settings"]["cudf_pandas"]["fail_on_fallback"])
+        self.assertTrue(report["settings"]["polars_gpu"]["raise_on_fail"])
+        self.assertFalse(report["settings"]["sirius"]["enable_duckdb_fallback"])
+        self.assertEqual(report["settings"]["sirius"]["verified_queries"], len(rows))
+        table = self.page.html.split("<!-- Begin Parquet -->")[1].split(
+            "<!-- End Parquet -->"
+        )[0]
+        published = re.findall(
+            r'<td data-label="[^"]+"[^>]*><b>([^<]+)</b><span>([^<]+)</span>', table
+        )
+        expected = []
+        for row in rows:
+            self.assertEqual(len(row["parquet_sha256"]), 2 if row["day"] == 4 else 1)
+            times = row["median_ms"]
+            for method, samples in row["samples_ns"].items():
+                self.assertEqual(len(samples), report["repeats"])
+                self.assertEqual(times[method], median(samples) / 1e6)
+            for cpu, gpu in (
+                ("pandas", "cudf"),
+                ("pandas", "cudf_pandas"),
+                ("polars_cpu", "polars_gpu"),
+                ("duckdb", "sirius"),
+            ):
+                expected.append(
+                    (
+                        f"{times[cpu] / times[gpu]:.2f}×",
+                        f"{times[cpu]:,.2f} → {times[gpu]:,.2f}",
+                    )
+                )
+        self.assertEqual(published, expected)
+
+    def test_allocator_controls(self):
+        root = DOCS.parent / "results"
+        main = json.loads((root / "data-processing-l4.json").read_text())
+        control = json.loads((root / "allocator-l4.json").read_text())
+        settings = control["settings"]
+        for suffix, resource in (
+            ("cuda", "CudaMemoryResource"),
+            ("pool", "PoolMemoryResource"),
+        ):
+            native = "cudf" if suffix == "cuda" else "cudf_pool"
+            self.assertEqual(settings[native]["memory_resource"], resource)
+            accel = settings["cudf_pandas_" + suffix]
+            self.assertEqual(accel["memory_resource"], resource)
+            self.assertTrue(accel["accelerator_loaded"] and accel["fail_on_fallback"])
+        for row, other in zip(main["results"], control["results"], strict=True):
+            for field in ("case", "day", "rows", "parquet_sha256", "expected"):
+                self.assertEqual(row[field], other[field])
+            for name, samples in other["samples_ns"].items():
+                self.assertEqual(len(samples), control["repeats"])
+                self.assertEqual(median(samples) / 1e6, other["median_ms"][name])
+
     def test_day04_timings(self):
         self.check_timings(4, (16, 16))
 

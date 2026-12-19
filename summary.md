@@ -1,5 +1,18 @@
 # Advent of Code 2026 with CUDA-X for Data Science
 
+**Moving a data processing pipeline to the GPU?** [Compare the same Parquet
+queries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing)
+in pandas, cuDF, cudf.pandas, Polars and DuckDB with Sirius. The original
+Day 4 query ran fastest on Polars CPU. On two million synthetic symbols,
+Sirius was fastest at 50.31 ms. The [maintainer notes](feedback.md#data-processing-feedback)
+cover key counts, memory allocation and grouped reductions.
+
+**Looking for the fastest solver?** The charts for Days 3–12 include
+compiled Numba loops alongside other CPU methods. A custom CUDA kernel
+can use a different algorithm. [Compare like-for-like operations and
+optimized solvers](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#comparisons)
+to see how the choice changes the result.
+
 On the original inputs, the largest GPU speedup came from **Day 3, Part 2**.
 CuPy counted squares at every orientation **53.68×** as fast as Numba,
 including the upload. **Days 5, 6, 9 and 10** compare cuGraph with custom
@@ -54,6 +67,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 ## Library guides
 
 [cuDF](https://docs.nvidia.com/cudf/latest/cudf/) ·
+[cudf.pandas](https://docs.nvidia.com/cudf/latest/cudf_pandas/) ·
 [CuPy](https://docs.cupy.dev/en/stable/) ·
 [cuGraph](https://docs.nvidia.com/cugraph/latest/) ·
 [cuOpt](https://docs.nvidia.com/cuopt/) ·

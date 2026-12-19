@@ -54,6 +54,9 @@
       }
       main > section > .links { margin: .9rem 0; }
       #overview { margin: 1.35rem 0 0; padding: 0; border: 0; }
+      .overview-links { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .6rem; margin-bottom: 1rem; }
+      .overview-links h2 { font-size: 1.5rem; }
+      .overview-links a { font-size: 1rem; font-weight: bold; color: #103c39; }
       #overview table { margin: 0; }
       #overview :is(td,th) { text-align: left; vertical-align: top; padding: .85rem .75rem; }
       #overview td:first-of-type { width: 52%; line-height: 1.5; }
@@ -224,6 +227,23 @@
       .ratios i { position: relative; display: block; height: .8rem; background: linear-gradient(to right, transparent calc(50% - .5px), #555 calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)); }
       .ratios i::before { content: ""; position: absolute; inset: .1rem auto .1rem calc(50% + min(0%, var(--bar-size))); width: max(var(--bar-size), calc(-1 * var(--bar-size))); background: var(--green); }
       .ratios i.cpu::before { background: #555; }
+      #data-processing { margin-top: 2.5rem; }
+      #data-processing fieldset { min-width: 0; padding: 0; margin: 1rem 0; border: 0; }
+      #data-processing legend { font-weight: 700; padding: 0; }
+      .query-choice { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+      .query-choice label { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; font-size: 1rem; cursor: pointer; }
+      .query-choice input { margin: 0; accent-color: #568700; }
+      #data-processing table { margin: .4rem 0; }
+      #data-processing thead th { background: #edf5f3; color: #103c39; }
+      #data-processing tbody th { font-weight: 700; }
+      #data-processing .faster { background: #f2f8e9; color: #244500; }
+      #data-processing table span { display: block; font-size: .88rem; font-weight: 400; margin-top: .16rem; color: #454545; }
+      @media screen {
+        #data-processing:has([name="query"]) .query-title,
+        #data-processing:has([value="1"]:checked) :is(tbody,.query-insights p):not(.query-1),
+        #data-processing:has([value="4"]:checked) :is(tbody,.query-insights p):not(.query-4),
+        #data-processing:has([value="5"]:checked) :is(tbody,.query-insights p):not(.query-5) { display: none; }
+      }
       #summary :is(th,td) { text-align: left; vertical-align: top; padding: .9rem .8rem; }
       #summary tr > :first-child { font-weight: 700; }
       #summary th:first-child { width: 13%; }
@@ -244,7 +264,13 @@
       #feedback td:not(:first-child) { white-space: nowrap; }
       @media screen and (max-width: 920px) {
         .breakdown, .breakdown tbody { display: block; }
-        .breakdown thead, #overview thead, #summary thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+        .breakdown thead, #overview thead, #summary thead, #data-processing thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+        #data-processing table, #data-processing tbody { display: block; }
+        #data-processing tbody tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule); padding: .6rem 0; }
+        #data-processing tbody th { grid-column: 1 / -1; }
+        #data-processing :is(td,tbody th) { text-align: left; padding: .45rem .35rem; border: none; }
+        #data-processing td::before { content: attr(data-label); display: block; font-size: .85rem; }
+        #data-processing table span { font-size: clamp(.75rem, 3.5vw, .88rem); }
         .breakdown tbody tr { display: grid; margin: 1rem 0; }
         .breakdown tbody th { background: #f5f5f5; font-weight: 700; border-bottom: 2px solid var(--green); }
         .breakdown tbody th::after { content: " rows"; }
@@ -317,7 +343,7 @@
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
-        nav, footer, .links, header svg, .download, .overview-chart figcaption, main > section::before, #overview th[scope=row] a::before { display: none !important; }
+        nav, footer, .links, header svg, .download, .overview-chart figcaption, main > section::before, #overview th[scope=row] a::before, .overview-links a, .query-choice, #data-processing legend { display: none !important; }
         header, header h1 span, header p { background: none; color: inherit; }
         .hero-inner, main { width: 100%; }
         .hero-inner { padding: 0; }
@@ -327,7 +353,8 @@
         main > section:not(#overview), #day-01 > article { break-before: page; }
         h2, h3, h4, summary { break-after: avoid; }
         table, figure, .findings, pre, tr { break-inside: avoid; }
-        #summary table { break-inside: auto; }
+        #summary table, #data-processing table { break-inside: auto; }
+        #data-processing table span { font-size: 8pt; }
         td, th { padding: .35rem; font-size: 9pt; }
         .chart span::after { inset-block: -.35rem; }
         pre { color: inherit; background: none; }
@@ -566,6 +593,10 @@
     </nav>
     <main>
       <section id="overview" aria-label="Fastest methods on the original inputs">
+        <div class="overview-links">
+          <h2>Fastest methods by day</h2>
+          <a href="#data-processing">Compare data processing libraries ↓</a>
+        </div>
         <table aria-label="Fastest methods and median times on the original inputs">
           <thead>
             <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">Fastest · Part 1</th><th scope="col">Fastest · Part 2</th></tr>
@@ -646,6 +677,150 @@
           </tbody>
         </table>
       </section>
+
+      <article id="data-processing" aria-labelledby="processing-title">
+        <h2 id="processing-title">Data processing with CUDA-X</h2>
+        <p>Each pair shows <b>CPU → GPU</b> in milliseconds. Green cells show a GPU speedup above 1×. Both cuDF columns use
+        pandas as the baseline. Polars and DuckDB each use their own CPU engine.</p>
+        <fieldset>
+          <legend>Choose a Parquet query</legend>
+          <div class="query-choice">
+            <label><input type="radio" name="query" value="1">Day 1 · Count IDs</label>
+            <label><input type="radio" name="query" value="4" checked>Day 4 · Join and group</label>
+            <label><input type="radio" name="query" value="5">Day 5 · Remove duplicates</label>
+          </div>
+          <div class="query-insights" aria-live="polite">
+            <p class="query-1"><strong>Day 1 · The number of distinct IDs matters.</strong>
+            With ten million rows, increasing the number of keys from 100 to one million
+            raised Polars CPU time from 66.66 to 535.47 ms. Polars GPU went from 38.52 to
+            44.98 ms. The same three IDs led both counts.</p>
+            <p class="query-4"><strong>Day 4 · The fastest engine and the biggest speedup differ.</strong>
+            On two million synthetic symbols, cuDF gained the most over its CPU counterpart
+            (54.38×). DuckDB with Sirius finished first at 50.31 ms. Polars CPU was fastest
+            on the original 20,000 symbols.</p>
+            <p class="query-5"><strong>Day 5 · Memory settings change the comparison.</strong>
+            At 10.24 million rows, cudf.pandas beat native cuDF with their default settings.
+            In a <a href="#data-processing-feedback">second run using matching device memory pools</a>,
+            the gap narrowed to 0.64 ms.</p>
+          </div>
+<!-- Begin Parquet -->
+<table aria-label="Parquet queries, CPU and GPU medians in milliseconds">
+<thead><tr><th scope="col">Input</th><th scope="col">cuDF</th><th scope="col">cudf.pandas</th><th scope="col">Polars GPU</th><th scope="col">DuckDB with Sirius</th></tr></thead>
+<tbody class="query-1">
+<tr class="query-title"><th colspan="5" scope="rowgroup">Day 1 · Count IDs</th></tr>
+<tr><th scope="row">Original · 1,993 rows<span>500 distinct IDs</span></th>
+<td data-label="cuDF"><b>0.20×</b><span>1.77 → 8.85</span></td>
+<td data-label="cudf.pandas"><b>0.10×</b><span>1.77 → 17.73</span></td>
+<td data-label="Polars GPU"><b>0.06×</b><span>1.30 → 22.55</span></td>
+<td data-label="DuckDB with Sirius"><b>0.12×</b><span>1.62 → 13.39</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 100,000 rows<span>100 distinct IDs</span></th>
+<td data-label="cuDF"><b>0.31×</b><span>3.38 → 10.97</span></td>
+<td data-label="cudf.pandas"><b>0.17×</b><span>3.38 → 19.68</span></td>
+<td data-label="Polars GPU"><b>0.12×</b><span>2.72 → 22.49</span></td>
+<td data-label="DuckDB with Sirius"><b>0.18×</b><span>2.38 → 13.56</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 10,000,000 rows<span>100 distinct IDs</span></th>
+<td data-label="cuDF" class="faster"><b>4.32×</b><span>122.62 → 28.36</span></td>
+<td data-label="cudf.pandas" class="faster"><b>3.15×</b><span>122.62 → 38.95</span></td>
+<td data-label="Polars GPU" class="faster"><b>1.73×</b><span>66.66 → 38.52</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>2.31×</b><span>45.18 → 19.52</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 10,000,000 rows<span>1,000,000 distinct IDs</span></th>
+<td data-label="cuDF" class="faster"><b>17.08×</b><span>823.30 → 48.20</span></td>
+<td data-label="cudf.pandas" class="faster"><b>15.30×</b><span>823.30 → 53.79</span></td>
+<td data-label="Polars GPU" class="faster"><b>11.90×</b><span>535.47 → 44.98</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>12.29×</b><span>301.37 → 24.51</span></td>
+</tr>
+</tbody>
+<tbody class="query-4">
+<tr class="query-title"><th colspan="5" scope="rowgroup">Day 4 · Join and group</th></tr>
+<tr><th scope="row">Example · 40 rows<span>310 after join</span></th>
+<td data-label="cuDF"><b>0.73×</b><span>15.52 → 21.22</span></td>
+<td data-label="cudf.pandas"><b>0.30×</b><span>15.52 → 52.29</span></td>
+<td data-label="Polars GPU"><b>0.03×</b><span>2.68 → 80.67</span></td>
+<td data-label="DuckDB with Sirius"><b>0.26×</b><span>4.45 → 17.01</span></td>
+</tr>
+<tr><th scope="row">Original · 20,000 rows<span>115,898 after join</span></th>
+<td data-label="cuDF" class="faster"><b>1.73×</b><span>40.18 → 23.26</span></td>
+<td data-label="cudf.pandas"><b>0.72×</b><span>40.18 → 55.42</span></td>
+<td data-label="Polars GPU"><b>0.19×</b><span>15.06 → 80.01</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>1.12×</b><span>21.45 → 19.11</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 100,000 rows<span>579,438 after join</span></th>
+<td data-label="cuDF" class="faster"><b>6.44×</b><span>168.55 → 26.18</span></td>
+<td data-label="cudf.pandas" class="faster"><b>3.02×</b><span>168.55 → 55.75</span></td>
+<td data-label="Polars GPU"><b>0.89×</b><span>71.01 → 79.54</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>3.87×</b><span>83.25 → 21.51</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 500,000 rows<span>2,900,288 after join</span></th>
+<td data-label="cuDF" class="faster"><b>22.57×</b><span>944.98 → 41.87</span></td>
+<td data-label="cudf.pandas" class="faster"><b>12.84×</b><span>944.98 → 73.62</span></td>
+<td data-label="Polars GPU" class="faster"><b>6.51×</b><span>528.98 → 81.26</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>14.55×</b><span>388.94 → 26.74</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 2,000,000 rows<span>11,600,964 after join</span></th>
+<td data-label="cuDF" class="faster"><b>54.38×</b><span>4,771.91 → 87.76</span></td>
+<td data-label="cudf.pandas" class="faster"><b>32.37×</b><span>4,771.91 → 147.44</span></td>
+<td data-label="Polars GPU" class="faster"><b>25.41×</b><span>2,589.29 → 101.89</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>30.05×</b><span>1,511.77 → 50.31</span></td>
+</tr>
+</tbody>
+<tbody class="query-5">
+<tr class="query-title"><th colspan="5" scope="rowgroup">Day 5 · Remove duplicates</th></tr>
+<tr><th scope="row">Example · 343 rows<span>1 keypad</span></th>
+<td data-label="cuDF"><b>0.68×</b><span>2.24 → 3.28</span></td>
+<td data-label="cudf.pandas"><b>0.36×</b><span>2.24 → 6.18</span></td>
+<td data-label="Polars GPU"><b>0.04×</b><span>1.04 → 27.57</span></td>
+<td data-label="DuckDB with Sirius"><b>0.14×</b><span>1.89 → 13.73</span></td>
+</tr>
+<tr><th scope="row">Original · 1,000 rows<span>1 keypad</span></th>
+<td data-label="cuDF"><b>0.64×</b><span>2.24 → 3.47</span></td>
+<td data-label="cudf.pandas"><b>0.42×</b><span>2.24 → 5.35</span></td>
+<td data-label="Polars GPU"><b>0.04×</b><span>1.10 → 27.98</span></td>
+<td data-label="DuckDB with Sirius"><b>0.12×</b><span>1.64 → 13.67</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 100,000 rows<span>100 keypads</span></th>
+<td data-label="cuDF" class="faster"><b>1.33×</b><span>5.70 → 4.28</span></td>
+<td data-label="cudf.pandas"><b>0.95×</b><span>5.70 → 5.99</span></td>
+<td data-label="Polars GPU"><b>0.19×</b><span>5.45 → 28.30</span></td>
+<td data-label="DuckDB with Sirius"><b>0.32×</b><span>4.49 → 13.82</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 1,024,000 rows<span>1,024 keypads</span></th>
+<td data-label="cuDF" class="faster"><b>8.46×</b><span>76.04 → 8.99</span></td>
+<td data-label="cudf.pandas" class="faster"><b>7.87×</b><span>76.04 → 9.66</span></td>
+<td data-label="Polars GPU" class="faster"><b>1.08×</b><span>36.02 → 33.42</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>2.14×</b><span>29.45 → 13.78</span></td>
+</tr>
+<tr><th scope="row">Synthetic · 10,240,000 rows<span>10,240 keypads</span></th>
+<td data-label="cuDF" class="faster"><b>18.93×</b><span>635.79 → 33.59</span></td>
+<td data-label="cudf.pandas" class="faster"><b>22.91×</b><span>635.79 → 27.76</span></td>
+<td data-label="Polars GPU" class="faster"><b>6.47×</b><span>334.93 → 51.78</span></td>
+<td data-label="DuckDB with Sirius" class="faster"><b>5.38×</b><span>135.06 → 25.12</span></td>
+</tr>
+</tbody>
+</table>
+<!-- End Parquet -->
+        </fieldset>
+        <p>Each median covers 11 warm runs with default memory settings, from existing Parquet files to the answer in Python.
+        Day 4 includes joining the symbols to a table of possible periods and grouping by slot.
+        Day 5 starts with the candidate displays already generated. These timings have a
+        different starting point from the puzzle solvers above.</p>
+        <nav class="links" aria-label="Data processing resources">
+          <a href="#comparisons">How to compare libraries</a>
+          <a href="#data-processing-feedback">Feedback for maintainers</a>
+          <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/data_processing.py">Benchmark script</a>
+          <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/data-processing-l4.json">Timings and versions</a>
+        </nav>
+        <h3 id="comparisons">Which CPU baseline should I use?</h3>
+        <p><strong>Switching libraries?</strong> Keep the operations the same. Compare pandas with
+        cuDF or <code>cudf.pandas</code>, and NumPy with CuPy. On <a href="#day-03-times">Day 3, Part 1</a>,
+        the same loop over four array slices took 1.58 ms in NumPy and 15.14 ms in CuPy.</p>
+        <p><strong>Optimizing the solver?</strong> Include compiled CPU implementations such as Numba.
+        On that same grid, the best Numba loop checked pairs of marked cells in 48.11 µs.
+        A custom CUDA kernel launched through CuPy packed bits and finished in 27.59 µs including
+        upload. The 1.74× speedup measures two optimized solutions. It includes a change in algorithm.</p>
+      </article>
 
       <section id="day-01" aria-labelledby="day-01-title">
         <h2 id="day-01-title">Day 1 · Counting IDs</h2>
@@ -4798,6 +4973,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         </table>
         <p>Only the last row skips packing and upload. It measures repeated solves on data already
         on the L4 and is excluded from the chart. A dash means the method was not timed.</p>
+        <p><strong>How the baseline changes Part 1.</strong> Using identical slices, NumPy was
+        9.56× faster than CuPy. With both methods packing rows on the CPU, the custom CuPy kernel
+        ran 8.74× as fast as four-thread Numba. Comparing the fastest tested solution on each
+        processor gives the chart’s 1.74×. <a href="#comparisons">Choosing a baseline</a></p>
         <h3 id="day-03-method">How the two approaches work</h3>
         <p><strong>CPU.</strong> NumPy compares four shifted slices of the grid. With only 7.8% of the
         cells marked, Numba can skip most of the work. For Part 1 it pairs marked cells in the
@@ -5801,6 +5980,17 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
+<p><strong>Moving a data processing pipeline to the GPU?</strong> <a href="#data-processing">Compare the same Parquet
+queries</a>
+in pandas, cuDF, cudf.pandas, Polars and DuckDB with Sirius. The original
+Day 4 query ran fastest on Polars CPU. On two million synthetic symbols,
+Sirius was fastest at 50.31 ms. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/feedback.md#data-processing-feedback">maintainer notes</a>
+cover key counts, memory allocation and grouped reductions.</p>
+<p><strong>Looking for the fastest solver?</strong> The charts for Days 3–12 include
+compiled Numba loops alongside other CPU methods. A custom CUDA kernel
+can use a different algorithm. <a href="#comparisons">Compare like-for-like operations and
+optimized solvers</a>
+to see how the choice changes the result.</p>
 <p>On the original inputs, the largest GPU speedup came from <strong>Day 3, Part 2</strong>.
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
 including the upload. <strong>Days 5, 6, 9 and 10</strong> compare cuGraph with custom
@@ -5952,6 +6142,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </ul>
 <h3 id="library-guides">Library guides</h3>
 <p><a href="https://docs.nvidia.com/cudf/latest/cudf/">cuDF</a> ·
+<a href="https://docs.nvidia.com/cudf/latest/cudf_pandas/">cudf.pandas</a> ·
 <a href="https://docs.cupy.dev/en/stable/">CuPy</a> ·
 <a href="https://docs.nvidia.com/cugraph/latest/">cuGraph</a> ·
 <a href="https://docs.nvidia.com/cuopt/">cuOpt</a> ·
@@ -5963,6 +6154,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 
       <section id="feedback" aria-labelledby="feedback-title">
         <nav aria-label="Feedback topics">
+          <strong><a href="#data-processing-feedback">Data processing</a></strong>
           <strong><a href="#day-1">Day 1 feedback</a></strong>
           <a href="#cudf">cuDF frequency counts</a>
           <a href="#cupy">CuPy kernels</a>
@@ -6012,6 +6204,88 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
 <p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a> · <a href="#day-10-feedback">Day 10 · Routing robots to shelters</a> · <a href="#day-11-feedback">Day 11 · Finding matching locations</a> · <a href="#day-12-feedback">Day 12 · Crossing a recursive maze</a></p>
+<h3 id="data-processing-feedback">Data processing feedback</h3>
+<p><strong>Keep the CPU library and the query visible beside each speedup.</strong> With
+default memory settings on two
+million synthetic Day 4 symbols, cuDF gained the most over its counterpart
+(54.38× versus pandas). DuckDB with Sirius returned the answer first
+(50.31 ms versus 87.76 ms for cuDF). On the original 20,000 symbols, Polars
+CPU finished first at 15.06 ms. These are warm Parquet queries on one L4
+and a four-vCPU Xeon host. The <a href="#data-processing">comparison</a>
+shows both times for each pair, including the original inputs.</p>
+<p><strong>cuDF and RMM · Record the allocator in benchmark output.</strong> In a
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/allocator-l4.json">second run</a> on byte-identical Parquet files,
+the 10.24 million Day 5 candidate rows exposed a difference in defaults.
+Native cuDF used <code>CudaMemoryResource</code> and took 33.83 ms. Accelerated
+pandas used <code>PrefetchResourceAdaptor</code> and took 28.30 ms. Matching the
+memory resource changed the comparison.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Day 5 memory resource</th>
+<th style="text-align:right" scope="col">cuDF</th>
+<th style="text-align:right" scope="col">cudf.pandas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct CUDA allocations</td>
+<td style="text-align:right">33.83 ms</td>
+<td style="text-align:right">34.43 ms</td>
+</tr>
+<tr>
+<td>Device memory pool</td>
+<td style="text-align:right">22.16 ms</td>
+<td style="text-align:right">21.52 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Include both matched configurations in performance tests and report
+pool initialization separately. The same pool reduced native cuDF time
+on two million Day 4 symbols from 93.36 to 47.23 ms, but the original
+20,000 symbols took 20.07 and 20.33 ms. The pool reserved 80% of free
+GPU memory before timing. This experiment measures steady-state latency
+on an otherwise idle L4. A shared GPU or a single cold query may behave
+differently. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#data-processing-with-cuda-x">commands</a>
+reproduce the default and matched configurations.</p>
+<p><strong>cuDF · Test the number of groups independently of the row count.</strong>
+At ten million rows, increasing distinct IDs from 100 to one million
+raised native cuDF time from 28.36 to 48.20 ms and pandas time from
+122.62 to 823.30 ms. The three most frequent IDs kept their positions
+and frequencies. The rest were spread evenly across the remaining IDs.
+The proposed <code>value_counts(sort=False).nlargest(3)</code> took 48.13 ms
+versus 48.20 ms for <code>value_counts()</code> and slicing at one million keys.
+The samples overlap. Benchmark counting and selection separately on
+resident columns before recommending the change. Include the 500-key
+original input, missing IDs and a tie at the cutoff in correctness tests.</p>
+<p><strong>cudf.pandas · Profile the join and reductions with fallback disabled.</strong>
+At 100,000 symbols the same <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/barcode_query.py">DataFrame operations</a>
+took 168.55 ms in pandas, 55.75 ms in accelerated pandas and 26.18 ms
+in native cuDF. Reproduce with <code>CUDF_PANDAS_FAIL_ON_FALLBACK=1</code>. Start
+with already loaded frames, profile the join and each of the three
+grouping steps separately, then add the two reads back. Preserve rows
+where every color is unknown. Their shortest valid period is one.</p>
+<p><strong>Polars GPU · Separate query setup from execution.</strong> The Day 4 join
+produced 310 rows on the example and 2,900,288 on the 500,000-symbol
+case. Polars GPU took 80.67 and 81.26 ms respectively. The CPU took
+2.68 and 528.98 ms. Compare building a new LazyFrame each call with
+collecting a reused plan. Expose translation, scan, join and aggregation
+times separately in profiles. A nearly flat total warrants investigation
+but cannot identify which stage dominates. Keep strict execution enabled.</p>
+<p><strong>Sirius · Publish a regression query with a join and multiple reductions.</strong>
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/barcode_query.py">SQL</a> joins on width and position, groups by three
+keys, rejects periods with conflicting colors and reduces to one scalar.
+At two million symbols the join produced 11,600,964 rows. DuckDB CPU
+took 1,511.77 ms and Sirius took 50.31 ms. Track peak temporary bytes and
+the number of rows after each group-by. Assert an answer of 813,061 and
+one GPU completion in the probe. A structured execution record would
+let callers check this without matching a log message.</p>
+<p>Run <code>uv run data_processing.py</code> on a compatible CUDA 13 host. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#data-processing-with-cuda-x">reproduction notes</a> describe
+what each input contains and the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/data-processing-l4.json">raw samples</a>
+include file hashes and execution checks. The Day 5 query starts after
+generating keypad values. Only compare it to other methods starting
+from the same table.</p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -6063,8 +6337,8 @@ all counts in frequency order.</p>
 </tbody>
 </table>
 <p>Profile Python dispatch, counting, sorting, and returning the result separately.
-Compare the current expression with
-<code>series.value_counts(sort=False).nlargest(3).index.to_numpy()</code> and try
+Repeat the <a href="#data-processing-feedback">Parquet comparison</a> on resident data
+with <code>series.value_counts(sort=False).nlargest(3).index.to_numpy()</code> and try
 <code>nsmallest(3)</code> for Part 2. If ranking contributes little, prioritize the
 overhead shared by both paths. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">synthetic timings</a>
 and <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">puzzle timings</a> cover the whole operation.</p>
@@ -6175,12 +6449,12 @@ Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.</p>
 <h4 id="reproduce">Reproduce the measurements</h4>
 <p>On a <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Linux machine with a compatible NVIDIA GPU</a>,
-run all three days from the repository root.</p>
+run all twelve days from the repository root.</p>
 <pre><code class="language-sh">uv run benchmarks.py
 </code></pre>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">runner</a> pins one Python 3.12 environment for all CPU
 and GPU measurements. It checks the Day 1 answers and verifies that Polars
-and DuckDB read identical Parquet files. It saves six reports in
+and DuckDB read identical Parquet files. It saves fifteen reports in
 <code>inputs/recheck/</code> for comparison with the published samples.</p>
 <p>The Intel Xeon and NVIDIA L4 tests used NumPy 2.4.6, pandas 3.0.6,
 CuPy 14.3.0, cuDF 26.12.0, Polars 2.1.0, cudf-polars 26.12.0,

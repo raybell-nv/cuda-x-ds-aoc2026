@@ -28,6 +28,7 @@ def render(markdown, *, guide=False):
         if guide
         else (
             "feedback-title",
+            "data-processing-feedback",
             "day-1",
             "cudf",
             "cupy",
@@ -115,6 +116,57 @@ def replace_block(page, start, end, content):
     return before + start + "\n" + content + end + after
 
 
+def processing_table(results):
+    """Read each speedup against the CPU library for that API."""
+    pairs = (
+        ("cuDF", "pandas", "cudf"),
+        ("cudf.pandas", "pandas", "cudf_pandas"),
+        ("Polars GPU", "polars_cpu", "polars_gpu"),
+        ("DuckDB with Sirius", "duckdb", "sirius"),
+    )
+    days = {1: "Count IDs", 4: "Join and group", 5: "Remove duplicates"}
+    headings = "".join(f'<th scope="col">{name}</th>' for name, _, _ in pairs)
+    output = [
+        '<table aria-label="Parquet queries, CPU and GPU medians in milliseconds">',
+        f'<thead><tr><th scope="col">Input</th>{headings}</tr></thead>',
+    ]
+    for day, title in days.items():
+        output.append(f'<tbody class="query-{day}">')
+        output.append(
+            f'<tr class="query-title"><th colspan="5" scope="rowgroup">Day {day} · {title}</th></tr>'
+        )
+        for row in results:
+            if row["day"] != day:
+                continue
+            times = row["median_ms"]
+            if day == 1:
+                detail = f"{row['keys']:,} distinct IDs"
+            elif day == 4:
+                detail = f"{row['joined_rows']:,} after join"
+            else:
+                detail = f"{row['keypads']:,} keypad" + (
+                    "s" if row["keypads"] != 1 else ""
+                )
+            label = {
+                "input": "Original",
+                "example": "Example",
+                "synthetic": "Synthetic",
+            }[row["case"]]
+            output.append(
+                f'<tr><th scope="row">{label} · {row["rows"]:,} rows<span>{detail}</span></th>'
+            )
+            for name, cpu, gpu in pairs:
+                speedup = times[cpu] / times[gpu]
+                faster = ' class="faster"' if speedup > 1 else ""
+                output.append(
+                    f'<td data-label="{name}"{faster}><b>{speedup:.2f}×</b>'
+                    f"<span>{times[cpu]:,.2f} → {times[gpu]:,.2f}</span></td>"
+                )
+            output.append("</tr>")
+        output.append("</tbody>")
+    return "\n".join([*output, "</table>"]) + "\n"
+
+
 def speedup_chart(results):
     """Compare the lowest host-to-answer median on each processor."""
     cases = {}
@@ -193,6 +245,13 @@ def main():
     guide = render("# CUDA-X libraries for all 12 days\n" + intro, guide=True)
     updated = replace_block(
         updated, "<!-- Begin summary -->", "<!-- End summary -->", guide
+    )
+    queries = json.loads((ROOT / "results/data-processing-l4.json").read_text())
+    updated = replace_block(
+        updated,
+        "<!-- Begin Parquet -->",
+        "<!-- End Parquet -->",
+        processing_table(queries["results"]),
     )
     chart = (ROOT / "docs/day-01-speedup.svg").read_text(encoding="utf-8")
     updated = replace_block(

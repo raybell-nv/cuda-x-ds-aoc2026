@@ -68,7 +68,7 @@ def polars_runner(env):
     return run
 
 
-def duckdb_runner(env):
+def duckdb_connections(env):
     import duckdb
 
     # Use a separate database for the CPU baseline so it never loads Sirius.
@@ -100,6 +100,36 @@ def duckdb_runner(env):
         enable_duckdb_fallback=False,
     )
 
+    return cpu, gpu
+
+
+def verify_sirius(gpu, solve, expected):
+    # Confirm a fresh completion for this exact query, outside the timer.
+    # The log also contains the text of this SELECT. Match only the event.
+    count_completions = (
+        "SELECT count(*) FROM duckdb_logs WHERE type = 'Sirius' "
+        "AND ends_with(message, 'Transparent GPU execution: query completed')"
+    )
+    gpu.execute("SET gpu_execution = false")
+    gpu.execute("SET enable_logging = true")
+    gpu.execute("SET logging_level = 'INFO'")
+    before = gpu.execute(count_completions).fetchone()[0]
+    gpu.execute("SET gpu_execution = true")
+    probe = solve()
+    if isinstance(probe, list):
+        probe = sorted(probe)
+    gpu.execute("SET gpu_execution = false")
+    completions = gpu.execute(count_completions).fetchone()[0] - before
+    gpu.execute("SET enable_logging = false")
+    if completions != 1 or probe != expected:
+        raise RuntimeError(f"Unverified Sirius execution: {completions=}, {probe=}")
+    gpu.execute("SET gpu_execution = true")
+    return completions
+
+
+def duckdb_runner(env):
+    cpu, gpu = duckdb_connections(env)
+
     def run(path, ids, expected, repeats):
         filename = str(path).replace("'", "''")
         sql = (
@@ -110,24 +140,7 @@ def duckdb_runner(env):
         def solve(connection):
             return [row[0] for row in connection.execute(sql).fetchall()]
 
-        # Confirm a fresh completion for this exact query, outside the timer.
-        # The log also contains the text of this SELECT. Match only the event.
-        count_completions = (
-            "SELECT count(*) FROM duckdb_logs WHERE type = 'Sirius' "
-            "AND ends_with(message, 'Transparent GPU execution: query completed')"
-        )
-        gpu.execute("SET gpu_execution = false")
-        gpu.execute("SET enable_logging = true")
-        gpu.execute("SET logging_level = 'INFO'")
-        before = gpu.execute(count_completions).fetchone()[0]
-        gpu.execute("SET gpu_execution = true")
-        probe = solve(gpu)
-        gpu.execute("SET gpu_execution = false")
-        completions = gpu.execute(count_completions).fetchone()[0] - before
-        gpu.execute("SET enable_logging = false")
-        if completions != 1 or sorted(probe) != expected:
-            raise RuntimeError(f"Unverified Sirius execution: {completions=}, {probe=}")
-        gpu.execute("SET gpu_execution = true")
+        completions = verify_sirius(gpu, lambda: solve(gpu), expected)
         return {
             "duckdb_cpu": measure(lambda: solve(cpu), expected, repeats),
             "sirius_gpu": measure(lambda: solve(gpu), expected, repeats),

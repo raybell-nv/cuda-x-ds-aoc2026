@@ -2,6 +2,10 @@
 
 How large does an Advent of Code input have to be before a GPU beats a CPU?
 
+[Compare data processing libraries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
+[Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
+[Data processing feedback](feedback.md#data-processing-feedback)
+
 | Day | Puzzle | Benchmarks |
 | --- | --- | --- |
 | **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
@@ -29,6 +33,92 @@ method to the CPU library below it. Values above 1× favor the GPU.
 
 Read the [feedback on GitHub Pages](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#feedback).
 See [how to update the page](#share-html-with-github-pages) after changing the chart or Markdown.
+
+## Choosing a CPU baseline
+
+For a library migration, keep the algorithm and data format fixed. Compare
+NumPy with CuPy, pandas with cuDF or `cudf.pandas`, and each query engine
+with its own GPU mode. To choose a solver, include optimized CPU code such
+as Numba and custom CUDA kernels. Using different algorithms measures the
+combined effect of the algorithm and hardware.
+
+[Day 3, Part 1](results/day03-l4.json) illustrates how the answer changes.
+All three comparisons start from the same 141 × 141 Boolean grid in host
+memory and return 392. Times include packing where used, transfers and
+return of the result, after warm-up.
+
+| Comparison | CPU (µs) | GPU (µs) | CPU time ÷ GPU time |
+| --- | ---: | ---: | ---: |
+| Same array slices | NumPy 1,584.174 | CuPy 15,141.734 | 0.10× |
+| Both pack bits on the CPU | Numba, four threads 301.943 | Custom CuPy 34.541 | 8.74× |
+| Fastest tested on each processor | Numba, marked pairs 48.108 | Custom CuPy, pack on GPU 27.588 | 1.74× |
+
+## Data processing with CUDA-X
+
+[Interactive results](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
+[Benchmark](data_processing.py) · [Raw samples](results/data-processing-l4.json)
+
+The December 19 follow-up compares seven execution paths on the same
+uncompressed Parquet files. Each cell below shows **CPU → GPU** medians
+in milliseconds for a large synthetic case. Both cuDF columns use the
+same pandas CPU baseline. The query engines use four CPU threads.
+
+| Query | Native cuDF | cudf.pandas | Polars GPU | DuckDB with Sirius |
+| --- | ---: | ---: | ---: | ---: |
+| Day 1, 10M IDs, 100 keys | 122.62 → 28.36 | 122.62 → 38.95 | 66.66 → 38.52 | 45.18 → 19.52 |
+| Day 1, 10M IDs, 1M keys | 823.30 → 48.20 | 823.30 → 53.79 | 535.47 → 44.98 | 301.37 → 24.51 |
+| Day 4, 2M symbols | 4,771.91 → 87.76 | 4,771.91 → 147.44 | 2,589.29 → 101.89 | 1,511.77 → 50.31 |
+| Day 5, 10.24M candidates | 635.79 → 33.59 | 635.79 → 27.76 | 334.93 → 51.78 | 135.06 → 25.12 |
+
+- **Day 1** counts 64-bit IDs and selects the three leaders. Synthetic
+  inputs keep the leading shares at 10%, 8% and 6%. The remaining keys
+  occur evenly, unlike the random tail in the original Day 1 benchmark.
+  The raw samples include an alternative using unsorted counts and `nlargest(3)`.
+- **Day 4** solves Part 1 from one row per symbol plus a small lookup
+  table of positions and possible periods for widths up to 16. The
+  [query](barcode_query.py) includes the join, all grouping steps and
+  the final sum. Unknown colors impose no constraint.
+- **Day 5** isolates Part 1 deduplication and summation. Each nine-button
+  keypad supplies 1,000 rows including skips. Deduplicate pairs of keypad
+  and value so two keypads can both contribute a particular number.
+  Generating the candidates is outside the timer.
+
+Run the comparison separately on a CUDA 13 Linux host with the same
+[Sirius prerequisites](#reproduce-the-benchmark) as Day 1.
+
+```sh
+uv run data_processing.py
+```
+
+The script reads the included Day 1 file and optionally `inputs/day04.txt`
+and `inputs/day05.txt`. The Part 1 examples for Days 4 and 5 and the
+synthetic cases run without private inputs. Use `--quick --repeats 3`
+for a small check or `--engines pandas cudf cudf_pandas` to select a subset.
+It writes to `inputs/recheck/data-processing-l4.json` by default.
+
+Each engine runs in its own process. After two warm-ups, 11 timed runs
+include the scan, query construction, computation and return to Python.
+Each result is checked against the puzzle reference. Parquet creation,
+startup and validation are excluded. File caches may be warm. The runner
+checks accelerator activation and sets `CUDF_PANDAS_FAIL_ON_FALLBACK=1`,
+uses `pl.GPUEngine(raise_on_fail=True)` and verifies one Sirius completion
+per query in a separate probe with DuckDB fallback disabled. These checks
+establish the execution path. They do not time individual GPU operators.
+
+For the [allocator comparison](results/allocator-l4.json), rerun native cuDF
+and accelerated pandas with the same CUDA memory resource and with an RMM
+device pool. Each process initializes its allocator before timing. The pool
+reserves 80% of free device memory to match the accelerator's pool setting.
+
+```sh
+uv run data_processing.py --engines cudf cudf_pool cudf_pandas_cuda cudf_pandas_pool cudf_pandas --output inputs/recheck/allocator-l4.json
+```
+
+The two accelerated variants set `CUDF_PANDAS_RMM_MODE` to `cuda` and
+`pool` respectively. Leave it unset for the default. On the largest Day 5
+case the default settings gave 33.83 ms for cuDF and 28.30 ms for
+`cudf.pandas`. With a device pool both were close to 22 ms. See
+[the maintainer notes](feedback.md#data-processing-feedback) for the controls.
 
 ## Day 1, Part 1
 

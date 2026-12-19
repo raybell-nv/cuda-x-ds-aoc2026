@@ -2,6 +2,81 @@
 
 [Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback) · [Day 11 · Finding matching locations](#day-11-feedback) · [Day 12 · Crossing a recursive maze](#day-12-feedback)
 
+## Data processing feedback
+
+**Keep the CPU library and the query visible beside each speedup.** With
+default memory settings on two
+million synthetic Day 4 symbols, cuDF gained the most over its counterpart
+(54.38× versus pandas). DuckDB with Sirius returned the answer first
+(50.31 ms versus 87.76 ms for cuDF). On the original 20,000 symbols, Polars
+CPU finished first at 15.06 ms. These are warm Parquet queries on one L4
+and a four-vCPU Xeon host. The [comparison](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing)
+shows both times for each pair, including the original inputs.
+
+**cuDF and RMM · Record the allocator in benchmark output.** In a
+[second run](results/allocator-l4.json) on byte-identical Parquet files,
+the 10.24 million Day 5 candidate rows exposed a difference in defaults.
+Native cuDF used `CudaMemoryResource` and took 33.83 ms. Accelerated
+pandas used `PrefetchResourceAdaptor` and took 28.30 ms. Matching the
+memory resource changed the comparison.
+
+| Day 5 memory resource | cuDF | cudf.pandas |
+| --- | ---: | ---: |
+| Direct CUDA allocations | 33.83 ms | 34.43 ms |
+| Device memory pool | 22.16 ms | 21.52 ms |
+
+Include both matched configurations in performance tests and report
+pool initialization separately. The same pool reduced native cuDF time
+on two million Day 4 symbols from 93.36 to 47.23 ms, but the original
+20,000 symbols took 20.07 and 20.33 ms. The pool reserved 80% of free
+GPU memory before timing. This experiment measures steady-state latency
+on an otherwise idle L4. A shared GPU or a single cold query may behave
+differently. The [commands](README.md#data-processing-with-cuda-x)
+reproduce the default and matched configurations.
+
+**cuDF · Test the number of groups independently of the row count.**
+At ten million rows, increasing distinct IDs from 100 to one million
+raised native cuDF time from 28.36 to 48.20 ms and pandas time from
+122.62 to 823.30 ms. The three most frequent IDs kept their positions
+and frequencies. The rest were spread evenly across the remaining IDs.
+The proposed `value_counts(sort=False).nlargest(3)` took 48.13 ms
+versus 48.20 ms for `value_counts()` and slicing at one million keys.
+The samples overlap. Benchmark counting and selection separately on
+resident columns before recommending the change. Include the 500-key
+original input, missing IDs and a tie at the cutoff in correctness tests.
+
+**cudf.pandas · Profile the join and reductions with fallback disabled.**
+At 100,000 symbols the same [DataFrame operations](barcode_query.py)
+took 168.55 ms in pandas, 55.75 ms in accelerated pandas and 26.18 ms
+in native cuDF. Reproduce with `CUDF_PANDAS_FAIL_ON_FALLBACK=1`. Start
+with already loaded frames, profile the join and each of the three
+grouping steps separately, then add the two reads back. Preserve rows
+where every color is unknown. Their shortest valid period is one.
+
+**Polars GPU · Separate query setup from execution.** The Day 4 join
+produced 310 rows on the example and 2,900,288 on the 500,000-symbol
+case. Polars GPU took 80.67 and 81.26 ms respectively. The CPU took
+2.68 and 528.98 ms. Compare building a new LazyFrame each call with
+collecting a reused plan. Expose translation, scan, join and aggregation
+times separately in profiles. A nearly flat total warrants investigation
+but cannot identify which stage dominates. Keep strict execution enabled.
+
+**Sirius · Publish a regression query with a join and multiple reductions.**
+The [SQL](barcode_query.py) joins on width and position, groups by three
+keys, rejects periods with conflicting colors and reduces to one scalar.
+At two million symbols the join produced 11,600,964 rows. DuckDB CPU
+took 1,511.77 ms and Sirius took 50.31 ms. Track peak temporary bytes and
+the number of rows after each group-by. Assert an answer of 813,061 and
+one GPU completion in the probe. A structured execution record would
+let callers check this without matching a log message.
+
+Run `uv run data_processing.py` on a compatible CUDA 13 host. The
+[reproduction notes](README.md#data-processing-with-cuda-x) describe
+what each input contains and the [raw samples](results/data-processing-l4.json)
+include file hashes and execution checks. The Day 5 query starts after
+generating keypad values. Only compare it to other methods starting
+from the same table.
+
 ## Day 1
 
 **Prioritize small frequency queries in cuDF.** Finding the three most common
@@ -29,8 +104,8 @@ all counts in frequency order.
 | 10 million synthetic IDs | 51.03 ms | 30.62 ms | 11.62 ms |
 
 Profile Python dispatch, counting, sorting, and returning the result separately.
-Compare the current expression with
-`series.value_counts(sort=False).nlargest(3).index.to_numpy()` and try
+Repeat the [Parquet comparison](#data-processing-feedback) on resident data
+with `series.value_counts(sort=False).nlargest(3).index.to_numpy()` and try
 `nsmallest(3)` for Part 2. If ranking contributes little, prioritize the
 overhead shared by both paths. The [synthetic timings](results/day01-l4.json)
 and [puzzle timings](results/day01-puzzle.json) cover the whole operation.
@@ -120,7 +195,7 @@ an unsupported plan should return a clear error and leave the connection usable.
 ### Reproduce the measurements
 
 On a [Linux machine with a compatible NVIDIA GPU](README.md#reproduce-the-benchmark),
-run all three days from the repository root.
+run all twelve days from the repository root.
 
 ```sh
 uv run benchmarks.py
@@ -128,7 +203,7 @@ uv run benchmarks.py
 
 The [runner](benchmarks.py) pins one Python 3.12 environment for all CPU
 and GPU measurements. It checks the Day 1 answers and verifies that Polars
-and DuckDB read identical Parquet files. It saves six reports in
+and DuckDB read identical Parquet files. It saves fifteen reports in
 `inputs/recheck/` for comparison with the published samples.
 
 The Intel Xeon and NVIDIA L4 tests used NumPy 2.4.6, pandas 3.0.6,
