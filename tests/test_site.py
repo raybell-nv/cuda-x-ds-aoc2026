@@ -118,6 +118,52 @@ class TestSite(unittest.TestCase):
                 self.assertEqual(len(samples), control["repeats"])
                 self.assertEqual(median(samples) / 1e6, other["median_ms"][name])
 
+    def test_day01_selection(self):
+        report = json.loads(
+            (DOCS.parent / "results/day01-selection-l4.json").read_text()
+        )
+        section = self.page.html.split('<article id="day-01-selection"')[1].split(
+            "</article>"
+        )[0]
+        rows = report["results"]
+        self.assertCountEqual(
+            [(row["part"], row["keys"]) for row in rows],
+            [(1, 100), (1, 500), (2, 500), (1, 1_000_000)],
+        )
+        for row in rows:
+            self.assertIn("cuvs", row["median_us"])
+            measurements = [row]
+            if row["keys"] == 1_000_000:
+                measurements.append(row["count_and_select"])
+                combined = row["count_and_select"]["median_us"]
+                for name in ("cudf_nlargest", "cudf_cuvs"):
+                    self.assertIn(f"{combined[name] / 1000:.2f} ms", section)
+            for measurement in measurements:
+                for name, samples in measurement["samples_ns"].items():
+                    self.assertEqual(len(samples), report["repeats"])
+                    self.assertGreater(min(samples), 0)
+                    self.assertEqual(
+                        median(samples) / 1000, measurement["median_us"][name]
+                    )
+        published = re.findall(r"<td>(?:<strong>)?([\d,.]+)", section)
+        times = {row["keys"]: row["median_us"] for row in rows if row["part"] == 1}
+        self.assertEqual(
+            published,
+            [
+                f"{times[size][name]:,.2f}"
+                for name in (
+                    "numpy",
+                    "pandas",
+                    "numba",
+                    "cudf",
+                    "cupy",
+                    "cupy_negated",
+                    "cuvs",
+                )
+                for size in (100, 500, 1_000_000)
+            ],
+        )
+
     def test_day04_timings(self):
         self.check_timings(4, (16, 16))
 

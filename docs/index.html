@@ -62,7 +62,8 @@
       #overview td:first-of-type { width: 52%; line-height: 1.5; }
       #overview td a { font-weight: 700; }
       #overview th[scope=row] { font-weight: 700; font-size: 1.16rem; }
-      #overview thead th { background: #edf5f3; color: #103c39; }
+      #overview thead th, #day-01-selection thead th { background: #edf5f3; color: #103c39; }
+      #day-01-selection td strong { color: #365600; }
       #overview th[scope=row] a { display: inline-flex; align-items: center; gap: .45rem; color: #103c39; }
       #overview th[scope=row] a::before {
         content: ""; width: .85rem; height: 1rem; background: #d8900b;
@@ -696,7 +697,8 @@
             <p class="query-1"><strong>Day 1 · The number of distinct IDs matters.</strong>
             With ten million rows, increasing the number of keys from 100 to one million
             raised Polars CPU time from 66.66 to 535.47 ms. Polars GPU went from 38.52 to
-            44.98 ms. The same three IDs led both counts.</p>
+            44.98 ms. The same three IDs led both counts.
+            <a href="#day-01-selection">See how cuVS selects the top three after counting.</a></p>
             <p class="query-4"><strong>Day 4 · The fastest engine and the biggest speedup differ.</strong>
             On two million synthetic symbols, cuDF gained the most over its CPU counterpart
             (54.38×). DuckDB with Sirius finished first at 50.31 ms. Polars CPU was fastest
@@ -829,6 +831,7 @@
         <h2 id="day-01-title">Day 1 · Counting IDs</h2>
         <nav class="links" aria-label="Day 1 sections">
           <a href="#day-01-arrays">Arrays and DataFrames</a>
+          <a href="#day-01-selection">Top three with cuVS</a>
           <a href="#day-01-engines">Polars and DuckDB</a>
           <a href="#day-01-part-2">Rarest IDs</a>
           <a href="#day-1">Day 1 feedback</a>
@@ -4497,6 +4500,52 @@ We checked the ID range and verified each result against Python’s
           <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">Example and synthetic timings</a> ·
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">Original input timings</a></p>
         </article>
+        <article id="day-01-selection" aria-labelledby="day-01-selection-title">
+          <h3 id="day-01-selection-title">Day 1 · Selecting the top three with cuVS</h3>
+          <p>With one million counts on the L4, <strong>cuVS selected the three most frequent IDs
+          in 226&nbsp;µs</strong>. That was 3.69× as fast as the best CuPy result and 6.34× as fast
+          as cuDF <code>nlargest</code>. On the original 500 counts, a single CPU thread
+          running Numba finished first in 6.51&nbsp;µs.</p>
+          <table>
+            <caption>Median selection time by number of distinct IDs (µs)</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">100 IDs</th><th scope="col">500 IDs</th><th scope="col">1M IDs</th></tr></thead>
+            <tbody>
+<!-- Begin selection -->
+<tr><th scope="row">NumPy</th><td>20.14</td><td>27.08</td><td>33,368.25</td></tr>
+<tr><th scope="row">pandas</th><td>722.80</td><td>727.36</td><td>13,499.89</td></tr>
+<tr><th scope="row">Numba</th><td><strong>5.99</strong></td><td><strong>6.51</strong></td><td>1,131.52</td></tr>
+<tr><th scope="row">cuDF</th><td>754.36</td><td>746.64</td><td>1,435.93</td></tr>
+<tr><th scope="row">CuPy</th><td>734.67</td><td>789.58</td><td>1,052.37</td></tr>
+<tr><th scope="row">CuPy (−)</th><td>699.38</td><td>696.92</td><td>835.80</td></tr>
+<tr><th scope="row">cuVS</th><td>177.63</td><td>179.16</td><td><strong>226.43</strong></td></tr>
+<!-- End selection -->
+            </tbody>
+          </table>
+          <p class="sources">Bold marks the fastest method in each column. CuPy (−) and cuVS
+          negate the counts and select the three smallest values. These times exclude counting and upload.</p>
+          <p><strong>How much does this save when we also count?</strong> Starting with ten million
+          IDs already on the L4, cuDF counted one million distinct IDs and selected the top three
+          in 18.50 ms. Using cuVS for selection brought the median to 18.14 ms, a 1.9% reduction.
+          The middle half of the timings overlapped.</p>
+          <details>
+            <summary>What each method does and how we timed it</summary>
+            <p>The 100-ID and one-million-ID tables came from the same synthetic workloads as the
+            <a href="#data-processing">Parquet comparison</a>. All methods started with the same
+            shuffled counts in CPU or GPU memory. We timed 51 calls after five warm-ups, including
+            GPU synchronization and returning the three IDs to Python. We checked every result.
+            The table excludes counting, upload and setup.</p>
+            <p>NumPy and CuPy used <code>argpartition</code>. pandas and cuDF used
+            <code>nlargest</code>. Numba tracked three winners in one pass. The cuVS 26.12 C
+            function selects minima, so we timed negating the counts and looking up the IDs
+            at the returned positions. CuPy (−) used the same negation. Both reused a buffer
+            for negative counts. cuVS also reused its output buffers.</p>
+            <p>For Part 2, we selected the three rarest IDs present in the original input.
+            cuVS took 158.42 µs without negation. Numba took 6.55 µs.</p>
+          </details>
+          <p class="sources"><a href="#cuvs">Feedback for cuVS maintainers</a> ·
+          <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_selection.py">Selection script</a> ·
+          <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-selection-l4.json">Timings and versions</a></p>
+        </article>
         <article id="day-01-engines" aria-labelledby="day-01-engines-title">
           <h3 id="day-01-engines-title">Part 1 · Query IDs with Polars and DuckDB</h3>
 <p>Polars and DuckDB ran the same frequency query. Both returned <b>186,276</b> on the 21-row example.</p>
@@ -6013,7 +6062,7 @@ cuGraph and measures how quickly Numba and CuPy can reuse those routes.</p>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/1">Day 1, Part 1</a></td>
 <td>Multiply the three IDs that appear most often.</td>
-<td><strong>cuDF</strong> can count IDs with <code>value_counts()</code>. <strong>CuPy</strong> can build a histogram with <code>bincount()</code> when the ID range is small. NumPy won on the 1,993-ID input.</td>
+<td><strong>cuDF</strong> can count IDs with <code>value_counts()</code>. <strong>CuPy</strong> can build a histogram with <code>bincount()</code> for a small ID range. NumPy won on the 1,993-ID input. <a href="#day-01-selection"><strong>cuVS</strong></a> selected the top three from one million precomputed counts in <strong>226 µs</strong>.</td>
 </tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/1#part2">Day 1, Part 2</a></td>
@@ -6149,6 +6198,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <a href="https://docs.cupy.dev/en/stable/">CuPy</a> ·
 <a href="https://docs.nvidia.com/cugraph/latest/">cuGraph</a> ·
 <a href="https://docs.nvidia.com/cuopt/">cuOpt</a> ·
+<a href="https://docs.nvidia.com/cuvs/user-guide/api-guides/other-ap-is/k-selection">cuVS selection</a> ·
 <a href="https://docs.pola.rs/user-guide/gpu-support/">Polars GPU</a> ·
 <a href="https://duckdb.org/docs/2.0/core_extensions/sirius">DuckDB with Sirius</a></p>
 <!-- End summary -->
@@ -6164,6 +6214,7 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <a href="#transfers">Data transfers</a>
           <a href="#polars">Polars GPU</a>
           <a href="#sirius">DuckDB with Sirius</a>
+          <a href="#cuvs">cuVS selection</a>
           <a href="#reproduce">Reproduce the results</a>
           <strong><a href="#day-2">Day 2 feedback</a></strong>
           <a href="#day-2-pinned">Pinned buffers</a>
@@ -6258,9 +6309,8 @@ raised native cuDF time from 28.36 to 48.20 ms and pandas time from
 and frequencies. The rest were spread evenly across the remaining IDs.
 The proposed <code>value_counts(sort=False).nlargest(3)</code> took 48.13 ms
 versus 48.20 ms for <code>value_counts()</code> and slicing at one million keys.
-The samples overlap. Benchmark counting and selection separately on
-resident columns before recommending the change. Include the 500-key
-original input, missing IDs and a tie at the cutoff in correctness tests.</p>
+The samples overlap. A <a href="#cuvs">follow-up with cuVS</a> isolates selection on
+resident counts and then measures the impact of including counting.</p>
 <p><strong>cudf.pandas · Profile the join and reductions with fallback disabled.</strong>
 At 100,000 symbols the same <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/barcode_query.py">DataFrame operations</a>
 took 168.55 ms in pandas, 55.75 ms in accelerated pandas and 26.18 ms
@@ -6339,11 +6389,11 @@ all counts in frequency order.</p>
 </tr>
 </tbody>
 </table>
-<p>Profile Python dispatch, counting, sorting, and returning the result separately.
-Repeat the <a href="#data-processing-feedback">Parquet comparison</a> on resident data
-with <code>series.value_counts(sort=False).nlargest(3).index.to_numpy()</code> and try
-<code>nsmallest(3)</code> for Part 2. If ranking contributes little, prioritize the
-overhead shared by both paths. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">synthetic timings</a>
+<p>The <a href="#cuvs">selection experiment</a>
+found that replacing <code>nlargest(3)</code> with cuVS saved 0.36 ms at the median
+when cuDF also counted ten million rows. Profile Python dispatch, grouping
+and result transfer separately before changing the ranking algorithm.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">synthetic timings</a>
 and <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">puzzle timings</a> cover the whole operation.</p>
 <p>For bounded integer keys, test a histogram followed by selection of just the
 requested IDs. Preserve the API's handling of nulls and
@@ -6450,6 +6500,35 @@ aborted the process with Sirius backend <code>1290c3ea84</code>.</p>
 fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.</p>
+<h4 id="cuvs">6. Expose cuVS selection to Python callers with existing scores</h4>
+<p>The <a href="#day-01-selection">Day 1 experiment</a>
+uses cuVS to select three IDs from a frequency table. On one million
+resident counts, cuVS took <strong>226 µs</strong>, compared with <strong>836 µs</strong> for CuPy
+selecting the three smallest negated counts and <strong>1,436 µs</strong> for cuDF
+<code>nlargest(3)</code>. All methods returned the three IDs to Python. On the original
+500 counts, a compiled CPU scan took just 6.51 µs.</p>
+<p><strong>Give Python callers the same choices as the
+<a href="https://docs.nvidia.com/cuvs/api-reference/cpp-api-selection-select-k">C++ selection API</a>.</strong>
+With cuVS 26.12 we used <code>ctypes</code> and kept three DLPack capsules alive
+to call <code>cuvsSelectK</code>. The C function takes float32 scores and returns
+positions of minima. Finding the most common IDs required negating the
+counts and gathering IDs by position. Both operations are in the timings.
+Add a Python binding that accepts CuPy arrays, supports both directions,
+and can return caller-supplied IDs directly. Show how to reuse output
+buffers and run on the caller's stream.
+Test ties at the cutoff and adjacent integer counts above 2²⁴, where a
+float32 conversion can change the ranking. All counts here fit exactly.</p>
+<p><strong>For cuDF integration, measure the whole query too.</strong> Starting with ten
+million IDs on the L4, <code>value_counts(sort=False)</code> followed by <code>nlargest(3)</code>
+took 18.50 ms. Passing those counts to cuVS instead took 18.14 ms,
+including conversion. The middle 50% of the 51 samples spanned
+18.31–18.92 ms and 17.77–18.51 ms respectively. The cuVS path also knew
+the number of groups ahead of time for buffer allocation. Test changing
+group counts and include allocation before drawing conclusions for
+one-off DataFrame queries.</p>
+<p>Run <code>uv run day01_selection.py</code> in a separate script environment on a CUDA 13
+host. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_selection.py">benchmark</a> and <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-selection-l4.json">samples</a>
+include both CuPy approaches and the original rarest-ID query.</p>
 <h4 id="reproduce">Reproduce the measurements</h4>
 <p>On a <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Linux machine with a compatible NVIDIA GPU</a>,
 run all twelve days from the repository root.</p>
@@ -7007,6 +7086,8 @@ include graph sizes and timings, the synchronized profile and all six batch size
         <p>Save the Day 10 maps in <code>inputs/day10.txt</code> with a blank line between regions,
         the Day 11 instructions in <code>inputs/day11.txt</code> and the Day 12 room diagrams in
         <code>inputs/day12.txt</code>. Keep the room names and blank lines in the schematic.</p>
+        <p>To repeat the <a href="#day-01-selection">cuVS selection experiment</a> separately,
+        run <code>uv run day01_selection.py</code>. Its script environment includes cuVS 26.12.0.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·

@@ -8,7 +8,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 
 | Day | Puzzle | Benchmarks |
 | --- | --- | --- |
-| **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
+| **Day 1** | Multiply the three most common IDs in the list. Repeat with the three rarest. | [Part 1](#day-1-part-1) · [cuVS selection](#selecting-three-ids-with-cuvs) · [Polars and DuckDB](#polars-and-duckdb-with-sirius) · [Part 2](#day-1-part-2) |
 | **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#speedup) |
 | **Day 3** | Count squares whose corners are all marked. First count grid-aligned squares, then include every rotation. | [Parts 1 and 2](#day-3-counting-squares) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) |
 | **Day 4** | Find the shortest pattern that fits the known colors in each row, then in all the rows joined together. | [Parts 1 and 2](#day-4-finding-repeating-patterns) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) |
@@ -145,6 +145,59 @@ times at that size.
 All synthetic IDs fit in one byte. Converting them from 64 to 8 bits cut the
 largest upload from 80 MB to 10 MB. The last row includes that CPU conversion.
 With the original 64-bit IDs already on the GPU, CuPy took 2.16 ms.
+
+### Selecting three IDs with cuVS
+
+[Selection table](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection) ·
+[Script](day01_selection.py) · [Raw timings](results/day01-selection-l4.json) ·
+[Maintainer feedback](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cuvs)
+
+**For one million precomputed counts, cuVS was fastest.** Its median of
+226.43 µs includes returning three IDs from the L4. CuPy took 835.80 µs
+using negated counts and 1,052.37 µs using direct selection. cuDF
+`nlargest(3)` took 1,435.93 µs. The fastest CPU method, a single-threaded
+Numba scan, took 1,131.52 µs. On the original 500 counts, that scan won
+both queries, taking 6.51 µs for the most frequent IDs and 6.55 µs for
+the rarest. Compare NumPy with CuPy for `argpartition` and pandas with
+cuDF for `nlargest` and `nsmallest`.
+
+**Including counting reduced the advantage.** A second experiment started
+with the same ten million int64 IDs in a cuDF Series on the L4. There were
+one million groups. The two paths that negate counts reused score buffers
+sized for that known group count. Their timings include converting integer
+counts to float32. The other three paths kept the integer counts.
+
+| Counting and selection | Median (ms) |
+| --- | ---: |
+| cuDF sorted `value_counts()` and slice | 19.40 |
+| cuDF unsorted counts and `nlargest(3)` | 18.50 |
+| cuDF unsorted counts and CuPy `argpartition` | 18.80 |
+| cuDF unsorted counts and CuPy on negated counts | 18.69 |
+| cuDF unsorted counts and cuVS on negated counts | 18.14 |
+
+Run the experiment separately on a CUDA 13 Linux host. The script uses
+the cuVS 26.12 wheel's C interface with DLPack and requires no C++ build.
+
+```sh
+uv run day01_selection.py
+```
+
+The script reads `inputs/day01.txt`, regenerates both ten-million-row
+[synthetic cases](data_processing.py) with seed 2026 and writes
+`inputs/recheck/day01-selection-l4.json`. For selection alone it shuffles
+the observed ID and count pairs once and puts identical int64 IDs and
+float32 counts in host and device memory. Every count fits exactly.
+Synthetic cases have ties among the least frequent IDs, so only the
+original input runs Part 2.
+
+Each case rotates the method order across five warm-ups and 51 measured
+trials. Timings include GPU synchronization and the three IDs in Python.
+Every trial checks the IDs against a Python counter outside the timer.
+Counting is timed only in the second experiment. Both exclude upload,
+compilation and setup, including the RMM pool, cuVS resources and output
+buffers. cuVS returns three positions. CuPy's `argpartition` returns an
+index array for every entry, and the DataFrame methods return ranked
+series. These are timings for the full selection calls from Python.
 
 ### Polars and DuckDB with Sirius
 
@@ -900,7 +953,7 @@ Choose **Download HTML** to save a copy with all the charts and tables for offli
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–12](results/), [summary.md](summary.md)
+   chart, the [saved selection and Days 3–12 timings](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

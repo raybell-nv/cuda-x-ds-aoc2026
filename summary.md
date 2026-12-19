@@ -24,7 +24,7 @@ cuGraph and measures how quickly Numba and CuPy can reuse those routes.
 
 | Puzzle | What you need to do | Library fit and results |
 | --- | --- | --- |
-| [Day 1, Part 1](https://adventofcode.com/2026/day/1) | Multiply the three IDs that appear most often. | **cuDF** can count IDs with `value_counts()`. **CuPy** can build a histogram with `bincount()` when the ID range is small. NumPy won on the 1,993-ID input. |
+| [Day 1, Part 1](https://adventofcode.com/2026/day/1) | Multiply the three IDs that appear most often. | **cuDF** can count IDs with `value_counts()`. **CuPy** can build a histogram with `bincount()` for a small ID range. NumPy won on the 1,993-ID input. [**cuVS**](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection) selected the top three from one million precomputed counts in **226 µs**. |
 | [Day 1, Part 2](https://adventofcode.com/2026/day/1#part2) | Multiply the three rarest IDs that actually appear. | A custom **CuPy** kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved **1.48×** NumPy’s speed on repeated solves. |
 | [Day 2, Part 1](https://adventofcode.com/2026/day/2) | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | **CuPy** can compare adjacent waypoint ranks in parallel and count how often the sequence wraps around. NumPy won on the 994-instruction input. |
 | [Day 2, Part 2](https://adventofcode.com/2026/day/2#part2) | Choose the farthest remaining target at each step and calculate the total distance. | **CuPy** can find the final label with a minimum reduction. **Python’s byte search** can stop at the first matching label and won at every size tested. |
@@ -71,5 +71,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 [CuPy](https://docs.cupy.dev/en/stable/) ·
 [cuGraph](https://docs.nvidia.com/cugraph/latest/) ·
 [cuOpt](https://docs.nvidia.com/cuopt/) ·
+[cuVS selection](https://docs.nvidia.com/cuvs/user-guide/api-guides/other-ap-is/k-selection) ·
 [Polars GPU](https://docs.pola.rs/user-guide/gpu-support/) ·
 [DuckDB with Sirius](https://duckdb.org/docs/2.0/core_extensions/sirius)

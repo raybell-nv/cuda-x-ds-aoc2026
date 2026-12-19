@@ -41,9 +41,8 @@ raised native cuDF time from 28.36 to 48.20 ms and pandas time from
 and frequencies. The rest were spread evenly across the remaining IDs.
 The proposed `value_counts(sort=False).nlargest(3)` took 48.13 ms
 versus 48.20 ms for `value_counts()` and slicing at one million keys.
-The samples overlap. Benchmark counting and selection separately on
-resident columns before recommending the change. Include the 500-key
-original input, missing IDs and a tie at the cutoff in correctness tests.
+The samples overlap. A [follow-up with cuVS](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cuvs) isolates selection on
+resident counts and then measures the impact of including counting.
 
 **cudf.pandas · Profile the join and reductions with fallback disabled.**
 At 100,000 symbols the same [DataFrame operations](barcode_query.py)
@@ -103,11 +102,11 @@ all counts in frequency order.
 | 1 million synthetic IDs | 5.20 ms | 9.72 ms | 7.76 ms |
 | 10 million synthetic IDs | 51.03 ms | 30.62 ms | 11.62 ms |
 
-Profile Python dispatch, counting, sorting, and returning the result separately.
-Repeat the [Parquet comparison](#data-processing-feedback) on resident data
-with `series.value_counts(sort=False).nlargest(3).index.to_numpy()` and try
-`nsmallest(3)` for Part 2. If ranking contributes little, prioritize the
-overhead shared by both paths. The [synthetic timings](results/day01-l4.json)
+The [selection experiment](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cuvs)
+found that replacing `nlargest(3)` with cuVS saved 0.36 ms at the median
+when cuDF also counted ten million rows. Profile Python dispatch, grouping
+and result transfer separately before changing the ranking algorithm.
+The [synthetic timings](results/day01-l4.json)
 and [puzzle timings](results/day01-puzzle.json) cover the whole operation.
 
 For bounded integer keys, test a histogram followed by selection of just the
@@ -191,6 +190,40 @@ aborted the process with Sirius backend `1290c3ea84`.
 fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.
+
+### 6. Expose cuVS selection to Python callers with existing scores
+
+The [Day 1 experiment](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection)
+uses cuVS to select three IDs from a frequency table. On one million
+resident counts, cuVS took **226 µs**, compared with **836 µs** for CuPy
+selecting the three smallest negated counts and **1,436 µs** for cuDF
+`nlargest(3)`. All methods returned the three IDs to Python. On the original
+500 counts, a compiled CPU scan took just 6.51 µs.
+
+**Give Python callers the same choices as the
+[C++ selection API](https://docs.nvidia.com/cuvs/api-reference/cpp-api-selection-select-k).**
+With cuVS 26.12 we used `ctypes` and kept three DLPack capsules alive
+to call `cuvsSelectK`. The C function takes float32 scores and returns
+positions of minima. Finding the most common IDs required negating the
+counts and gathering IDs by position. Both operations are in the timings.
+Add a Python binding that accepts CuPy arrays, supports both directions,
+and can return caller-supplied IDs directly. Show how to reuse output
+buffers and run on the caller's stream.
+Test ties at the cutoff and adjacent integer counts above 2²⁴, where a
+float32 conversion can change the ranking. All counts here fit exactly.
+
+**For cuDF integration, measure the whole query too.** Starting with ten
+million IDs on the L4, `value_counts(sort=False)` followed by `nlargest(3)`
+took 18.50 ms. Passing those counts to cuVS instead took 18.14 ms,
+including conversion. The middle 50% of the 51 samples spanned
+18.31–18.92 ms and 17.77–18.51 ms respectively. The cuVS path also knew
+the number of groups ahead of time for buffer allocation. Test changing
+group counts and include allocation before drawing conclusions for
+one-off DataFrame queries.
+
+Run `uv run day01_selection.py` in a separate script environment on a CUDA 13
+host. The [benchmark](day01_selection.py) and [samples](results/day01-selection-l4.json)
+include both CuPy approaches and the original rarest-ID query.
 
 ### Reproduce the measurements
 

@@ -35,6 +35,7 @@ def render(markdown, *, guide=False):
             "transfers",
             "polars",
             "sirius",
+            "cuvs",
             "reproduce",
             "day-2",
             "day-2-pinned",
@@ -167,6 +168,31 @@ def processing_table(results):
     return "\n".join([*output, "</table>"]) + "\n"
 
 
+def selection_rows(results):
+    """Keep the precomputed top-three query separate from counting and Part 2."""
+    columns = {row["keys"]: row["median_us"] for row in results if row["part"] == 1}
+    methods = (
+        ("NumPy", "numpy"),
+        ("pandas", "pandas"),
+        ("Numba", "numba"),
+        ("cuDF", "cudf"),
+        ("CuPy", "cupy"),
+        ("CuPy (−)", "cupy_negated"),
+        ("cuVS", "cuvs"),
+    )
+    rows = []
+    for label, name in methods:
+        cells = []
+        for size in (100, 500, 1_000_000):
+            times = columns[size]
+            value = f"{times[name]:,.2f}"
+            if times[name] == min(times.values()):
+                value = f"<strong>{value}</strong>"
+            cells.append(f"<td>{value}</td>")
+        rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    return "\n".join(rows) + "\n"
+
+
 def speedup_chart(results):
     """Compare the lowest host-to-answer median on each processor."""
     cases = {}
@@ -252,6 +278,13 @@ def main():
         "<!-- Begin Parquet -->",
         "<!-- End Parquet -->",
         processing_table(queries["results"]),
+    )
+    selection = json.loads((ROOT / "results/day01-selection-l4.json").read_text())
+    updated = replace_block(
+        updated,
+        "<!-- Begin selection -->",
+        "<!-- End selection -->",
+        selection_rows(selection["results"]),
     )
     chart = (ROOT / "docs/day-01-speedup.svg").read_text(encoding="utf-8")
     updated = replace_block(
