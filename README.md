@@ -15,6 +15,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 9** | Repair circuit traces using local connections, then require every trace to belong to one loop. | [Parts 1 and 2](#day-9-repairing-a-circuit-board) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09-speedup) |
 | **Day 10** | Get every robot to a shelter in as few commands as possible. First direct one robot at a time, then broadcast to the whole region. | [Parts 1 and 2](#day-10-routing-robots-to-shelters) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-speedup) |
 | **Day 11** | Run a program starting at 2026. Then count every integer location ID that makes the same program return 2026. | [Parts 1 and 2](#day-11-finding-matching-locations) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11-speedup) |
+| **Day 12** | Find the shortest route across a maze built by expanding room templates eight times. | [Solution](#day-12-crossing-a-recursive-maze) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -86,23 +87,24 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all eleven days with [uv](https://docs.astral.sh/uv/).
+run all twelve days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves fourteen reports to
+Sirius extension, checks the answers and saves fifteen reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
 the keypad buttons in `inputs/day05.txt`, the wiring list in
 `inputs/day06.txt`, the location instructions in `inputs/day07.txt`, the
 string parameters in `inputs/day08.txt`, the circuit board in
-`inputs/day09.txt`, the robot maps in `inputs/day10.txt` and the
-accumulator program in `inputs/day11.txt`. Use `--day` with a number
-from 1 to 11 to run one day in the same environment.
+`inputs/day09.txt`, the robot maps in `inputs/day10.txt`, the
+accumulator program in `inputs/day11.txt` and the room diagrams in
+`inputs/day12.txt`. Use `--day` with a number from 1 to 12 to run
+one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -709,6 +711,83 @@ Run `uv run benchmarks.py --day 11` on the GPU host. For the public
 example and your program on the CPU, run
 `uv run day11.py --input inputs/day11.txt --sizes`.
 
+## Day 12. Crossing a recursive maze
+
+[Problem](https://adventofcode.com/2026/day/12) · [Solver](day12.py) ·
+[Interactive example](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12) ·
+[Timing samples](results/day12-l4.json) · [Day 12 feedback](feedback.md#day-12-feedback)
+
+The shortest walk is **883,281,830,313,354 steps**. The last day has
+one numerical answer. Room `T` starts as a 19 × 19 grid of room names.
+Eight substitutions and a final replacement by floor plans give
+19¹⁰ = **6,131,066,257,801** cells per side.
+
+1. Run breadth-first search from each of the four doors in every floor
+   plan. Record which doors connect and how far apart they are.
+2. Follow those connections through each template, starting at **every**
+   exterior opening. On this input, only the middle opening of a side can
+   reach another exterior opening. Each connected pair has one route
+   through the child rooms. The solver checks that these routes stay
+   usable when a child expands.
+3. Store each length as the distance plus one. If a path crosses three
+   rooms, the walk includes two steps between rooms. Adding three stored
+   lengths gives exactly one extra step. This rule holds at every level,
+   so subtract one just once at the end.
+
+The 36 room types yield **72 doorway pairs**. Each row of the route
+table lists the child pairs to add. Eight rounds update all the lengths.
+The ninth only needs the west-to-east route in `T`. The solver checks
+the assumptions above and the limits of its byte indices and signed
+64-bit distances. It rejects unsupported layouts, including a reachable
+cycle or a through route using an off-center door.
+
+[Tests](tests/test_day12.py) compare the small examples with an explicit
+grid search. [Weighted graph searches](day12_graph.py) separately check
+all nine levels using SciPy and cuGraph. The two implementations agree
+on the 19,472,200-step public example and the original input.
+
+### What the timings include
+
+Starting from the parsed diagrams, Numba on one Xeon thread finished in
+**1.821 ms**. Preparing the routes on that CPU and summing them with
+CuPy on the L4 took **1.886 ms**, including upload and return. Each row
+below is a separate median of 11 runs after three warm-ups. Compilation,
+text parsing, correctness checks and reusable GPU buffer allocation are
+outside the timer.
+
+| Work timed | Method | Median (µs) |
+| --- | --- | ---: |
+| Complete solve | Numba | 1,820.781 |
+| Complete solve | Numba preparation and CuPy kernel | 1,885.733 |
+| Floor distances | Numba | 457.522 |
+| Find and validate the routes | Numba | 1,317.055 |
+| Sum the routes | NumPy | 215.391 |
+| Sum the routes | Numba, one thread | 61.208 |
+| Sum the routes | Numba, four threads | 163.673 |
+| Sum the routes | CuPy indexing and sum, including upload | 1,678.135 |
+| Sum the routes | CuPy kernel, including upload | 69.845 |
+| Sum the routes | CuPy kernel, data on GPU | 47.024 |
+
+The chart isolates the **route sums**. Each synthetic table contains
+72 rows with 19 to 39 randomly selected child indices, padded to 39
+with a zero-cost index. These are independent arithmetic workloads.
+We did not generate or time full mazes for these batches. CuPy uses one
+thread block per table. Including upload, it first beat Numba at
+**8 tables** and reached **21.43×** at 4,096 and **20.99×** at 32,768.
+At the largest size the kernel took **29.355 ms** including upload
+and **6.139 ms** with both arrays on the GPU. Both return all answers.
+
+The weighted searches start with the floor distances. At each level
+they rebuild the graph and search from three sides to cover all six
+doorway pairs. The nine levels took **56.231 ms** with SciPy and
+**719.133 ms** with cuGraph. The searches return every pair at every
+level. See the [cuGraph profile](feedback.md#day-12-feedback) for
+separate measurements of construction and traversal.
+
+Save both diagrams for every room in `inputs/day12.txt`, preserving the
+blank lines. Run `uv run day12.py --input inputs/day12.txt --sizes` on
+the CPU, or `uv run benchmarks.py --day 12` on the CUDA 13 host.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -723,14 +802,15 @@ page. Use the navigation links to share a section such as
 [Day 8](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08),
 [Day 9](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09),
 [Day 10](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10),
-[Day 11](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11) or the
+[Day 11](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11),
+[Day 12](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–11](results/), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–12](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

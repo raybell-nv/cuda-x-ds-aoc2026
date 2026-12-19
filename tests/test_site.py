@@ -108,6 +108,31 @@ class TestSite(unittest.TestCase):
     def test_day11_timings(self):
         self.check_timings(11, (3545, 40))
 
+    def test_day12_timings(self):
+        self.check_timings(12, (19472200,))
+        report = json.loads((DOCS.parent / "results/day12-l4.json").read_text())
+        section = self.page.html.split('<section id="day-12"')[1].split("</section>")[0]
+        self.assertEqual(report["levels"], 9)
+        self.assertNotIn("Not benchmarked", section)
+        for row in report["results"]:
+            self.assertEqual(row["part"], 1)
+            if row["case"] == "synthetic":
+                continue
+            self.assertEqual(row["answer"], row["graph"]["answer"])
+            self.assertEqual(row["graph"]["searches"], 3 * report["levels"])
+            for name, samples in row["graph"]["profile"]["samples_ns"].items():
+                self.assertEqual(len(samples), report["repeats"])
+                self.assertEqual(
+                    median(samples) / 1000, row["graph"]["profile"]["median_us"][name]
+                )
+            for stage in ("floor", "preparation", "complete", "graph"):
+                for method, samples in row[stage]["samples_ns"].items():
+                    self.assertEqual(len(samples), report["repeats"])
+                    value = median(samples) / 1000
+                    self.assertEqual(value, row[stage]["median_us"][method])
+                    if row["case"] == "input":
+                        self.assertIn(f">{value:,.3f}<", section)
+
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
         chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(

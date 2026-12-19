@@ -24,7 +24,7 @@ def render(markdown, *, guide=False):
     tokens = parser.parse(markdown)
     # Keep topic links stable when a heading is reworded.
     ids = (
-        ("summary-title", "measured-days", "suggested-days", "library-guides")
+        ("summary-title", "measured-days", "library-guides")
         if guide
         else (
             "feedback-title",
@@ -69,6 +69,9 @@ def render(markdown, *, guide=False):
             "day-11-feedback",
             "day-11-cupy",
             "day-11-cudf",
+            "day-12-feedback",
+            "day-12-cugraph",
+            "day-12-cupy",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -126,7 +129,9 @@ def speedup_chart(results):
             for k, v in times.items()
             if k.startswith(gpu_prefixes) and not k.endswith("_resident")
         )
-        if "programs" in row:
+        if "tables" in row:
+            dimensions = (row["tables"],)
+        elif "programs" in row:
             dimensions = (row["programs"],)
         elif "regions" in row:
             dimensions = (row["regions"],)
@@ -154,6 +159,7 @@ def speedup_chart(results):
         )
         or 1
     )
+    columns = sorted({p for parts in cases.values() for p in parts})
     for (dimensions, case), parts in sorted(cases.items()):
         label = " × ".join(f"{n:,}" for n in dimensions)
         style = ""
@@ -161,7 +167,7 @@ def speedup_chart(results):
             label += " · Input"
             style = ' class="original"'
         cells = []
-        for part in (1, 2):
+        for part in columns:
             if part not in parts:
                 cells.append('<td aria-label="Not benchmarked">—</td>')
                 continue
@@ -195,7 +201,7 @@ def main():
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
     )
-    for day in range(3, 12):
+    for day in range(3, 13):
         results = ROOT / f"results/day{day:02d}-l4.json"
         updated = replace_block(
             updated,

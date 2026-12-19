@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback) · [Day 11 · Finding matching locations](#day-11-feedback)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback) · [Day 11 · Finding matching locations](#day-11-feedback) · [Day 12 · Crossing a recursive maze](#day-12-feedback)
 
 ## Day 1
 
@@ -675,3 +675,65 @@ conversion, upload and return, so they cannot isolate `where` alone.
 Run `uv run benchmarks.py --day 11` on a CUDA 13 host. The
 [raw samples](results/day11-l4.json) include the public example, six
 synthetic batch sizes and a separate run with programs already on the L4.
+
+## Day 12 feedback
+
+The [maze](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12) has
+6,131,066,257,801 cells per side, but only 36 room types. Numba needed
+**1.821 ms** to find and reuse 72 routes between doorways. Moving the
+route sums to the L4 brought the total to **1.886 ms**. The two
+experiments below separate the weighted graph search from the arithmetic
+that remains once we know the routes.
+
+### 1. Benchmark repeated weighted searches in cuGraph
+
+Our [weighted graph check](day12_graph.py) needs the distances from
+three different sources to selected destinations at each of nine
+levels. Each source links to one side of all 36 rooms. We need a
+separate distance for each source, so taking the minimum over all
+three would lose information. Each level has **27,363 vertices** and
+**34,280 directed edges**. The weights change at each level.
+
+SciPy 1.18.1 accepts three source indices in one call to `dijkstra`.
+With pylibcugraph 26.12.0 we made three `sssp` calls per level and
+indexed the distances by the returned vertex IDs. We used float64
+weights to preserve the integer steps on these inputs. Both methods
+returned the same distances for all six door pairs in every room at
+every level. Starting from the floor distances, SciPy took **56.231 ms**
+and cuGraph took **719.133 ms**, including graph construction and transfers.
+
+A separate run synchronized the GPU around two stages. Creating the
+vertex IDs and nine `SGGraph` objects took **3.875 ms**. The 27 searches,
+output allocation and indexing took **708.260 ms**. These medians exclude
+edge preparation, transfers and the final selection of door distances.
+They point to the search and output steps as the first place to investigate.
+
+**Add a three-source case to the [cuGraph benchmarks](https://github.com/rapidsai/cugraph).**
+Compare the current loop with a prototype that returns a distance row
+per source in one call. Measure traversal and reordering separately. Include a case
+that needs only the selected targets and no predecessors. Check source
+identity, unreachable doors and integer distances above 2²⁴.
+
+### 2. Show how to combine indexed reads and sums in CuPy
+
+The [route solver](day12.py) looks up the length of every child route
+and sums each row. At 32,768 synthetic tables, the indexed array in
+`costs[batch, rows].sum(axis=2)` contains **702 MiB** of int64 values
+per full round. Eight full rounds run before the final crossing.
+
+On CuPy 14.3.0 this took **222.174 ms**. A single `RawKernel` kept two
+small arrays of lengths in shared memory per block and read one byte
+per child index. It took **29.355 ms** with the same upload and return,
+or **6.139 ms** with the inputs already on the GPU. The comparison
+changes both memory traffic and the number of launches.
+
+**Add an indexed reduction example to the [CuPy performance guide](https://docs.cupy.dev/en/stable/user_guide/performance.html).**
+Show advanced indexing followed by a sum, then a kernel that combines
+them. Test widths of 31, 32, 33 and 39, report peak temporary memory and
+keep the sums in int64. The [corridor test](tests/test_day12.py)
+checks a result above 2⁵³ where float64 loses individual steps.
+
+Run `uv run benchmarks.py --day 12` on a CUDA 13 host. The public
+example exercises the same search pattern with 243 vertices and the
+synthetic route tables use seed 2026. The [raw samples](results/day12-l4.json)
+include graph sizes and timings, the synchronized profile and all six batch sizes.

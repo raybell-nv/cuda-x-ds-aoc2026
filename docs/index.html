@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on eleven tasks, from counting IDs and reconstructing a grid to routing robots and finding matching locations.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on all 12 days of Advent of Code 2026, from counting IDs to crossing a recursive maze.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -24,7 +24,7 @@
       .meta { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .93rem; margin-bottom: .65rem; }
       .meta b { text-transform: uppercase; font-size: .85rem; letter-spacing: .09em; }
       header p { margin: .55rem 0 0; font-size: 1.12rem; color: #454545; }
-      .sections { position: sticky; top: 0; background: white; display: flex; gap: min(1.1vw, 1rem); align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
+      .sections { position: sticky; top: 0; background: white; display: flex; gap: .68rem; align-items: center; min-height: var(--bar); border-block: 1px solid var(--rule); z-index: 3; font-size: 1rem; font-weight: 700; }
       .sections a { display: inline-block; padding-block: .8rem; text-decoration: none; }
       .sections a:last-child { margin-left: auto; }
       .sections .narrow { display: none; }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout, .acc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout, .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout, .acc-layout, .maze-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -180,6 +180,12 @@
       .acc-values strong { display: block; font-size: 1.75rem; }
       .acc-values b { font-size: 1.5rem; }
       .acc-values.applied span:last-child { background: #e6f4cf; border-color: var(--green); }
+      .maze-demo { text-align: center; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+      .maze-demo label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; font-weight: 700; cursor: pointer; }
+      .maze-demo label + label { margin-left: .7rem; }
+      .maze-demo input { margin: 0; accent-color: #568700; }
+      .maze-demo svg { max-width: 22rem; margin: 0 auto; background: #333; }
+      .maze-demo output { display: block; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -223,8 +229,8 @@
         #feedback nav strong { width: 100%; }
       }
       @media (max-height: 1300px) { #feedback nav { position: static; } }
-      @media screen and (max-width: 1160px) {
-        .sections { gap: 1vw; font-size: min(1rem, 1.75vw); }
+      @media screen and (max-width: 1180px) {
+        .sections { gap: .88vw; font-size: min(1rem, 1.62vw); }
         .sections .wide { display: none; }
         .sections .narrow { display: inline; }
       }
@@ -246,7 +252,7 @@
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
         .square-demo, .barcode-layout, .keypad-layout { display: block; }
-        .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout, .acc-layout { grid-template-columns: 1fr; gap: 0; }
+        .wiring-layout, .location-layout, .string-layout, .circuit-layout, .robot-layout, .acc-layout, .maze-layout { grid-template-columns: 1fr; gap: 0; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -261,6 +267,10 @@
         .sections a { flex: 1 0 auto; padding-block: .48rem; }
         .sections a:nth-child(-n+8) { flex-basis: 12.5%; }
         .sections a:last-child { margin-left: 0; }
+      }
+      @media screen and (max-width: 490px) {
+        .sections .day-prefix { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+        .sections a:first-child, .sections a:nth-child(2) { white-space: nowrap; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
@@ -289,16 +299,17 @@
     <nav class="sections" aria-label="Report sections">
       <a href="#top" aria-current="location"><span class="wide">Overview</span><span class="narrow">Top</span></a>
       <a href="#day-01">Day 1</a>
-      <a href="#day-02">Day 2</a>
-      <a href="#day-03">Day 3</a>
-      <a href="#day-04">Day 4</a>
-      <a href="#day-05">Day 5</a>
-      <a href="#day-06">Day 6</a>
-      <a href="#day-07">Day 7</a>
+      <a href="#day-02"><span class="day-prefix">Day </span>2</a>
+      <a href="#day-03"><span class="day-prefix">Day </span>3</a>
+      <a href="#day-04"><span class="day-prefix">Day </span>4</a>
+      <a href="#day-05"><span class="day-prefix">Day </span>5</a>
+      <a href="#day-06"><span class="day-prefix">Day </span>6</a>
+      <a href="#day-07"><span class="day-prefix">Day </span>7</a>
       <a href="#day-08">Day 8</a>
-      <a href="#day-09">Day 9</a>
-      <a href="#day-10">Day 10</a>
-      <a href="#day-11">Day 11</a>
+      <a href="#day-09"><span class="day-prefix">Day </span>9</a>
+      <a href="#day-10"><span class="day-prefix">Day </span>10</a>
+      <a href="#day-11"><span class="day-prefix">Day </span>11</a>
+      <a href="#day-12"><span class="day-prefix">Day </span>12</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -375,6 +386,12 @@
               <td>Run a program starting at 2026. Then count the starting values that make it return 2026.</td>
               <td data-label="Fastest · Part 1"><a href="#day-11-times">Numba</a><span class="time">1.815 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-11-times">Numba</a><span class="time">38.043 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-12">Day 12</a><span class="context">36 room types</span></th>
+              <td>Find the shortest walk from the left edge to the right edge of a maze after eight recursive expansions.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-12-times">Numba</a><span class="time">1,820.781 µs</span></td>
+              <td data-label="Part 2">Calendar finale</td>
             </tr>
           </tbody>
         </table>
@@ -5416,6 +5433,121 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day11-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-12" aria-labelledby="day-12-title">
+        <h2 id="day-12-title">Day 12 · Crossing a recursive maze</h2>
+        <nav class="links" aria-label="Day 12 sections">
+          <a href="#day-12-speedup">Speedup chart</a>
+          <a href="#day-12-times">Input timings</a>
+          <a href="#day-12-method">How it works</a>
+          <a href="#day-12-feedback">Day 12 feedback</a>
+        </nav>
+        <div class="maze-layout">
+          <div>
+            <p>Cross from any opening on the left edge to any opening on the right
+            in as few steps as possible. Move up, down, left or right.</p>
+            <p>In the example, room <code>T</code> starts as a 5&nbsp;×&nbsp;5 grid of
+            names. Each name stands for a 5&nbsp;×&nbsp;5 floor plan, with different
+            plans for <code>T</code> and <code>t</code>. The shortest route through
+            this 25&nbsp;×&nbsp;25 maze takes <strong>40 steps</strong>.</p>
+            <p>Try expanding once. Each name becomes a new 5&nbsp;×&nbsp;5 grid of names
+            before the walls go in. Crossing the resulting 125&nbsp;×&nbsp;125 maze takes
+            <strong>222 steps</strong>.</p>
+            <p>After eight expansions the example spans <strong>9,765,625 squares</strong>
+            on each side. The shortest walk takes <strong>19,472,200 steps</strong>.</p>
+          </div>
+          <div class="maze-demo" hidden>
+            <div role="radiogroup" aria-label="Example maze view">
+              <label><input type="radio" name="maze-view" value="rooms">Rooms</label>
+              <label><input type="radio" name="maze-view" value="maze">Maze</label>
+              <label><input type="radio" name="maze-view" value="route" checked>Route</label>
+            </div>
+            <svg role="img" aria-label="Example maze"></svg>
+            <label><input type="checkbox">Expand once</label>
+            <output aria-live="polite"></output>
+          </div>
+        </div>
+        <p>On the original input, the shortest walk takes
+        <strong>883,281,830,313,354 steps</strong>. The final maze spans
+        6,131,066,257,801 cells per side. The solver only needs the routes
+        between <strong>72 pairs of doorways</strong>. The last day has one
+        numerical answer.</p>
+        <p>From the parsed room diagrams, Numba finished in <strong>1.821 ms</strong>.
+        Finding the same routes on the CPU and using CuPy to add their lengths
+        took <strong>1.886 ms</strong>. Once the routes were known, the L4
+        pulled ahead at eight synthetic tables including upload.</p>
+        <figure id="day-12-speedup">
+          <table class="ratios">
+            <caption>GPU speedup for summing routes after preparation</caption>
+            <thead><tr><th scope="col">Tables</th><th scope="col">Nine rounds of route sums</th></tr></thead>
+            <tbody>
+<!-- Begin day 12 -->
+<tr class="original"><th scope="row">1 · Input</th><td title="CPU 61.208 µs · GPU 69.845 µs"><span><i class="cpu" style="--bar-size:-1.904%"></i><b>0.88×</b></span></td></tr>
+<tr><th scope="row">1</th><td title="CPU 64.502 µs · GPU 70.675 µs"><span><i class="cpu" style="--bar-size:-1.319%"></i><b>0.91×</b></span></td></tr>
+<tr><th scope="row">8</th><td title="CPU 367.453 µs · GPU 77.543 µs"><span><i class="gpu" style="--bar-size:22.445%"></i><b>4.74×</b></span></td></tr>
+<tr><th scope="row">64</th><td title="CPU 1,979.235 µs · GPU 120.885 µs"><span><i class="gpu" style="--bar-size:40.332%"></i><b>16.37×</b></span></td></tr>
+<tr><th scope="row">512</th><td title="CPU 10,318.043 µs · GPU 533.910 µs"><span><i class="gpu" style="--bar-size:42.724%"></i><b>19.33×</b></span></td></tr>
+<tr><th scope="row">4,096</th><td title="CPU 77,854.279 µs · GPU 3,633.216 µs"><span><i class="gpu" style="--bar-size:44.215%"></i><b>21.43×</b></span></td></tr>
+<tr><th scope="row">32,768</th><td title="CPU 616,210.375 µs · GPU 29,355.366 µs"><span><i class="gpu" style="--bar-size:43.917%"></i><b>20.99×</b></span></td></tr>
+<!-- End day 12 -->
+            </tbody>
+          </table>
+          <figcaption>The highlighted row uses the original routes. The other
+          rows use independent synthetic tables with 72 routes each. Each
+          route lists 19 to 39 child crossings. The chart divides the fastest
+          CPU median by the fastest GPU median including upload and return.
+          Green bars extend right from 1× for a GPU win and gray bars extend
+          left for a CPU win. Each doubling takes the same distance.</figcaption>
+        </figure>
+        <p>At 32,768 tables the CuPy kernel took <strong>29.355 ms</strong>
+        including upload, <strong>20.99×</strong> as fast as four-thread Numba.
+        Starting with the tables on the GPU cut that time to <strong>6.139 ms</strong>.
+        Both runs returned every answer.</p>
+        <h3 id="day-12-times">Median times on the original input</h3>
+        <table aria-label="Day 12 times by stage and method in microseconds">
+          <thead><tr><th scope="col">Work timed</th><th scope="col">Method</th><th scope="col">Time (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Complete solve</th><td>Numba</td><td><strong>1,820.781</strong></td></tr>
+            <tr><th scope="row">Complete solve</th><td>Numba and CuPy kernel</td><td>1,885.733</td></tr>
+            <tr><th scope="row">Floor distances</th><td>Numba</td><td>457.522</td></tr>
+            <tr><th scope="row">Find routes</th><td>Numba</td><td>1,317.055</td></tr>
+            <tr><th scope="row">Sum routes</th><td>NumPy</td><td>215.391</td></tr>
+            <tr><th scope="row">Sum routes</th><td>Numba, one thread</td><td><strong>61.208</strong></td></tr>
+            <tr><th scope="row">Sum routes</th><td>Numba, four threads</td><td>163.673</td></tr>
+            <tr><th scope="row">Sum routes</th><td>CuPy indexing and sum</td><td>1,678.135</td></tr>
+            <tr><th scope="row">Sum routes</th><td>CuPy kernel</td><td>69.845</td></tr>
+            <tr><th scope="row">Sum routes</th><td>CuPy kernel, data on GPU</td><td>47.024</td></tr>
+            <tr><th scope="row">Weighted search</th><td>SciPy</td><td>56,231.336</td></tr>
+            <tr><th scope="row">Weighted search</th><td>cuGraph</td><td>719,133.429</td></tr>
+          </tbody>
+        </table>
+        <p>The complete solve includes measuring the floor plans, finding the
+        routes and summing them. Each row is timed independently over 11 runs
+        after three warm-ups. GPU timings include upload unless the data is
+        already on the GPU. Text parsing, compilation, reusable GPU buffer
+        allocation and correctness checks are outside the timer.</p>
+        <h3 id="day-12-method">How to cross a maze six trillion cells wide</h3>
+        <p>First, measure the shortest distances between the doors in each
+        of the 36 floor plans. Then trace every outer opening of each
+        19 × 19 template. In this schematic only openings at the middle
+        of a side can reach another outer opening. Each connected pair has
+        a unique route through the child rooms. The solver checks these
+        properties before reusing the routes.</p>
+        <p>Consider a path that crosses three rooms. It takes two extra steps
+        to move between rooms. Storing each distance plus one and adding the
+        three values gives the total distance plus one. That same rule works
+        at every level. After eight rounds, add just the lengths for the
+        crossing of room <code>T</code> and subtract one.</p>
+        <p>An independent check builds a weighted graph from the floor
+        distances. Three searches per level cover all six possible pairs
+        of doors in each room. SciPy and cuGraph returned the same distances
+        at all nine levels. These timings include building the graphs,
+        running the searches and returning all the pairs.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/12">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12_graph.py">Weighted searches</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day12-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
@@ -5423,8 +5555,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
 including the upload. <strong>Days 5, 6, 9 and 10</strong> compare cuGraph with custom
 CuPy kernels for reachability, grid reconstruction, connected components
-and shortest paths.</p>
-<h3 id="measured-days">Days 1–11 · Benchmarked on an NVIDIA L4</h3>
+and shortest paths. <strong>Day 12</strong> checks weighted routes with SciPy and
+cuGraph and measures how quickly Numba and CuPy can reuse those routes.</p>
+<h3 id="measured-days">Days 1–12 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -5544,6 +5677,11 @@ and shortest paths.</p>
 <td>Count every integer location ID that makes the program return 2026.</td>
 <td><strong>Numba</strong> tracked 172 changes in the count across the number line and found <strong>213,349,098,628,744</strong> matching IDs in <strong>38.043 µs</strong>. <strong>CuPy</strong> used one warp per program and took <strong>101.016 µs</strong> including upload.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/12">Day 12</a></td>
+<td>Find the shortest walk across a maze after eight recursive expansions.</td>
+<td><strong>Numba</strong> reused 72 routes between doorways and found <strong>883,281,830,313,354 steps</strong> in <strong>1.821 ms</strong> from parsed diagrams. Using <strong>CuPy</strong> for the sums took <strong>1.886 ms</strong> including CPU preparation and transfers. There is one numerical answer.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -5560,26 +5698,8 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-09-speedup">Day 9 circuit repairs</a> ran <strong>24.51×</strong> and <strong>5.23×</strong> as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.</li>
 <li><a href="#day-10-speedup">Day 10 robot routes</a> tested batches of regions with three robots each. CuPy first beat Numba at <strong>256 synthetic regions</strong> in Part 1 and <strong>16</strong> in Part 2. At 1,024 regions it reached <strong>1.86×</strong> and <strong>27.44×</strong>, including upload.</li>
 <li><a href="#day-11-speedup">Day 11 matching locations</a> used batches of independent 64-instruction programs. Including upload, Numba won Part 1 at every tested size. In Part 2, CuPy first beat Numba at <strong>64 programs</strong> and reached <strong>4.40×</strong> at 32,768.</li>
+<li><a href="#day-12-speedup">Day 12 route sums</a> start with the routes already identified. CuPy first beat Numba at <strong>8 synthetic tables</strong> and reached <strong>21.43×</strong> at 4,096 tables, including upload. Each table has 72 routes.</li>
 </ul>
-<h3 id="suggested-days">Day 12 · Suggested approach</h3>
-<p>This suggestion uses the public Part 1 description from the
-<a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked Day 12 yet.</p>
-<table>
-<thead>
-<tr>
-<th scope="col">Puzzle</th>
-<th scope="col">What you need to do</th>
-<th scope="col">Library to try and why</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/12">Day 12</a></td>
-<td>Find the shortest left-to-right path through a maze built by expanding nested room templates eight times.</td>
-<td>Cache distances between doorways for repeated rooms. <strong>CuPy</strong> can combine batches of distances, and <strong>cuGraph</strong> can search a compact weighted graph if it fits in memory.</td>
-</tr>
-</tbody>
-</table>
 <h3 id="library-guides">Library guides</h3>
 <p><a href="https://docs.nvidia.com/cudf/latest/cudf/">cuDF</a> ·
 <a href="https://docs.cupy.dev/en/stable/">CuPy</a> ·
@@ -5634,11 +5754,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-11-feedback">Day 11 feedback</a></strong>
           <a href="#day-11-cupy">Integer reductions in CuPy</a>
           <a href="#day-11-cudf">Conditional updates in cuDF</a>
+          <strong><a href="#day-12-feedback">Day 12 feedback</a></strong>
+          <a href="#day-12-cugraph">Weighted searches in cuGraph</a>
+          <a href="#day-12-cupy">Route sums in CuPy</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a> · <a href="#day-10-feedback">Day 10 · Routing robots to shelters</a> · <a href="#day-11-feedback">Day 11 · Finding matching locations</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a> · <a href="#day-10-feedback">Day 10 · Routing robots to shelters</a> · <a href="#day-11-feedback">Day 11 · Finding matching locations</a> · <a href="#day-12-feedback">Day 12 · Crossing a recursive maze</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -6285,27 +6408,78 @@ conversion, upload and return, so they cannot isolate <code>where</code> alone.<
 <p>Run <code>uv run benchmarks.py --day 11</code> on a CUDA 13 host. The
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day11-l4.json">raw samples</a> include the public example, six
 synthetic batch sizes and a separate run with programs already on the L4.</p>
+<h3 id="day-12-feedback">Day 12 feedback</h3>
+<p>The <a href="#day-12">maze</a> has
+6,131,066,257,801 cells per side, but only 36 room types. Numba needed
+<strong>1.821 ms</strong> to find and reuse 72 routes between doorways. Moving the
+route sums to the L4 brought the total to <strong>1.886 ms</strong>. The two
+experiments below separate the weighted graph search from the arithmetic
+that remains once we know the routes.</p>
+<h4 id="day-12-cugraph">1. Benchmark repeated weighted searches in cuGraph</h4>
+<p>Our <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12_graph.py">weighted graph check</a> needs the distances from
+three different sources to selected destinations at each of nine
+levels. Each source links to one side of all 36 rooms. We need a
+separate distance for each source, so taking the minimum over all
+three would lose information. Each level has <strong>27,363 vertices</strong> and
+<strong>34,280 directed edges</strong>. The weights change at each level.</p>
+<p>SciPy 1.18.1 accepts three source indices in one call to <code>dijkstra</code>.
+With pylibcugraph 26.12.0 we made three <code>sssp</code> calls per level and
+indexed the distances by the returned vertex IDs. We used float64
+weights to preserve the integer steps on these inputs. Both methods
+returned the same distances for all six door pairs in every room at
+every level. Starting from the floor distances, SciPy took <strong>56.231 ms</strong>
+and cuGraph took <strong>719.133 ms</strong>, including graph construction and transfers.</p>
+<p>A separate run synchronized the GPU around two stages. Creating the
+vertex IDs and nine <code>SGGraph</code> objects took <strong>3.875 ms</strong>. The 27 searches,
+output allocation and indexing took <strong>708.260 ms</strong>. These medians exclude
+edge preparation, transfers and the final selection of door distances.
+They point to the search and output steps as the first place to investigate.</p>
+<p><strong>Add a three-source case to the <a href="https://github.com/rapidsai/cugraph">cuGraph benchmarks</a>.</strong>
+Compare the current loop with a prototype that returns a distance row
+per source in one call. Measure traversal and reordering separately. Include a case
+that needs only the selected targets and no predecessors. Check source
+identity, unreachable doors and integer distances above 2²⁴.</p>
+<h4 id="day-12-cupy">2. Show how to combine indexed reads and sums in CuPy</h4>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12.py">route solver</a> looks up the length of every child route
+and sums each row. At 32,768 synthetic tables, the indexed array in
+<code>costs[batch, rows].sum(axis=2)</code> contains <strong>702 MiB</strong> of int64 values
+per full round. Eight full rounds run before the final crossing.</p>
+<p>On CuPy 14.3.0 this took <strong>222.174 ms</strong>. A single <code>RawKernel</code> kept two
+small arrays of lengths in shared memory per block and read one byte
+per child index. It took <strong>29.355 ms</strong> with the same upload and return,
+or <strong>6.139 ms</strong> with the inputs already on the GPU. The comparison
+changes both memory traffic and the number of launches.</p>
+<p><strong>Add an indexed reduction example to the <a href="https://docs.cupy.dev/en/stable/user_guide/performance.html">CuPy performance guide</a>.</strong>
+Show advanced indexing followed by a sum, then a kernel that combines
+them. Test widths of 31, 32, 33 and 39, report peak temporary memory and
+keep the sums in int64. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day12.py">corridor test</a>
+checks a result above 2⁵³ where float64 loses individual steps.</p>
+<p>Run <code>uv run benchmarks.py --day 12</code> on a CUDA 13 host. The public
+example exercises the same search pattern with 243 vertices and the
+synthetic route tables use seed 2026. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day12-l4.json">raw samples</a>
+include graph sizes and timings, the synchronized profile and all six batch sizes.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all eleven days</h2>
+        <h2 id="run-title">Run benchmarks for all twelve days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU comparisons in the charts.
-        The runner checks the answers and saves fourteen reports in
+        The runner checks the answers and saves fifteen reports in
         <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
         grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
         in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
         the Day 6 connections in <code>inputs/day06.txt</code>, the Day 7 location
         instructions in <code>inputs/day07.txt</code>, the Day 8 seed, start and length
-        in <code>inputs/day08.txt</code>, the Day 9 circuit board in <code>inputs/day09.txt</code>
-        the Day 10 maps in <code>inputs/day10.txt</code> with a blank line between regions
-        and the Day 11 instructions in <code>inputs/day11.txt</code>.</p>
+        in <code>inputs/day08.txt</code> and the Day 9 circuit board in <code>inputs/day09.txt</code>.</p>
+        <p>Save the Day 10 maps in <code>inputs/day10.txt</code> with a blank line between regions,
+        the Day 11 instructions in <code>inputs/day11.txt</code> and the Day 12 room diagrams in
+        <code>inputs/day12.txt</code>. Keep the room names and blank lines in the schematic.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
@@ -6660,6 +6834,83 @@ synthetic batch sizes and a separate run with programs already on the L4.</p>
             }
             acc = next;
           }
+        }
+        demo.addEventListener("input", update);
+        update();
+        demo.hidden = false;
+      })();
+
+      // Only the two small example mazes fit comfortably in a browser.
+      (() => {
+        const demo = document.querySelector(".maze-demo");
+        const svg = demo.querySelector("svg");
+        const names = {
+          T: ["92tt9", "2929t", "TTt2T", "ttt29", "99t9t"],
+          t: ["t9tt9", "9t2tt", "t9t9t", "tt22t", "9tt29"],
+          9: ["92229", "ttt9t", "t2ttt", "t9t29", "9tt9t"],
+          2: ["92299", "222t2", "222t2", "9t222", "29229"]
+        };
+        const plans = {
+          T: ["##.##", "##..#", "..#..", "#...#", "##.##"],
+          t: ["##.##", "##..#", "..#..", "#..##", "##.##"],
+          9: ["##.##", "###.#", "..#..", "#.###", "##.##"],
+          2: ["##.##", "#..##", "..#..", "##..#", "##.##"]
+        };
+        function expand(grid, rooms) {
+          return grid.flatMap(row => rooms.T.map((_, y) =>
+            [...row].map(name => rooms[name][y]).join("")));
+        }
+        function shortestPath(grid) {
+          // Start the breadth-first search at every opening in the left column.
+          const n = grid.length;
+          const queue = grid.flatMap((row, y) => row[0] === "." ? [y * n] : []);
+          const prev = new Map(queue.map(i => [i, -1]));
+          for (let i of queue) {
+            const x = i % n, y = Math.floor(i / n);
+            if (x === n - 1) {
+              const path = [];
+              for (; i >= 0; i = prev.get(i)) path.push([i % n + .5, Math.floor(i / n) + .5]);
+              return path.reverse();
+            }
+            for (const [a, b] of [[x + 1, y], [x, y + 1], [x, y - 1], [x - 1, y]]) {
+              const j = b * n + a;
+              if (grid[b]?.[a] === "." && !prev.has(j)) {
+                prev.set(j, i);
+                queue.push(j);
+              }
+            }
+          }
+        }
+        function update() {
+          const view = demo.querySelector("input[type=radio]:checked").value;
+          const rooms = demo.querySelector("input[type=checkbox]").checked ? expand(names.T, names) : names.T;
+          const grid = view === "rooms" ? rooms : expand(rooms, plans);
+          const n = grid.length;
+          svg.setAttribute("viewBox", `0 0 ${n} ${n}`);
+          let label = `${n} × ${n}`;
+          if (view === "rooms") {
+            label += ` · ${n * n} rooms`;
+            svg.innerHTML = grid.map((row, y) => [...row].map((name, x) =>
+              `<rect x="${x}" y="${y}" width="1" height="1" fill="${name === "T" ? "#d9efb4" : "#f5f5f5"}" stroke="#aaa" stroke-width=".035"/>
+               <text x="${x + .5}" y="${y + .75}" text-anchor="middle" font-size=".72" font-weight="700">${name}</text>`
+            ).join("")).join("");
+            svg.setAttribute("aria-label", `${label}. Room names by row. ${grid.join(", ")}`);
+          } else {
+            const floor = grid.map((row, y) => [...row].map((tile, x) =>
+              tile === "." ? `M${x} ${y}h1v1h-1Z` : "").join("")).join("");
+            svg.innerHTML = `<path d="${floor}" fill="white" shape-rendering="crispEdges"/>`;
+            if (view === "route") {
+              const path = shortestPath(grid);
+              const stroke = n === 25 ? 'stroke="#568700" stroke-width=".75"' : 'stroke="#91db00" stroke-width="1.5"';
+              svg.insertAdjacentHTML("beforeend", `<polyline points="${path.join(" ")}" fill="none" ${stroke} style="stroke-linecap:round"/>`);
+              label += ` · ${path.length - 1} steps`;
+              svg.setAttribute("aria-label", `${label}. The shortest route starts and ends on the middle row and detours below it.`);
+            } else {
+              label += " · White squares are open";
+              svg.setAttribute("aria-label", `${label}. ${rooms.length} openings on each side.`);
+            }
+          }
+          demo.querySelector("output").textContent = label;
         }
         demo.addEventListener("input", update);
         update();
