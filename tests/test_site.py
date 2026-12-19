@@ -105,6 +105,9 @@ class TestSite(unittest.TestCase):
                 self.assertEqual(len(row["counts"]), row["regions"])
                 self.assertEqual(prod(row["counts"]), row["answer"])
 
+    def test_day11_timings(self):
+        self.check_timings(11, (3545, 40))
+
     def check_timings(self, day, examples):
         report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
         chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(
@@ -129,7 +132,8 @@ class TestSite(unittest.TestCase):
             gpu = min(
                 v
                 for k, v in times.items()
-                if k in ("cupy", "cupy_fft", "cupy_bfs", "cudf", "cugraph")
+                if k
+                in ("cupy", "cupy_fft", "cupy_bfs", "cupy_columns", "cudf", "cugraph")
             )
             self.assertIn(f"CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs", chart)
             self.assertIn(f"<b>{cpu / gpu:.2f}×</b>", chart)

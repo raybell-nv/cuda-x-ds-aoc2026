@@ -6,7 +6,7 @@ including the upload. **Days 5, 6, 9 and 10** compare cuGraph with custom
 CuPy kernels for reachability, grid reconstruction, connected components
 and shortest paths.
 
-## Days 1–10 · Benchmarked on an NVIDIA L4
+## Days 1–11 · Benchmarked on an NVIDIA L4
 
 | Puzzle | What you need to do | Library fit and results |
 | --- | --- | --- |
@@ -30,6 +30,8 @@ and shortest paths.
 | [Day 9, Part 2](https://adventofcode.com/2026/day/9#part2) | Make every trace part of a single loop. | **CuPy** tracked connected paths on the grid, finding a print time of **8,776,825,166 µs** in **783.406 µs**. Building an edge list and using **cuGraph** in each round took **371.57 ms** overall. |
 | [Day 10, Part 1](https://adventofcode.com/2026/day/10) | Move one robot at a time to a shelter. Multiply the minimum command counts across regions. | **cuGraph** can search from all shelters at once. Each robot can reach just one shelter. **Numba** found the product **41,844,940,800** in **69.535 µs**, 4.83× as fast as CuPy including upload. |
 | [Day 10, Part 2](https://adventofcode.com/2026/day/10#part2) | Broadcast each direction to every robot in a region until all are sheltered at once. | **CuPy** used the farthest robot’s remaining distance to prune the search. It found **837,496,800** in **3.89 ms** including upload, 9.92× as fast as four-thread Numba. |
+| [Day 11, Part 1](https://adventofcode.com/2026/day/11) | Start the accumulator at 2026 and apply 165 instructions in order. | Single-threaded **Numba** returned **8,523,187** in **1.815 µs**, 22.57× as fast as the **CuPy** kernel including upload. |
+| [Day 11, Part 2](https://adventofcode.com/2026/day/11#part2) | Count every integer location ID that makes the program return 2026. | **Numba** tracked 172 changes in the count across the number line and found **213,349,098,628,744** matching IDs in **38.043 µs**. **CuPy** used one warp per program and took **101.016 µs** including upload. |
 
 **How input size affects speedup.** Each speedup divides the CPU median by the GPU
 median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.
@@ -44,15 +46,15 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 - [Day 8 string reads](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08-speedup) favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was **65,536 letters**. At 4,194,304 letters, CuPy reached **3.58×** and **3.16×**, including the return of the entire string.
 - [Day 9 circuit repairs](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09-speedup) ran **24.51×** and **5.23×** as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.
 - [Day 10 robot routes](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-speedup) tested batches of regions with three robots each. CuPy first beat Numba at **256 synthetic regions** in Part 1 and **16** in Part 2. At 1,024 regions it reached **1.86×** and **27.44×**, including upload.
+- [Day 11 matching locations](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11-speedup) used batches of independent 64-instruction programs. Including upload, Numba won Part 1 at every tested size. In Part 2, CuPy first beat Numba at **64 programs** and reached **4.40×** at 32,768.
 
-## Days 11–12 · Suggested approaches
+## Day 12 · Suggested approach
 
-These recommendations use the public Part 1 descriptions from the
-[2026 calendar](https://adventofcode.com/2026). We haven’t benchmarked them yet.
+This suggestion uses the public Part 1 description from the
+[2026 calendar](https://adventofcode.com/2026). We haven’t benchmarked Day 12 yet.
 
 | Puzzle | What you need to do | Library to try and why |
 | --- | --- | --- |
-| [Day 11](https://adventofcode.com/2026/day/11) | Run a sequence of conditional arithmetic instructions to find the storage location of item 2026. | **Python** suits a single item because each step depends on the previous value. For a batch of item IDs, **CuPy** can update many accumulators in parallel. |
 | [Day 12](https://adventofcode.com/2026/day/12) | Find the shortest left-to-right path through a maze built by expanding nested room templates eight times. | Cache distances between doorways for repeated rooms. **CuPy** can combine batches of distances, and **cuGraph** can search a compact weighted graph if it fits in memory. |
 
 ## Library guides

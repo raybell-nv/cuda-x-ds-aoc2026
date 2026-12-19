@@ -66,6 +66,9 @@ def render(markdown, *, guide=False):
             "day-10-cupy",
             "day-10-cugraph",
             "day-10-cuopt",
+            "day-11-feedback",
+            "day-11-cupy",
+            "day-11-cudf",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -123,7 +126,9 @@ def speedup_chart(results):
             for k, v in times.items()
             if k.startswith(gpu_prefixes) and not k.endswith("_resident")
         )
-        if "regions" in row:
+        if "programs" in row:
+            dimensions = (row["programs"],)
+        elif "regions" in row:
             dimensions = (row["regions"],)
         elif "letters" in row:
             dimensions = (row["letters"],)
@@ -190,7 +195,7 @@ def main():
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
     )
-    for day in range(3, 11):
+    for day in range(3, 12):
         results = ROOT / f"results/day{day:02d}-l4.json"
         updated = replace_block(
             updated,

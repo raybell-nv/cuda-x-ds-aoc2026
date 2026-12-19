@@ -14,6 +14,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 8** | Append reversed slices of a string. Read 16 letters, then read another 16 starting 100 trillion positions later. | [Parts 1 and 2](#day-8-reading-a-growing-string) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08-speedup) |
 | **Day 9** | Repair circuit traces using local connections, then require every trace to belong to one loop. | [Parts 1 and 2](#day-9-repairing-a-circuit-board) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09-speedup) |
 | **Day 10** | Get every robot to a shelter in as few commands as possible. First direct one robot at a time, then broadcast to the whole region. | [Parts 1 and 2](#day-10-routing-robots-to-shelters) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-speedup) |
+| **Day 11** | Run a program starting at 2026. Then count every integer location ID that makes the same program return 2026. | [Parts 1 and 2](#day-11-finding-matching-locations) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -85,22 +86,23 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all ten days with [uv](https://docs.astral.sh/uv/).
+run all eleven days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves thirteen reports to
+Sirius extension, checks the answers and saves fourteen reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
 the keypad buttons in `inputs/day05.txt`, the wiring list in
 `inputs/day06.txt`, the location instructions in `inputs/day07.txt`, the
 string parameters in `inputs/day08.txt`, the circuit board in
-`inputs/day09.txt` and the robot maps in `inputs/day10.txt`. Use `--day`
-with a number from 1 to 10 to run one day in the same environment.
+`inputs/day09.txt`, the robot maps in `inputs/day10.txt` and the
+accumulator program in `inputs/day11.txt`. Use `--day` with a number
+from 1 to 11 to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -634,6 +636,79 @@ sources at the ends and in the middle. See the
 To check the example and your maps on the CPU, run
 `uv run day10.py --input inputs/day10.txt --sizes`.
 
+## Day 11. Finding matching locations
+
+[Problem](https://adventofcode.com/2026/day/11) · [Solver](day11.py) ·
+[Interactive example and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11) ·
+[Timing samples](results/day11-l4.json) · [Day 11 feedback](feedback.md#day-11-feedback)
+
+**Part 1.** Start at 2026 and apply the 165 instructions in order.
+Each instruction adds a constant to the accumulator or subtracts the
+accumulator from a constant. Check each condition before updating the
+value. The final value is **8,523,187**.
+
+**Part 2.** Exactly **213,349,098,628,744** integer location IDs produce
+2026, including negative IDs. To see how two locations can match,
+`acc = acc + 1 if acc < 2026` takes 2025 to 2026 and leaves 2026 unchanged.
+
+Each inverse step can increase the magnitude of the accumulator by at
+most the magnitude of the instruction’s arithmetic constant. Adding all
+those bounds to 2026 gives a radius `R` that covers every possible
+starting ID. The solver begins with one copy of every integer from
+`-R` to `R`, represented by a +1 at `-R` and a −1 at `R + 1`.
+Each instruction moves these boundaries, and each condition adds two
+entries to account for the split. The 85 conditions leave **172 entries**.
+Summing the signed changes at positions up to and including 2026 gives
+the count. A separate Python check works backward from the target, and
+the [tests](tests/test_day11.py) enumerate matches for small programs.
+
+On the original program, single-threaded Numba ran **22.57×** as fast
+as the CuPy kernel in Part 1 and **2.66×** as fast in Part 2, including
+GPU upload.
+
+| Method | Part 1 (µs) | Part 2 (µs) |
+| --- | ---: | ---: |
+| Python | 37.328 | — |
+| Numba, one thread | 1.815 | 38.043 |
+| Numba, four threads | 72.960 | 188.282 |
+| CuPy kernel including upload | 40.967 | 101.016 |
+| CuPy columns including upload | 49,265.592 | — |
+| cuDF columns including upload | 363,807.084 | — |
+| CuPy kernel with program on GPU | 30.171 | 89.797 |
+
+The chart measures batches of independent programs. Numba runs them on
+one or four CPU threads. CuPy assigns one GPU thread per program for
+Part 1 and a warp of 32 threads per program for Part 2. The column
+implementations in CuPy and cuDF apply each Part 1 instruction across
+the whole batch. Both timings include transposing the batch, and cuDF
+creates four Series per instruction. Python’s Part 1 timing includes
+converting the parsed instructions to a list. The Python implementation
+of Part 2 serves only as a correctness check.
+
+The parser checks that the calculations fit signed 64-bit integers.
+The Part 2 GPU kernel also needs enough shared memory for one program’s
+boundaries.
+
+Each median covers 11 timed runs after three warm-ups. Timings start
+from parsed instructions and include returning every result. The speedup
+chart includes GPU upload. The resident timing skips it. Compilation,
+reusable GPU buffer allocation and correctness checks are outside the
+timer. Each synthetic program has 64 instructions with 32 conditions.
+Using seed 2026, the generator picks one starting ID per program and
+sets the last addition so that ID produces 2026.
+
+In Part 1, Numba won at every tested batch size when GPU timings included
+upload. At 32,768 programs, four-thread Numba took **7.887 ms**. CuPy took
+**14.831 ms** including upload and **0.734 ms** with the programs already
+on the GPU. In Part 2, the smallest tested batch where CuPy beat Numba
+including upload was **64 programs**. CuPy reached **5.27×** at 512
+programs and **4.40×** at 32,768.
+
+Save the program in `inputs/day11.txt`, one instruction per line.
+Run `uv run benchmarks.py --day 11` on the GPU host. For the public
+example and your program on the CPU, run
+`uv run day11.py --input inputs/day11.txt --sizes`.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -647,14 +722,15 @@ page. Use the navigation links to share a section such as
 [Day 7](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07),
 [Day 8](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08),
 [Day 9](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09),
-[Day 10](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10) or the
+[Day 10](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10),
+[Day 11](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, the [saved timings for Days 3–10](results/), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–11](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

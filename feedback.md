@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback) · [Day 11 · Finding matching locations](#day-11-feedback)
 
 ## Day 1
 
@@ -628,3 +628,50 @@ excluding model construction and replay. They are separate from the
 full-input timing chart.
 
 </details>
+
+## Day 11 feedback
+
+The [original program](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11)
+runs 165 instructions in order. Part 1 updates one value. Part 2 counts
+all starting values that reach 2026, including negative IDs. Numba won
+both parts on one program. The synthetic runs batch independent programs
+to show how much parallel work changes the result.
+
+### 1. Include a signed 64-bit reduction in the CuPy warp examples
+
+Part 2 has **213,349,098,628,744** matches. The [CuPy kernel](day11.py)
+keeps 172 signed changes in the count and sums them with
+`__shfl_down_sync`. Every lane in the warp calls the shuffle. When the
+source lane is out of range, the shuffle returns the caller’s own value.
+Adding it unconditionally can double a large signed integer in an unused
+lane, even if the sum in lane zero fits.
+
+**Add a full-warp reduction to the [CuPy RawKernel examples](https://github.com/cupy/cupy).**
+Show the shuffle outside the condition and guard the addition with
+`lane < delta`. Put a large value such as 2⁶⁰ + 1 in lane 31 and check
+the partial sums as well as the result. Our [GPU test](tests/test_day11.py)
+uses that offset in the last lane and compares the result with Python
+integers. The small input also catches a conversion to floating point
+that loses the final unit.
+
+### 2. Benchmark repeated conditional updates in cuDF
+
+The Part 1 column implementations compute a candidate value and keep it
+where a condition on the old value is true. Each step needs the previous
+result. On 64-instruction synthetic programs, the cuDF median went from
+**139.690 ms** for one program to **154.041 ms** for 32,768.
+At the largest size the equivalent CuPy column operations took
+**34.479 ms** and one CuPy kernel took **14.831 ms**.
+
+**Separate Series creation from the cost of updating values in the
+[cuDF benchmarks](https://github.com/rapidsai/cudf).** The current loop
+constructs 256 Series per synthetic batch, four per instruction. Compare
+that loop with a run that reuses the same Series. Measure the comparison,
+arithmetic and `Series.where` operations together, then compare against
+one fused operation. Keep the integer type, threshold equality behavior
+and returned values identical. The reported timings include layout
+conversion, upload and return, so they cannot isolate `where` alone.
+
+Run `uv run benchmarks.py --day 11` on a CUDA 13 host. The
+[raw samples](results/day11-l4.json) include the public example, six
+synthetic batch sizes and a separate run with programs already on the L4.
