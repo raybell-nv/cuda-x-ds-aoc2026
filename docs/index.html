@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CUDA-X Data Science benchmarks · Advent of Code 2026</title>
-    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on four tasks. Count IDs, measure waypoint distances, find squares and recover repeating patterns.">
+    <meta name="description" content="Compare an Intel Xeon and NVIDIA L4 on five tasks. Count IDs, measure waypoint distances, find squares, recover repeating patterns and sum reachable numbers.">
     <style>
       * { box-sizing: border-box; }
       :root { --green: #76b900; --rule: #d6d6d6; --bar: 3.75rem; scroll-padding-top: calc(var(--bar) + 1rem); }
@@ -84,7 +84,7 @@
       .square-demo label { cursor: pointer; font-size: .95rem; }
       .square-demo input { accent-color: var(--green); }
       .square-demo figure:has(input:not(:checked)) .diamond { display: none; }
-      .barcode-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
+      .barcode-layout, .keypad-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2rem; margin: 1.25rem 0; }
       .barcode-demo { font-size: 1rem; line-height: 1.45; }
       .barcode-demo label { display: flex; gap: 1rem; align-items: center; margin: .45rem 0; font-weight: 700; }
       .barcode-demo input { flex: 1; min-width: 0; margin: 0; height: 2rem; accent-color: #568700; }
@@ -95,6 +95,20 @@
       .barcode-row .barcode-clash { background: #1a1a1a; color: white; text-decoration: underline; }
       .barcode-row .barcode-fill { background: #e6f4cf; }
       .barcode-demo output { display: block; margin-top: .65rem; }
+      .keypad-demo { font-size: .95rem; line-height: 1.3; }
+      .keypad-options { display: flex; gap: 1rem; align-items: center; font-weight: 700; margin-bottom: .6rem; }
+      .keypad-options label { cursor: pointer; }
+      .keypad-options input { margin: 0 .35rem 0 0; accent-color: #568700; }
+      .keypad-demo button { color: inherit; font: inherit; cursor: pointer; }
+      .keypad-reset { margin-left: auto; background: white; border: 1px solid #767676; padding: .35rem .8rem; }
+      .keypad-demo output { display: flex; align-items: center; justify-content: space-between; gap: .55rem; padding: .7rem 1rem; color: white; background: #1a1a1a; border-bottom: 3px solid var(--green); font-variant-numeric: tabular-nums; }
+      .keypad-demo output strong { font: 700 2rem/1.2 "Roboto Mono", Consolas, monospace; }
+      .keypad-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; margin: .3rem 0 .55rem; }
+      .keypad-keys button { background: #f1f1f1; border: 0; font-size: .85rem; padding: .55rem .15rem; }
+      .keypad-keys code { display: block; font-size: 1rem; font-weight: 700; }
+      .keypad-demo button:enabled:hover { background: #e6f4cf; }
+      .keypad-demo button:enabled:active { background: var(--green); }
+      .keypad-demo button:disabled { cursor: default; color: #656565; }
       .ratios { table-layout: fixed; }
       .ratios th { text-align: left; }
       .ratios tr > :first-child { width: 22%; }
@@ -137,13 +151,15 @@
         #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
         #feedback nav strong { width: 100%; }
       }
-      @media (max-height: 820px) { #feedback nav { position: static; } }
+      @media (max-height: 940px) { #feedback nav { position: static; } }
+      @media screen and (max-width: 820px) {
+        .sections .wide { display: none; }
+        .sections .narrow { display: inline; }
+      }
       @media screen and (max-width: 720px) {
         :root { --bar: 3rem; }
         .sections { justify-content: space-between; gap: 0; font-size: clamp(.8rem, 3.4vw, 1rem); }
         .sections a:last-child { margin-left: 0; }
-        .sections .wide { display: none; }
-        .sections .narrow { display: inline; }
         main > section { margin-top: 2rem; }
         .meta { font-size: .84rem; }
         .meta b { font-size: .76rem; }
@@ -160,7 +176,7 @@
         .chart b { left: 0; }
         .chart span::before { inset: auto auto 0 0; height: .55rem; }
         .chart span::after { inset: auto auto -.12rem 50%; height: .8rem; }
-        .square-demo, .barcode-layout { display: block; }
+        .square-demo, .barcode-layout, .keypad-layout { display: block; }
         .ratios span { display: flex; flex-direction: column-reverse; }
         .ratios i { width: 100%; }
         .ratios th:not(:first-child) { text-align: center; }
@@ -169,10 +185,11 @@
         .zoom { display: block; margin: .5rem 0; padding: .4rem .7rem; font: inherit; font-size: .9rem; font-weight: 700; border: 1px solid #767676; background: white; color: inherit; cursor: pointer; }
         .zoom[aria-pressed="true"] + .plot svg { min-width: 830px; }
       }
-      @media screen and (max-width: 380px) {
+      @media screen and (max-width: 480px) {
         :root { --bar: 5rem; }
-        .sections { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
-        .sections a { padding-block: .54rem; }
+        .sections { display: grid; grid-template-columns: repeat(6, 1fr); text-align: center; }
+        .sections a { padding-block: .48rem; }
+        .sections a:nth-last-child(-n+3) { grid-column: span 2; }
       }
       @media print {
         body { padding: 0; font-size: 11pt; print-color-adjust: exact; }
@@ -204,6 +221,7 @@
       <a href="#day-02">Day 2</a>
       <a href="#day-03">Day 3</a>
       <a href="#day-04">Day 4</a>
+      <a href="#day-05">Day 5</a>
       <a href="#summary"><span class="wide">Libraries</span><span class="narrow">Guide</span></a>
       <a href="#feedback">Feedback</a>
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
@@ -238,6 +256,12 @@
               <td>Find the shortest repeating pattern that fits the known colors. Solve each row separately, then join the rows and solve once.</td>
               <td data-label="Fastest · Part 1"><a href="#day-04-times">Custom CuPy</a><span class="time">47.274 µs</span></td>
               <td data-label="Fastest · Part 2"><a href="#day-04-times">Custom CuPy</a><span class="time">36.748 µs</span></td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="#day-05">Day 5</a><span class="context">1 keypad</span></th>
+              <td>Sum the distinct numbers reachable from zero. First limit the number of button presses, then limit the display to four digits.</td>
+              <td data-label="Fastest · Part 1"><a href="#day-05-times">Numba</a><span class="time">1.854 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-05-times">Custom CuPy</a><span class="time">153.411 µs</span></td>
             </tr>
           </tbody>
         </table>
@@ -4503,6 +4527,112 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day04-l4.json">Raw timings and versions</a></p>
       </section>
 
+      <section id="day-05" aria-labelledby="day-05-title">
+        <h2 id="day-05-title">Day 5 · Reachable numbers</h2>
+        <nav class="links" aria-label="Day 5 sections">
+          <a href="#day-05-speedup">Speedup chart</a>
+          <a href="#day-05-times">Input timings</a>
+          <a href="#day-05-method">How it works</a>
+          <a href="#day-5">Day 5 feedback</a>
+        </nav>
+        <div class="keypad-layout">
+          <div>
+            <p>Start at zero. Each button applies an operation to the displayed number.
+            Sum every number you can reach, counting it once even if several
+            button sequences produce it.</p>
+            <p><strong>Part 1.</strong> Press up to three buttons.
+            For example, <code>[9]</code> displays 9, <code>[oct]</code> converts it
+            to the octal digits 11 and <code>[bksp]</code> leaves 1.</p>
+            <p><strong>Part 2.</strong> Press as many buttons as you like.
+            If a result would exceed 9,999, the display stays unchanged.</p>
+            <p>On the original nine-button keypad, 88 distinct numbers sum to
+            <strong>22,644</strong> in Part 1. In Part 2, 8,524 numbers sum to
+            <strong>39,659,180</strong>. The last two numbers take 12 presses to reach.</p>
+          </div>
+          <div class="keypad-demo" role="group" aria-label="Example keypad" hidden>
+            <div class="keypad-options">
+              <label><input type="radio" name="keypad-mode" value="1" checked>Part 1</label>
+              <label><input type="radio" name="keypad-mode" value="2">Part 2</label>
+              <button type="button" class="keypad-reset">Reset</button>
+            </div>
+            <output aria-live="polite" aria-atomic="true"><span></span><strong>0</strong></output>
+            <div class="keypad-keys">
+              <button type="button" value="append"><code>[9]</code>Append 9</button>
+              <button type="button" value="multiply"><code>[*9]</code>Multiply by 9</button>
+              <button type="button" value="divide"><code>[/2]</code>Halve, round down</button>
+              <button type="button" value="replace"><code>[1-&gt;9]</code>Replace all 1s</button>
+              <button type="button" value="octal"><code>[oct]</code>To octal</button>
+              <button type="button" value="backspace"><code>[bksp]</code>Erase last digit</button>
+            </div>
+            Try the example keypad. Switching parts resets the display.
+          </div>
+        </div>
+        <p>On one keypad, <strong>Numba was 10.45× faster in Part 1</strong>.
+        In Part 2, <strong>CuPy was 4.31× faster</strong>, including upload.
+        With 1,024 independent keypads, the L4 could run many searches at once.
+        It processed the whole batch in 1.02 ms for Part 2, compared with 268.56 ms
+        on four CPU threads.</p>
+        <figure id="day-05-speedup">
+          <table class="ratios">
+            <caption>GPU speedup over the fastest CPU method tested</caption>
+            <thead><tr><th scope="col">Keypads</th><th scope="col">Part 1 · Up to three presses</th><th scope="col">Part 2 · Up to four digits</th></tr></thead>
+            <tbody>
+<!-- Begin day 5 -->
+<tr class="original"><th scope="row">1 · Input</th><td title="CPU 1.854 µs · GPU 19.371 µs"><span><i class="cpu" style="--bar-size:-18.807%"></i><b>0.10×</b></span></td><td title="CPU 661.405 µs · GPU 153.411 µs"><span><i class="gpu" style="--bar-size:11.712%"></i><b>4.31×</b></span></td></tr>
+<tr><th scope="row">4</th><td title="CPU 5.593 µs · GPU 20.271 µs"><span><i class="cpu" style="--bar-size:-10.321%"></i><b>0.28×</b></span></td><td title="CPU 1,461.611 µs · GPU 153.517 µs"><span><i class="gpu" style="--bar-size:18.062%"></i><b>9.52×</b></span></td></tr>
+<tr><th scope="row">16</th><td title="CPU 20.701 µs · GPU 20.362 µs"><span><i class="gpu" style="--bar-size:0.132%"></i><b>1.02×</b></span></td><td title="CPU 4,852.218 µs · GPU 160.928 µs"><span><i class="gpu" style="--bar-size:27.301%"></i><b>30.15×</b></span></td></tr>
+<tr><th scope="row">64</th><td title="CPU 94.144 µs · GPU 22.614 µs"><span><i class="gpu" style="--bar-size:11.431%"></i><b>4.16×</b></span></td><td title="CPU 16,977.112 µs · GPU 171.026 µs"><span><i class="gpu" style="--bar-size:36.851%"></i><b>99.27×</b></span></td></tr>
+<tr><th scope="row">256</th><td title="CPU 374.860 µs · GPU 38.623 µs"><span><i class="gpu" style="--bar-size:18.216%"></i><b>9.71×</b></span></td><td title="CPU 67,294.635 µs · GPU 360.833 µs"><span><i class="gpu" style="--bar-size:41.906%"></i><b>186.50×</b></span></td></tr>
+<tr><th scope="row">1,024</th><td title="CPU 1,128.605 µs · GPU 85.931 µs"><span><i class="gpu" style="--bar-size:20.640%"></i><b>13.13×</b></span></td><td title="CPU 268,558.651 µs · GPU 1,023.083 µs"><span><i class="gpu" style="--bar-size:44.645%"></i><b>262.50×</b></span></td></tr>
+<!-- End day 5 -->
+            </tbody>
+          </table>
+          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
+          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
+          Each doubling takes the same distance. The highlighted row shows the original keypad.
+          Other rows use batches of independent nine-button keypads. The 1.02× result
+          at 16 keypads is close to a tie. The individual timings overlap.</figcaption>
+        </figure>
+        <h3 id="day-05-times">Median time on the original keypad</h3>
+        <table aria-label="Day 5 solve times in microseconds">
+          <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Python sets</th><td>48.645</td><td>21,858.342</td></tr>
+            <tr><th scope="row">Numba, one thread</th><td><strong>1.854</strong></td><td>661.405</td></tr>
+            <tr><th scope="row">Numba, four threads available</th><td>72.370</td><td>794.244</td></tr>
+            <tr><th scope="row">CuPy and cuDF deduplication</th><td>2,061.939</td><td>—</td></tr>
+            <tr><th scope="row">cuGraph including graph construction</th><td>—</td><td>6,332.692</td></tr>
+            <tr><th scope="row">Custom CuPy including upload</th><td>19.371</td><td><strong>153.411</strong></td></tr>
+            <tr><th scope="row">Custom CuPy with buttons on GPU</th><td>17.161</td><td>149.255</td></tr>
+            <tr><th scope="row">cuGraph with a prebuilt graph</th><td>—</td><td>4,730.033</td></tr>
+          </tbody>
+        </table>
+        <p>The chart excludes the last two rows, which reuse data on the GPU.
+        A dash means the method was not timed for that part.</p>
+        <h3 id="day-05-method">How to count each number once</h3>
+        <p><strong>Three presses.</strong> Explore the possible first, second and third presses.
+        Keep each distinct display value once. On the example keypad, 22 values add up to 4,268.</p>
+        <p><strong>Four digits.</strong> Treat each number from 0 to 9,999 as a vertex in a
+        directed graph. A button press gives an edge to the next number. Start at zero and
+        follow the edges until no new numbers appear. On the example keypad, 8,040 values
+        add up to 35,332,647.</p>
+        <p><strong>Library comparison.</strong> Numba tracks newly reached values in a queue.
+        For Part 1, CuPy tries three positions with a skip option in each. One kernel
+        removes duplicates as it goes. The cuDF version builds a table first and removes
+        duplicate pairs of keypad and value. For Part 2, cuGraph searches 90,000 directed
+        edges per keypad. The custom CuPy kernel calculates the next values only when
+        it visits a number and keeps the queue and visited bits in shared memory.</p>
+        <p>Each median covers 11 solves after three warm-ups. Both processors start with
+        parsed buttons in host memory and return one integer for the whole batch.
+        The chart includes staging, upload, graph construction where applicable, GPU
+        synchronization and result transfer. Parsing, compilation, reusable buffers and
+        CUDA graph capture are excluded. The synthetic batches vary the operands with
+        seed 2026. Python sets were timed through four keypads and cuGraph through 64.</p>
+        <p class="sources"><a href="https://adventofcode.com/2026/day/5">Original problem</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day05.py">Solver</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day05-l4.json">Raw timings and versions</a></p>
+      </section>
+
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
 <h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
@@ -4510,7 +4640,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 CuPy counted squares at every orientation <strong>53.68×</strong> as fast as Numba,
 including the upload. Next, try <strong>Day 6</strong> for graph traversal with cuGraph
 and <strong>Day 10</strong> for assignment with cuOpt.</p>
-<h3 id="measured-days">Days 1–4 · Benchmarked on an NVIDIA L4</h3>
+<h3 id="measured-days">Days 1–5 · Benchmarked on an NVIDIA L4</h3>
 <table>
 <thead>
 <tr>
@@ -4560,6 +4690,16 @@ and <strong>Day 10</strong> for assignment with cuOpt.</p>
 <td>Join the rows and find the shortest pattern for all 20,000 symbols.</td>
 <td>A <strong>CuPy</strong> kernel ruled out all but 19 shorter candidates before checking each in full. It found a period of <strong>1,932</strong> at <strong>3.04×</strong> the speed of Numba with a similar filter.</td>
 </tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/5">Day 5, Part 1</a></td>
+<td>Sum the distinct numbers reachable from zero in up to three button presses.</td>
+<td><strong>Numba</strong> won on one keypad, summing 88 numbers to <strong>22,644</strong> in <strong>1.854 µs</strong>. <strong>CuPy</strong> can check many keypads in parallel. <strong>cuDF</strong> can remove duplicate pairs of keypad and value.</td>
+</tr>
+<tr>
+<td><a href="https://adventofcode.com/2026/day/5#part2">Day 5, Part 2</a></td>
+<td>Allow unlimited presses and ignore results above 9,999. Sum every reachable number once.</td>
+<td><strong>cuGraph</strong> can search the directed graph of 10,000 displays. A custom <strong>CuPy</strong> kernel computed moves as needed, summing 8,524 values to <strong>39,659,180</strong> at <strong>4.31×</strong> Numba’s speed including upload.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
@@ -4569,8 +4709,9 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 <li><a href="#day-02">Day 2 waypoint distance</a> reached <strong>1.88×</strong> with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to <strong>0.59×</strong>.</li>
 <li><a href="#day-03-speedup">Day 3 square counts</a> compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were <strong>128 × 128</strong> for Part 1 and <strong>64 × 64</strong> for Part 2.</li>
 <li><a href="#day-04-speedup">Day 4 repeating patterns</a> favored the CPU at 1,000 synthetic symbols. At 5,000 symbols, CuPy won both parts including upload. At 500,000 symbols it reached <strong>19.62×</strong> for separate rows and <strong>8.08×</strong> for the joined sequence.</li>
+<li><a href="#day-05-speedup">Day 5 reachability</a> scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch <strong>13.13×</strong> as fast as four-thread Numba in Part 1 and <strong>262.50×</strong> as fast in Part 2.</li>
 </ul>
-<h3 id="suggested-days">Days 5–12 · Suggested approaches</h3>
+<h3 id="suggested-days">Days 6–12 · Suggested approaches</h3>
 <p>These recommendations use the public Part 1 descriptions from the
 <a href="https://adventofcode.com/2026">2026 calendar</a>. We haven’t benchmarked them yet.</p>
 <table>
@@ -4582,11 +4723,6 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><a href="https://adventofcode.com/2026/day/5">Day 5</a></td>
-<td>Sum the distinct numbers a microwave can display after at most three button presses from zero.</td>
-<td><strong>Python sets</strong> suit the short search. For many keypads, <strong>cuDF</strong> can deduplicate the generated values by keypad before summing.</td>
-</tr>
 <tr>
 <td><a href="https://adventofcode.com/2026/day/6">Day 6</a></td>
 <td>Identify the center light of a square grid using only its wiring list.</td>
@@ -4656,11 +4792,14 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
           <strong><a href="#day-4">Day 4 feedback</a></strong>
           <a href="#day-4-cudf">Short strings in cuDF</a>
           <a href="#day-4-cupy">Filtering in CUDA graphs</a>
+          <strong><a href="#day-5">Day 5 feedback</a></strong>
+          <a href="#day-5-cudf">Distinct values in cuDF</a>
+          <a href="#day-5-cugraph">Reachability in cuGraph</a>
         </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
 <h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a></p>
+<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a></p>
 <h3 id="day-1">Day 1</h3>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
@@ -5025,24 +5164,57 @@ back to Python between filtering and verification.</p>
 <p>Run <code>uv run benchmarks.py --day 4</code> to reproduce the examples and synthetic
 cases. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day04-l4.json">saved samples</a> separate repeated solves
 on resident data from the host timings used in the chart.</p>
+<h3 id="day-5">Day 5</h3>
+<p>The <a href="#day-05">nine-button keypad</a>
+illustrates how the same input can favor different processors. Numba
+won the three-press search by <strong>10.45×</strong>. With unlimited presses and a
+four-digit limit, a custom CuPy kernel won by <strong>4.31×</strong>, including upload.</p>
+<h4 id="day-5-cudf">1. Show how to sum distinct values by group in cuDF</h4>
+<p>With nine buttons and a skip option, three positions give 1,000 candidate
+sequences. Only 88 distinct values remain. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day05.py">cuDF implementation</a>
+builds a table of keypad IDs and values, drops duplicate pairs and sums
+the value column. This took <strong>2.06 ms</strong>. The CuPy kernel generated each
+value and added it to the sum only on its first insertion, taking <strong>19.37 µs</strong>.
+These times cover the whole solve, including candidate generation.</p>
+<p><strong>Benchmark a grouped distinct sum that skips writing the deduplicated
+table.</strong> Compare it with <code>drop_duplicates</code> followed by a reduction.
+Include data with many small groups, report peak temporary memory and
+check that the same number can contribute once to each group.</p>
+<h4 id="day-5-cugraph">2. Show when to build a graph for a reachability query</h4>
+<p>In Part 2, each of the 10,000 possible displays has nine outgoing edges.
+We built the 90,000 edges directly in compressed sparse row format.
+Searching from zero with cuGraph and summing reachable values took
+<strong>6.33 ms</strong> including graph construction and <strong>4.73 ms</strong> with a prebuilt
+graph. The CuPy kernel generated moves during the search and finished in
+<strong>153.41 µs</strong> including upload. The prebuilt timing includes traversal,
+filtering and reduction, so it does not isolate traversal time.</p>
+<p><strong>Add a cuGraph example for many small, independent searches.</strong> Give
+each graph its own range of vertex IDs and start one breadth-first search
+from all the zero states. Compare the cost of returning full distance and
+vertex arrays with a reachability bitmap for applications that only need
+membership. Report graph construction separately. At 64 keypads, the
+explicit graphs already contain <strong>5.76 million edges</strong>.</p>
+<p>Run <code>uv run benchmarks.py --day 5</code> for the examples and synthetic batches.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day05-l4.json">timing samples</a> include both the original
+keypad and batches of up to 1,024 independent keypads.</p>
           <!-- End feedback -->
         </article>
       </section>
 
       <section id="run" aria-labelledby="run-title">
-        <h2 id="run-title">Run benchmarks for all four days</h2>
+        <h2 id="run-title">Run benchmarks for all five days</h2>
         <p>From the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026">project directory</a>
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
         <p>One Python environment runs the CPU and GPU methods. The runner checks the answers
-        and saves seven reports in <code>inputs/recheck/</code>. To include your own inputs, save
+        and saves eight reports in <code>inputs/recheck/</code>. To include your own inputs, save
         the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
-        grid in <code>inputs/day03.txt</code> and the Day 4 barcodes, one per line,
-        in <code>inputs/day04.txt</code>.</p>
+        grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
+        in <code>inputs/day04.txt</code> and the Day 5 button list in <code>inputs/day05.txt</code>.</p>
         <h3>Benchmark setup</h3>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
-        <p>NumPy 2.4.6 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · Polars 2.1.0 ·
+        <p>NumPy 2.4.6 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
         cudf-polars 26.12.0 · DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend <code>sirius_cuda13</code> · PyArrow 26.0.1</p>
         <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">Benchmark script</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Setup instructions</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results">All raw results</a></p>
       </section>
@@ -5093,6 +5265,48 @@ on resident data from the host timings used in the chart.</p>
         slider.disabled = false;
         slider.addEventListener("input", update);
         update();
+      })();
+
+      // The two limits apply independently. Switching modes starts a fresh sequence.
+      (() => {
+        const demo = document.querySelector(".keypad-demo");
+        const reset = demo.querySelector(".keypad-reset");
+        const buttons = demo.querySelectorAll(".keypad-keys button");
+        const operations = {
+          append: n => 10 * n + 9,
+          multiply: n => 9 * n,
+          divide: n => Math.floor(n / 2),
+          replace: n => Number(String(n).replaceAll("1", "9")),
+          octal: n => Number(n.toString(8)),
+          backspace: n => Math.floor(n / 10)
+        };
+        let value, presses, limited;
+        function display(next) {
+          const overflow = !limited && next > 9999;
+          if (!overflow) value = next;
+          const done = limited && presses === 3;
+          const count = limited ? presses + " of 3 presses" : presses + (presses === 1 ? " press" : " presses");
+          const note = overflow ? " · Over four digits, unchanged" : done ? " · Reset to try again" : "";
+          demo.querySelector("output span").textContent = count + note;
+          demo.querySelector("output strong").textContent = value;
+          if (done) reset.focus({preventScroll: true});
+          for (const button of buttons) button.disabled = done;
+        }
+        function restart() {
+          limited = demo.querySelector("input:checked").value === "1";
+          presses = 0;
+          display(0);
+        }
+        reset.addEventListener("click", restart);
+        demo.addEventListener("change", restart);
+        for (const button of buttons) {
+          button.addEventListener("click", () => {
+            presses++;
+            display(operations[button.value](value));
+          });
+        }
+        restart();
+        demo.hidden = false;
       })();
 
       // On small screens, let readers zoom and pan one chart at a time.

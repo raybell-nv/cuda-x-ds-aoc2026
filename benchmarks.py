@@ -5,6 +5,7 @@
 #   "pandas==3.0.6",
 #   "cupy-cuda13x[ctk]==14.3.0",
 #   "cudf-cu13==26.12.0",
+#   "pylibcugraph-cu13==26.12.0",
 #   "numba==0.64.0",
 #   "cuda-toolkit==13.4.3",
 #   "polars==2.1.0",
@@ -98,7 +99,7 @@ def run_day1(folder):
 
 def run(folder, day=None):
     reports = run_day1(folder) if day in (None, 1) else {}
-    for number in (2, 3, 4):
+    for number in (2, 3, 4, 5):
         if day is None or day == number:
             script = f"day{number:02d}"
             path = ROOT / "inputs" / f"{script}.txt"
@@ -110,7 +111,7 @@ def run(folder, day=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--day", type=int, choices=(1, 2, 3, 4), help="Run one day only"
+        "--day", type=int, choices=(1, 2, 3, 4, 5), help="Run one day only"
     )
     parser.add_argument("--output", type=Path, default=ROOT / "inputs/recheck")
     args = parser.parse_args()

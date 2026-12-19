@@ -47,6 +47,9 @@ def render(markdown, *, guide=False):
             "day-4",
             "day-4-cudf",
             "day-4-cupy",
+            "day-5",
+            "day-5-cudf",
+            "day-5-cugraph",
         )
     )
     headings = [token for token in tokens if token.type == "heading_open"]
@@ -88,7 +91,7 @@ def replace_block(page, start, end, content):
 def speedup_chart(results):
     """Compare the lowest host-to-answer median on each processor."""
     cases = {}
-    gpu_prefixes = ("cupy", "cudf")
+    gpu_prefixes = ("cupy", "cudf", "cugraph")
     for row in results:
         if row["case"] == "example":
             continue
@@ -99,9 +102,12 @@ def speedup_chart(results):
             for k, v in times.items()
             if k.startswith(gpu_prefixes) and not k.endswith("_resident")
         )
-        dimensions = (
-            (row["symbols"],) if "symbols" in row else (row["height"], row["width"])
-        )
+        if "keypads" in row:
+            dimensions = (row["keypads"],)
+        elif "symbols" in row:
+            dimensions = (row["symbols"],)
+        else:
+            dimensions = (row["height"], row["width"])
         cases.setdefault((dimensions, row["case"]), {})[row["part"]] = (cpu, gpu)
 
     rows = []
@@ -157,7 +163,7 @@ def main():
         "<!-- End chart -->",
         inline_svg(chart, "overview") + "\n",
     )
-    for day in (3, 4):
+    for day in (3, 4, 5):
         results = ROOT / f"results/day{day:02d}-l4.json"
         updated = replace_block(
             updated,

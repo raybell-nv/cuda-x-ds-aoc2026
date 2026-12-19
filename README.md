@@ -8,6 +8,7 @@ How large does an Advent of Code input have to be before a GPU beats a CPU?
 | **Day 2** | Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart. | [Parts 1 and 2](#day-2-distance-between-waypoints) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#speedup) |
 | **Day 3** | Count squares whose corners are all marked. First count grid-aligned squares, then include every rotation. | [Parts 1 and 2](#day-3-counting-squares) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) |
 | **Day 4** | Find the shortest pattern that fits the known colors in each row, then in all the rows joined together. | [Parts 1 and 2](#day-4-finding-repeating-patterns) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) |
+| **Day 5** | Sum the distinct numbers reachable from zero, first with three presses and then with a four-digit display. | [Parts 1 and 2](#day-5-reachable-numbers) · [Speedup chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05-speedup) |
 
 [All 12 puzzles and CUDA-X library recommendations](summary.md) · [Benchmark site](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) · [Run the benchmarks](#reproduce-the-benchmark)
 
@@ -79,18 +80,19 @@ are available for DuckDB.
 
 On a Linux machine with an Ampere or newer NVIDIA GPU, CUDA 13 support, and
 [a Sirius-compatible driver and kernel](https://duckdb.org/docs/2.0/core_extensions/sirius),
-run all four days with [uv](https://docs.astral.sh/uv/).
+run all five days with [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run benchmarks.py
 ```
 
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
-Sirius extension, checks the answers and saves seven reports to
+Sirius extension, checks the answers and saves eight reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
 To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
-a grid in `inputs/day03.txt` and one barcode per line in `inputs/day04.txt`.
-Use `--day` with a number from 1 to 4 to run one day in the same environment.
+a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt` and
+the keypad buttons in `inputs/day05.txt`. Use `--day` with a number from 1 to 5
+to run one day in the same environment.
 
 The December 18, 2026 run used an Intel Xeon and NVIDIA L4 with Python 3.12.16.
 We used the newest stable versions that worked together with cuDF.
@@ -99,6 +101,7 @@ We used the newest stable versions that worked together with cuDF.
 | --- | --- |
 | NumPy 2.4.6 | CuPy 14.3.0 |
 | Numba 0.64.0 | CuPy 14.3.0 with custom CUDA kernels |
+| Numba 0.64.0 | cuGraph via pylibcugraph 26.12.0 |
 | pandas 3.0.6 | cuDF 26.12.0 |
 | Polars 2.1.0 | Polars 2.1.0 with cudf-polars 26.12.0 |
 | DuckDB 2.0.1 | DuckDB 2.0.1 with Sirius |
@@ -311,6 +314,53 @@ warm-ups. The direct CuPy kernels reuse pinned buffers and CUDA graphs.
 The chart includes staging and transfers. The separate resident timing
 skips the upload. Reading, parsing, compilation and graph setup are excluded.
 
+## Day 5. Reachable numbers
+
+[Problem](https://adventofcode.com/2026/day/5) · [Solver](day05.py) ·
+[Interactive keypad and chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05) ·
+[Timing samples](results/day05-l4.json) · [Day 5 feedback](feedback.md#day-5)
+
+Start at zero. Sum the distinct numbers that the buttons can produce.
+Part 1 allows up to three presses. Part 2 allows unlimited presses and
+ignores any press that would exceed four digits.
+
+| Task on the nine-button input | Reachable values | Sum | Numba | Custom CuPy with upload | Faster method |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Part 1, at most three presses | 88 | 22,644 | 1.854 µs | 19.371 µs | CPU by 10.45× |
+| Part 2, four-digit limit | 8,524 | 39,659,180 | 661.405 µs | 153.411 µs | GPU by 4.31× |
+
+In Part 1, CuPy enumerates all triples of buttons, including a skip option
+at each position. The custom kernel records distinct values in a hash
+table. A second approach uses cuDF to deduplicate pairs of keypad and value.
+
+In Part 2, each number from 0 through 9,999 is a vertex with one outgoing
+edge per button. The cuGraph version uses `pylibcugraph.bfs` to search
+from zero on each keypad. The custom CuPy kernel generates moves as needed.
+One CUDA block per keypad keeps a queue and a visited bitmap in shared
+memory. Numba uses a queue on the CPU and can split batches across threads.
+
+Save optional input in `inputs/day05.txt`, for example
+`[9] [*9] [/2] [1->9] [oct] [bksp]`. The parser accepts single-digit
+replacements and up to four digits per append, multiplier or divisor.
+Run `uv run benchmarks.py --day 5` on the GPU host. To check just the
+examples and input on the CPU, use `uv run day05.py --input inputs/day05.txt --sizes`.
+
+Synthetic batches vary the operands of nine buttons with seed 2026.
+Each keypad has two appends, two multipliers, a divisor, two replacements,
+octal conversion and backspace. We sum each keypad independently, then
+add those sums. The 1,024-keypad batch reached **13.13×** in Part 1 and
+**262.50×** in Part 2 against four-thread Numba. These ratios measure
+batch throughput. Python sets were timed through four keypads and cuGraph
+through 64, where the graphs contain 5.76 million edges.
+
+The chart uses the best median on each processor over 11 timed solves
+after three warm-ups. Each solve starts with the parsed button array and
+ends with a Python integer. GPU times include staging, upload, graph
+construction for cuGraph, synchronization and result transfer. Parsing,
+compilation, reusable buffer allocation and CUDA graph capture are excluded.
+The separate resident runs reuse the uploaded buttons for CuPy or the
+built graph for cuGraph.
+
 ## Share HTML with GitHub Pages
 
 The [benchmark report](https://raybell-nv.github.io/cuda-x-ds-aoc2026/) is a single
@@ -318,14 +368,15 @@ page. Use the navigation links to share a section such as
 [Day 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01),
 [Day 2](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02),
 [Day 3](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03),
-[Day 4](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04) or the
+[Day 4](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04),
+[Day 5](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05) or the
 [library guide](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#summary).
 Choose **Download HTML** to save a copy with all the charts and tables for offline use.
 
 1. Edit [docs/index.html](docs/index.html) for the report sections and navigation.
    Leave the generated blocks to the renderer.
 2. For a new Day 1 chart, run `uv run day01_chart.py` first. After changing the
-   chart, [Day 3 timings](results/day03-l4.json), [Day 4 timings](results/day04-l4.json), [summary.md](summary.md)
+   chart, the [saved timings for Days 3–5](results/), [summary.md](summary.md)
    or [feedback.md](feedback.md), run `uv run render_feedback.py` to refresh
    the charts, library guide and feedback.
 3. Commit the updated sources and generated files, then push to `main`.

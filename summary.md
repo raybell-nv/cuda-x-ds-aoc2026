@@ -5,7 +5,7 @@ CuPy counted squares at every orientation **53.68×** as fast as Numba,
 including the upload. Next, try **Day 6** for graph traversal with cuGraph
 and **Day 10** for assignment with cuOpt.
 
-## Days 1–4 · Benchmarked on an NVIDIA L4
+## Days 1–5 · Benchmarked on an NVIDIA L4
 
 | Puzzle | What you need to do | Library fit and results |
 | --- | --- | --- |
@@ -17,6 +17,8 @@ and **Day 10** for assignment with cuOpt.
 | [Day 3, Part 2](https://adventofcode.com/2026/day/3#part2) | Count squares at all angles, including grid-aligned squares. | **CuPy** tested multiple orientations in parallel. It found **1,976** squares on the same grid at **53.68×** parallel Numba’s speed, including upload. |
 | [Day 4, Part 1](https://adventofcode.com/2026/day/4) | Find the shortest pattern that fits the known colors in each row and sum the lengths. | **CuPy** handled one row per thread. It returned **8,144** at **5.02×** Numba’s speed. A **cuDF** group-by also worked but took 6.75 ms to build and process the candidate table. |
 | [Day 4, Part 2](https://adventofcode.com/2026/day/4#part2) | Join the rows and find the shortest pattern for all 20,000 symbols. | A **CuPy** kernel ruled out all but 19 shorter candidates before checking each in full. It found a period of **1,932** at **3.04×** the speed of Numba with a similar filter. |
+| [Day 5, Part 1](https://adventofcode.com/2026/day/5) | Sum the distinct numbers reachable from zero in up to three button presses. | **Numba** won on one keypad, summing 88 numbers to **22,644** in **1.854 µs**. **CuPy** can check many keypads in parallel. **cuDF** can remove duplicate pairs of keypad and value. |
+| [Day 5, Part 2](https://adventofcode.com/2026/day/5#part2) | Allow unlimited presses and ignore results above 9,999. Sum every reachable number once. | **cuGraph** can search the directed graph of 10,000 displays. A custom **CuPy** kernel computed moves as needed, summing 8,524 values to **39,659,180** at **4.31×** Numba’s speed including upload. |
 
 **How input size affects speedup.** Each speedup divides the CPU median by the GPU
 median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.
@@ -25,15 +27,15 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
 - [Day 2 waypoint distance](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
 - [Day 3 square counts](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were **128 × 128** for Part 1 and **64 × 64** for Part 2.
 - [Day 4 repeating patterns](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) favored the CPU at 1,000 synthetic symbols. At 5,000 symbols, CuPy won both parts including upload. At 500,000 symbols it reached **19.62×** for separate rows and **8.08×** for the joined sequence.
+- [Day 5 reachability](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05-speedup) scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch **13.13×** as fast as four-thread Numba in Part 1 and **262.50×** as fast in Part 2.
 
-## Days 5–12 · Suggested approaches
+## Days 6–12 · Suggested approaches
 
 These recommendations use the public Part 1 descriptions from the
 [2026 calendar](https://adventofcode.com/2026). We haven’t benchmarked them yet.
 
 | Puzzle | What you need to do | Library to try and why |
 | --- | --- | --- |
-| [Day 5](https://adventofcode.com/2026/day/5) | Sum the distinct numbers a microwave can display after at most three button presses from zero. | **Python sets** suit the short search. For many keypads, **cuDF** can deduplicate the generated values by keypad before summing. |
 | [Day 6](https://adventofcode.com/2026/day/6) | Identify the center light of a square grid using only its wiring list. | **cuGraph** can find the four corners by vertex degree. Run breadth-first search from each corner and find the light equally distant from all four. |
 | [Day 7](https://adventofcode.com/2026/day/7) | Locate a shovel from coordinates, offsets, and midpoints buried among unrelated clues. | **cuGraph** can follow dependencies from the shovel. **cuDF** can join coordinates to resolve many independent clues together. For one short chain, use a Python dictionary. |
 | [Day 8](https://adventofcode.com/2026/day/8) | Repeatedly append reversed slices of a seed string, then read a specified substring. | **CuPy** can trace the requested character positions back to the seed in parallel, avoiding construction of the entire string. |

@@ -1,6 +1,6 @@
 # Feedback for NVIDIA CUDA-X for Data Science
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4)
+[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5)
 
 ## Day 1
 
@@ -319,3 +319,45 @@ back to Python between filtering and verification.
 Run `uv run benchmarks.py --day 4` to reproduce the examples and synthetic
 cases. The [saved samples](results/day04-l4.json) separate repeated solves
 on resident data from the host timings used in the chart.
+
+## Day 5
+
+The [nine-button keypad](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05)
+illustrates how the same input can favor different processors. Numba
+won the three-press search by **10.45×**. With unlimited presses and a
+four-digit limit, a custom CuPy kernel won by **4.31×**, including upload.
+
+### 1. Show how to sum distinct values by group in cuDF
+
+With nine buttons and a skip option, three positions give 1,000 candidate
+sequences. Only 88 distinct values remain. The [cuDF implementation](day05.py)
+builds a table of keypad IDs and values, drops duplicate pairs and sums
+the value column. This took **2.06 ms**. The CuPy kernel generated each
+value and added it to the sum only on its first insertion, taking **19.37 µs**.
+These times cover the whole solve, including candidate generation.
+
+**Benchmark a grouped distinct sum that skips writing the deduplicated
+table.** Compare it with `drop_duplicates` followed by a reduction.
+Include data with many small groups, report peak temporary memory and
+check that the same number can contribute once to each group.
+
+### 2. Show when to build a graph for a reachability query
+
+In Part 2, each of the 10,000 possible displays has nine outgoing edges.
+We built the 90,000 edges directly in compressed sparse row format.
+Searching from zero with cuGraph and summing reachable values took
+**6.33 ms** including graph construction and **4.73 ms** with a prebuilt
+graph. The CuPy kernel generated moves during the search and finished in
+**153.41 µs** including upload. The prebuilt timing includes traversal,
+filtering and reduction, so it does not isolate traversal time.
+
+**Add a cuGraph example for many small, independent searches.** Give
+each graph its own range of vertex IDs and start one breadth-first search
+from all the zero states. Compare the cost of returning full distance and
+vertex arrays with a reachability bitmap for applications that only need
+membership. Report graph construction separately. At 64 keypads, the
+explicit graphs already contain **5.76 million edges**.
+
+Run `uv run benchmarks.py --day 5` for the examples and synthetic batches.
+The [timing samples](results/day05-l4.json) include both the original
+keypad and batches of up to 1,024 independent keypads.

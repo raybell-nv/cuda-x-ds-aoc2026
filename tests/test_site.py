@@ -59,21 +59,37 @@ class TestSite(unittest.TestCase):
                 self.assertIn(ref[1:], self.ids)
 
     def test_day04_timings(self):
-        report = json.loads((DOCS.parent / "results/day04-l4.json").read_text())
-        chart = self.page.html.split("<!-- Begin day 4 -->")[1].split(
-            "<!-- End day 4 -->"
+        self.check_timings(4, (16, 16))
+
+    def test_day05_timings(self):
+        self.check_timings(5, (4268, 35332647))
+
+    def check_timings(self, day, examples):
+        report = json.loads((DOCS.parent / f"results/day{day:02d}-l4.json").read_text())
+        chart = self.page.html.split(f"<!-- Begin day {day} -->")[1].split(
+            f"<!-- End day {day} -->"
         )[0]
-        section = self.page.html.split('<section id="day-04"')[1].split("</section>")[0]
+        section = self.page.html.split(f'<section id="day-{day:02d}"')[1].split(
+            "</section>"
+        )[0]
         for row in report["results"]:
             times = row["median_us"]
             for method, samples in row["samples_ns"].items():
                 self.assertEqual(len(samples), report["repeats"])
                 self.assertEqual(median(samples) / 1000, times[method])
             if row["case"] == "example":
-                self.assertEqual(row["answer"], 16)
+                self.assertEqual(row["answer"], examples[row["part"] - 1])
                 continue
-            cpu = min(v for k, v in times.items() if k.startswith(("numpy", "numba")))
-            gpu = min(v for k, v in times.items() if k in ("cupy", "cupy_fft", "cudf"))
+            cpu = min(
+                v
+                for k, v in times.items()
+                if k.startswith(("numpy", "numba", "python"))
+            )
+            gpu = min(
+                v
+                for k, v in times.items()
+                if k in ("cupy", "cupy_fft", "cudf", "cugraph")
+            )
             self.assertIn(f"CPU {cpu:,.3f} µs · GPU {gpu:,.3f} µs", chart)
             self.assertIn(f"<b>{cpu / gpu:.2f}×</b>", chart)
             if row["case"] == "input":
