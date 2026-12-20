@@ -1,36 +1,8 @@
 # Advent of Code 2026 with CUDA-X for Data Science
 
-**When do CUDA-X libraries take over?** [The scaling
-study](README.md#where-cuda-x-libraries-take-over) grows each puzzle until
-the GPU wins. Parquet queries won first and by the most: the fastest GPU
-engine beat the fastest CPU engine by 26× on 100 million Day 1 IDs and
-33× on five million Day 4 symbols. Solvers built only from CuPy, cuDF and
-cuGraph calls beat four-thread Numba on 11 of 23 parts, by up to 9.42×
-on Day 5, Part 2. The rest stayed behind within the tested sizes.
+## Results by puzzle
 
-**Moving a data processing pipeline to the GPU?** [Compare the same Parquet
-queries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing)
-in pandas, cuDF, cudf.pandas, Polars and DuckDB with Sirius. The original
-Day 4 query ran fastest on Polars CPU. On two million synthetic symbols,
-Sirius was fastest at 50.31 ms. The [maintainer notes](feedback.md#data-processing-feedback)
-cover key counts, memory allocation and grouped reductions.
-
-**Looking for the fastest solver?** The charts for Days 3–12 include
-compiled Numba loops alongside other CPU methods. A custom CUDA kernel
-can use a different algorithm. [Compare like-for-like operations and
-optimized solvers](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#comparisons)
-to see how the choice changes the result.
-
-On the original inputs, the largest GPU speedup came from **Day 3, Part 2**.
-CuPy counted squares at every orientation **53.68×** as fast as Numba,
-including the upload. **Days 5, 6, 9 and 10** compare cuGraph with custom
-CuPy kernels for reachability, grid reconstruction, connected components
-and shortest paths. **Day 12** checks weighted routes with SciPy and
-cuGraph and measures how quickly Numba and CuPy can reuse those routes.
-
-## Days 1–12 · Benchmarked on an NVIDIA L4
-
-| Puzzle | What you need to do | Library fit and results |
+| Puzzle | Task | Methods and timings |
 | --- | --- | --- |
 | [Day 1, Part 1](https://adventofcode.com/2026/day/1) | Multiply the three IDs that appear most often. | **cuDF** can count IDs with `value_counts()`. **CuPy** can build a histogram with `bincount()` for a small ID range. NumPy won on the 1,993-ID input. [**cuVS**](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection) selected the top three from one million precomputed counts in **226 µs**. |
 | [Day 1, Part 2](https://adventofcode.com/2026/day/1#part2) | Multiply the three rarest IDs that actually appear. | A custom **CuPy** kernel counted IDs and selected the smallest positive counts in one pass over the input. It achieved **1.48×** NumPy’s speed on repeated solves. |
