@@ -826,31 +826,15 @@
       </section>
 
       <section id="crossover" aria-labelledby="crossover-title">
-        <h2 id="crossover-title">When is the GPU faster?</h2>
-        <p>We repeated the tests with larger inputs. “GPU wins from” marks the smallest
-        input where the GPU was faster and stayed faster at every larger size we tested.
-        “10× from” applies the same rule to a tenfold speedup.</p>
-        <h3>Parquet queries</h3>
-        <p>On Day 4, the GPU pulled ahead at 50,000 symbols. At five million,
-        DuckDB with Sirius took <strong>114 ms</strong> to run the query. DuckDB on the CPU took
-        <strong>3.78 seconds</strong>. Each row compares the fastest CPU and GPU engines reading the same files.</p>
-        <!-- Begin crossover queries -->
-<table aria-label="GPU query engines against the fastest CPU engine">
-  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th></tr></thead>
-  <tbody>
-    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, 100 keys</td><td data-label="GPU wins from">10,000,000</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 408.23 ms → DuckDB with Sirius 116.07 ms</td><td data-label="Speedup"><b>3.52×</b></td></tr>
-    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, many keys</td><td data-label="GPU wins from">1,000,000</td><td data-label="10× from">10,000,000</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 3,458.25 ms → Polars GPU 133.38 ms</td><td data-label="Speedup"><b>25.93×</b></td></tr>
-    <tr><th scope="row"><a href="#day-04">Day 4</a></th><td>symbols</td><td data-label="GPU wins from">50,000</td><td data-label="10× from">500,000</td><td data-label="Largest input · CPU → GPU">5,000,000: DuckDB 3,780.05 ms → DuckDB with Sirius 114.35 ms</td><td data-label="Speedup"><b>33.06×</b></td></tr>
-    <tr><th scope="row"><a href="#day-05">Day 5</a></th><td>keypads</td><td data-label="GPU wins from">1,024</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">40,960: DuckDB 517.74 ms → DuckDB with Sirius 69.47 ms</td><td data-label="Speedup"><b>7.45×</b></td></tr>
-  </tbody>
-</table>
-<!-- End crossover queries -->
-        <h3>Puzzle solvers without custom CUDA kernels</h3>
-        <p>Using only CuPy, cuDF and cuGraph library calls, the GPU beat the fastest CPU
-        method on <strong>11 of 23 parts</strong> at larger sizes. The biggest gain was
-        9.42× on Day 5, Part 2, with 4,096 keypads.</p>
-        <p>GPU times include the upload. The last column shows the speedup when the input
-        is already on the GPU.</p>
+        <h2 id="crossover-title">How large does the input need to be for CUDA-X libraries to beat the CPU?</h2>
+        <p>On Day 5, Part 2, the GPU was faster starting at <strong>64 keypads</strong>.
+        On Day 1, Part 1, it took <strong>3 million IDs</strong>. On 12 of the 23 parts,
+        the CPU stayed ahead at every size we tested.</p>
+        <p>“GPU wins from” shows the smallest input where the GPU was faster and stayed
+        faster at every larger size tested. “10× from” shows when it stayed at least ten times as fast.</p>
+        <h3>Puzzle solvers</h3>
+        <p>We compared CuPy, cuDF and cuGraph with the fastest CPU method for each puzzle.
+        We excluded custom CUDA kernels. Only the last column skips the upload.</p>
         <details>
           <summary>Compare all 23 parts by input size</summary>
         <!-- Begin crossover solvers -->
@@ -883,6 +867,19 @@
 </table>
 <!-- End crossover solvers -->
         </details>
+        <h3>Parquet queries</h3>
+        <p>We ran each query on the same files and compared the fastest CPU and GPU engines.</p>
+        <!-- Begin crossover queries -->
+<table aria-label="GPU query engines against the fastest CPU engine">
+  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, 100 keys</td><td data-label="GPU wins from">10,000,000</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 408.23 ms → DuckDB with Sirius 116.07 ms</td><td data-label="Speedup"><b>3.52×</b></td></tr>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, many keys</td><td data-label="GPU wins from">1,000,000</td><td data-label="10× from">10,000,000</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 3,458.25 ms → Polars GPU 133.38 ms</td><td data-label="Speedup"><b>25.93×</b></td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a></th><td>symbols</td><td data-label="GPU wins from">50,000</td><td data-label="10× from">500,000</td><td data-label="Largest input · CPU → GPU">5,000,000: DuckDB 3,780.05 ms → DuckDB with Sirius 114.35 ms</td><td data-label="Speedup"><b>33.06×</b></td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a></th><td>keypads</td><td data-label="GPU wins from">1,024</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">40,960: DuckDB 517.74 ms → DuckDB with Sirius 69.47 ms</td><td data-label="Speedup"><b>7.45×</b></td></tr>
+  </tbody>
+</table>
+<!-- End crossover queries -->
         <p class="sources">December 19, 2026 · NVIDIA L4 · Intel Xeon (4 vCPUs) · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/crossover.json">Crossover data</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results/crossover">Raw samples</a></p>
       </section>
