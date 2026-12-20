@@ -280,6 +280,8 @@ class Gpu:
         n, steps, _ = self.codes.shape
         if part == 1 and columns:
             return self.column_solve(columns)
+        if part == 2 and columns == "cupy":
+            return self.column_count()
         args = (np.int32(steps), np.int64(TARGET), self.out)
         if part == 1:
             self.forward(((n + 127) // 128,), (128,), (self.codes, np.int32(n), *args))
@@ -310,6 +312,67 @@ class Gpu:
             mask = (test == 0) | ((x < h) == (test < 0))
             x = cp.where(mask, s * x + b, x)
         return x.get()
+
+    def column_count(self):
+        """Part 2 as count(), with each event slot a row across all programs.
+
+        ev[0] holds positions and ev[1] signed multiplicities, shaped
+        (2, slots, programs). Unused slots carry zero weight, so programs
+        with different conditions share one layout.
+        """
+        cp = self.cp
+        columns = cp.ascontiguousarray(self.codes.transpose(2, 1, 0))
+        _, b, test, h = columns
+        # The parse() guard per program. If every bound fits 32 bits, so do
+        # all events and partial sums, and the loop moves half the bytes.
+        radius = TARGET + cp.abs(b).sum(axis=0)
+        conditions = cp.count_nonzero(test, axis=0).astype(cp.int64)
+        mass = cp.minimum(cp.left_shift(1, cp.minimum(conditions, 62)), 2 * radius + 1)
+        reach = cp.maximum(radius + 1, cp.abs(h).max(axis=0)) + radius - TARGET
+        bound = cp.maximum(reach + len(h), 2 * (conditions + 1) * mass).max()
+        # Only instructions conditional in some program open new slots.
+        # This is the one host synchronization before the loop.
+        flags = cp.concatenate((test.any(axis=1), (bound < 1 << 31)[None])).get()
+        conditional = set(np.flatnonzero(flags[:-1]).tolist())
+        index = sorted(conditional)
+        dtype = cp.int32 if flags[-1] else cp.int64
+        s, b, test, h = columns.astype(dtype, copy=False)
+        shift = b + (s < 0)
+        ev = cp.zeros((2, 2 * len(index) + 2, len(self.codes)), dtype)
+        ev[0, 0], ev[0, 1] = -radius, radius + 1
+        ev[1, 0], ev[1, 1] = 1, -1
+        # New event positions do not depend on the counts, so place them now.
+        ev[0, 2::2], ev[0, 3::2] = h[index], (s * h + shift)[index]
+        gain = cp.stack((-test, s * test), axis=1)[index]
+        offset = cp.stack((shift, cp.zeros_like(shift)))[:, :, None, :]
+        # An unconditional instruction (test 0) applies everywhere: every
+        # position is below the maximum and nothing is flipped.
+        limit = cp.where(test == 0, cp.iinfo(dtype).max, h)
+        flip = test > 0
+        # Each operation costs a launch and often an allocation, so the
+        # loop writes into buffers sized for the final slot count.
+        below = cp.empty(ev.shape[1:], bool)
+        apply = cp.empty_like(below)
+        product = cp.empty(ev.shape[1:], dtype)
+        moved = cp.empty_like(ev)
+        left = cp.empty(ev.shape[2], dtype)
+        live = 2
+        for k in range(len(s)):
+            events = ev[:, :live]
+            if k not in conditional:
+                events *= s[k]
+                events += offset[:, k]
+                continue
+            cp.less(events[0], limit[k], out=below[:live])
+            cp.multiply(events[1], below[:live], out=product[:live])
+            cp.sum(product[:live], axis=0, out=left)
+            cp.multiply(events, s[k], out=moved[:, :live])
+            cp.add(moved[:, :live], offset[:, k], out=moved[:, :live])
+            cp.not_equal(below[:live], flip[k], out=apply[:live])
+            cp.copyto(events, moved[:, :live], where=apply[:live])
+            cp.multiply(gain[(live - 2) // 2], left, out=ev[1, live : live + 2])
+            live += 2
+        return (ev[1] * (ev[0] <= TARGET)).sum(axis=0, dtype=cp.int64).get()
 
 
 def environment(gpu):
@@ -363,8 +426,9 @@ def benchmark(batch, part, gpu, repeats):
     if gpu is not None:
         methods["cupy"] = lambda: gpu.solve(batch, part)
         methods["cupy_resident"] = lambda: gpu.solve(None, part)
+        methods["cupy_columns"] = lambda: gpu.solve(batch, part, columns="cupy")
+        methods["cupy_columns_resident"] = lambda: gpu.solve(None, part, columns="cupy")
         if part == 1:
-            methods["cupy_columns"] = lambda: gpu.solve(batch, 1, columns="cupy")
             methods["cudf"] = lambda: gpu.solve(batch, 1, columns="cudf")
     samples = {}
     for name, fn in methods.items():

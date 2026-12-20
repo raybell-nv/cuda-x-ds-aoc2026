@@ -48,6 +48,7 @@ EXAMPLE = """###################
 #########################"""
 DEFAULT_SIZES = (1, 4, 16, 64, 256, 1024)
 WARMUPS = 3
+DENSE = 1 << 26  # largest broadcast state count searched with a direct table
 
 
 class Problem(NamedTuple):
@@ -401,7 +402,6 @@ class Gpu:
         self.out = cp.empty(len(problem.regions), cp.int32)
         self.structure = problem
         self.staged = False
-        self.handle = None
         self.allocate(1 << 18)
 
     def allocate(self, capacity):
@@ -422,33 +422,7 @@ class Gpu:
         self.seen = cp.empty(words, cp.uint64)
         self.capacity = capacity
 
-    def graph_distances(self):
-        """Run one multi-source cuGraph BFS on all disjoint rooms."""
-        import pylibcugraph as plc
-
-        cp = self.cp
-        p = self.device
-        if self.handle is None:
-            self.handle = plc.ResourceHandle()
-            self.props = plc.GraphProperties(is_symmetric=True, is_multigraph=False)
-        source = cp.repeat(cp.arange(len(p.moves), dtype=cp.int32), 4)
-        target = p.moves.ravel()
-        keep = source != target
-        graph = plc.SGGraph(
-            self.handle, self.props, source[keep], target[keep], renumber=False
-        )
-        dist, _, vertex = plc.bfs(
-            self.handle,
-            graph,
-            cp.ascontiguousarray(p.robots[:, 2]),
-            False,
-            len(p.moves),
-            False,
-            False,
-        )
-        self.dist[vertex] = dist
-
-    def solve(self, problem, part, *, cugraph=False):
+    def solve(self, problem, part):
         if part not in (1, 2):
             raise ValueError("Expected part 1 or 2")
         if problem is not None:
@@ -466,21 +440,18 @@ class Gpu:
             raise ValueError("Upload the problem first")
         moves, robots, regions = self.device
         n = len(regions)
-        if cugraph:
-            self.graph_distances()
-        else:
-            self.distance_map(
-                (len(robots),),
-                (64,),
-                (
-                    moves,
-                    robots,
-                    np.int32(len(robots)),
-                    np.int32(len(moves)),
-                    self.queue,
-                    self.dist,
-                ),
-            )
+        self.distance_map(
+            (len(robots),),
+            (64,),
+            (
+                moves,
+                robots,
+                np.int32(len(robots)),
+                np.int32(len(moves)),
+                self.queue,
+                self.dist,
+            ),
+        )
         if part == 1:
             self.sums(
                 ((n + 127) // 128,),
@@ -507,6 +478,177 @@ class Gpu:
             if -2 not in values:
                 return checked(values)
             self.allocate(2 * self.capacity)
+
+
+def host(a):
+    return a if isinstance(a, np.ndarray) else a.get()
+
+
+def room_distances(xp, moves, goals):
+    """Breadth-first layers from every shelter at once. Each cell pulls from its
+    neighbors, so a layer is a few whole-array operations without compaction."""
+    dist = xp.full(len(moves), -1, xp.int32)
+    dist[goals] = 0
+    level = 0
+    while True:
+        reach = (dist < 0) & (dist[moves] == level).any(axis=1)
+        if not reach.any():
+            return dist
+        level += 1
+        dist = xp.where(reach, level, dist)
+
+
+def graph_distances(moves, goals):
+    """One multi-source cuGraph BFS over the disjoint rooms of every region."""
+    import cupy as cp
+    import pylibcugraph as plc
+
+    handle = plc.ResourceHandle()
+    source = cp.repeat(cp.arange(len(moves), dtype=cp.int32), 4)
+    target = moves.ravel()
+    keep = source != target
+    graph = plc.SGGraph(
+        handle,
+        plc.GraphProperties(is_symmetric=True, is_multigraph=False),
+        source[keep],
+        target[keep],
+        renumber=False,
+    )
+    dist, _, vertex = plc.bfs(handle, graph, goals, False, len(moves), False, False)
+    out = cp.empty(len(moves), cp.int32)
+    out[vertex] = dist
+    return out
+
+
+def region_sums(xp, dist, robots, regions):
+    total = xp.concatenate((xp.zeros(1, xp.int64), xp.cumsum(dist[robots[:, 1]])))
+    return total[regions[:, 1]] - total[regions[:, 0]]
+
+
+def region_broadcasts(xp, moves, robots, regions, dist):
+    """Search every region at once, one broadcast layer per pass.
+
+    Each row holds one robot position per slot. Padding slots sit on an extra
+    cell that maps to itself at distance zero. A mixed-radix key over room sizes
+    names a state. Regions with few states get a direct visited table and a
+    plain breadth-first search, deduplicated by letting one writer win per
+    slot. Larger regions keep a sorted key set and the bounded search of
+    `bounded`, which restarts with a higher limit when pruning cut it short.
+    """
+    cells, n, count = len(moves), len(robots), len(regions)
+    ways = xp.concatenate((moves, xp.full((1, 4), cells, xp.int32))).T.copy()
+    dist = xp.concatenate((dist, xp.zeros(1, xp.int32)))
+    owner = xp.searchsorted(regions[:, 0], xp.arange(n), side="right") - 1
+    slot = xp.arange(n) - regions[owner, 0]
+    slots = int((regions[:, 1] - regions[:, 0]).max())
+    start = xp.full((count, slots), cells, xp.int32)
+    start[owner, slot] = robots[:, 1]
+    radix = xp.ones((count, slots), xp.int64)
+    radix[owner, slot] = xp.diff(robots[:, 0], append=cells)
+    stride = xp.cumprod(radix, axis=1) // radix
+    states = host(stride[:, -1] * radix[:, -1])
+    dense = states <= DENSE
+    sparse = not dense.all()
+    if sum(map(int, states[~dense])) >= 1 << 63:
+        raise ValueError("Too many broadcast states for 64-bit keys")
+    # Key offsets within the table, or within the sorted set for large regions.
+    first = np.where(dense, np.cumsum(np.where(dense, states, 0)) - states, 0)
+    if sparse:
+        first[~dense] = np.cumsum(states[~dense]) - states[~dense]
+    origin = xp.full((count, slots), cells, xp.int64)
+    origin[owner, slot] = robots[:, 0]
+    shift = xp.asarray(first) - (origin * stride).sum(axis=1)
+    table = int(states[dense].sum())
+    visited = xp.zeros(table + 1, bool)  # the last slot absorbs masked writes
+    winner = xp.empty(table + 1, xp.int64)
+    is_dense = xp.asarray(dense)
+    known = xp.empty(0, xp.int64)
+    lower = dist[start].max(axis=1)
+    step = xp.maximum(8, lower // 8)
+    limit = xp.where(is_dense, 1 << 30, (lower // step + 1) * step)
+    budget = limit.copy()
+
+    def admit(key, reg, ok):
+        """Mark and keep the first candidate to reach each unvisited state."""
+        nonlocal known
+        if sparse:
+            near = is_dense[reg]
+            ok, far = ok & near, ok & ~near
+        place = xp.where(ok, key, table)
+        ok &= ~visited[place]
+        ids = xp.arange(key.size)
+        winner[xp.where(ok, place, table)] = ids
+        ok &= winner[place] == ids
+        visited[xp.where(ok, place, table)] = True
+        if sparse:
+            rows = xp.flatnonzero(far)
+            unique, index = xp.unique(key[rows], return_index=True)
+            at = xp.minimum(xp.searchsorted(known, unique), max(known.size - 1, 0))
+            new = known[at] != unique if known.size else xp.ones(unique.size, bool)
+            known = xp.sort(xp.concatenate((known, unique[new])))
+            ok[rows[index[new]]] = True
+        return ok
+
+    def keys(pos, reg):
+        return (pos * stride[reg]).sum(axis=-1) + shift[reg]
+
+    reg = xp.arange(count, dtype=xp.int32)
+    admit(keys(start, reg), reg, xp.ones(count, bool))
+    pos = start
+    answer = np.full(count, -2, np.int64)
+    depth = np.zeros(count, np.int64)
+    cut = np.zeros(count, bool)
+    while (answer == -2).any():
+        budget -= 1
+        depth += 1
+        to = ways[:, pos]  # directions, rows, slots
+        h = dist[to].max(axis=2)
+        # 0 reaches every shelter, 1 stays within the bound, 2 is pruned.
+        kind = (h > 0).astype(xp.int32) + (h > budget[reg])
+        key = keys(to, reg).ravel()
+        kind, reg = kind.ravel(), xp.tile(reg, 4)
+        tally = xp.bincount(kind * count + reg, minlength=3 * count)
+        tally = tally.reshape(3, count) > 0
+        keep = xp.flatnonzero(admit(key, reg, (kind == 1) & ~tally[0][reg]))
+        pos, reg = to.reshape(-1, slots)[keep], reg[keep]
+        alive = xp.bincount(reg, minlength=count) > 0
+        found, over, alive = host(xp.stack((tally[0], tally[2], alive)))
+        cut |= over
+        pending = answer == -2
+        answer[pending & found] = depth[pending & found]
+        stuck = pending & ~found & ~alive
+        answer[stuck & ~cut] = -1
+        again = np.flatnonzero(stuck & cut)
+        if again.size:
+            # Raise the bound and search these large regions again.
+            cut[again] = False
+            depth[again] = 0
+            r = xp.asarray(again, dtype=xp.int32)
+            limit[r] += step[r]
+            budget[r] = limit[r]
+            lo = shift[r] + (origin[r] * stride[r]).sum(axis=1)
+            hi = lo + xp.asarray(states[again])
+            inside = (known[:, None] >= lo) & (known[:, None] < hi)
+            known = known[~inside.any(axis=1)]
+            admit(keys(start[r], r), r, xp.ones(r.size, bool))
+            pos = xp.concatenate((pos, start[r]))
+            reg = xp.concatenate((reg, r))
+    return answer
+
+
+def library_solve(problem, part, *, graph=False):
+    """CuPy array operations throughout, with cuGraph BFS for distances if asked."""
+    import cupy as cp
+
+    moves, robots, regions = map(cp.asarray, problem)
+    goals = cp.ascontiguousarray(robots[:, 2])
+    if graph:
+        dist = graph_distances(moves, goals)
+    else:
+        dist = room_distances(cp, moves, goals)
+    if part == 1:
+        return checked(region_sums(cp, dist, robots, regions).get())
+    return checked(region_broadcasts(cp, moves, robots, regions, dist))
 
 
 def maze(rng):
@@ -548,10 +690,15 @@ def benchmark(p, part, expected, gpu, repeats):
             numba_bounded=lambda: bounded_solve(p),
         )
     if gpu is not None:
+        import cupy as cp
+
+        resident = Problem(*map(cp.asarray, p))
         methods.update(
             cupy=lambda: gpu.solve(p, part),
             cupy_resident=lambda: gpu.solve(None, part),
-            cugraph=lambda: gpu.solve(p, part, cugraph=True),
+            cupy_lib=lambda: library_solve(p, part),
+            cupy_lib_resident=lambda: library_solve(resident, part),
+            cugraph=lambda: library_solve(p, part, graph=True),
         )
     samples = {}
     answer = prod(expected)

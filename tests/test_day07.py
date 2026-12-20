@@ -135,11 +135,24 @@ X is between M and N"""
             cases = [shuffled_case(i) for i in range(2 * size)]
             systems = np.stack([day07.parse(text, "X")[0] for text, _ in cases])
             answers = np.array([answer for _, answer in cases])
-            solver = day07.GpuSolver(systems[:size], 7)
-            for i in (0, size, 0):
-                batch, expected = systems[i : i + size], answers[i : i + size]
-                np.testing.assert_array_equal(solver.solve(batch), expected)
-                np.testing.assert_array_equal(solver.solve(), expected)
+            for solver in (
+                day07.GpuSolver(systems[:size], 7),
+                day07.LibrarySolver(systems[:size], 7),
+            ):
+                for i in (0, size, 0):
+                    batch, expected = systems[i : i + size], answers[i : i + size]
+                    np.testing.assert_array_equal(solver.solve(batch), expected)
+                    np.testing.assert_array_equal(solver.solve(), expected)
+
+    @unittest.skipUnless(os.getenv("DAY07_TEST_GPU") == "1", "requires CUDA")
+    def test_library_batches(self):
+        for part in (1, 2):
+            batch, n, answers = day07.synthetic(part, 9, 1234)
+            solved = day07.LibrarySolver(batch, n).solve()
+            np.testing.assert_array_equal(solved, answers)
+        # Each label occurs twice, so peeling cannot isolate the target.
+        rows, n = day07.parse("A is at 10,20\nA is between X and B\nB is +4,+6 from X", "X")
+        self.assertTrue(np.isnan(day07.LibrarySolver(rows[None], n).solve()).all())
 
 
 if __name__ == "__main__":

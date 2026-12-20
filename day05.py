@@ -25,7 +25,10 @@ EXAMPLE = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 APPEND, MULTIPLY, DIVIDE, REPLACE, OCTAL, BACKSPACE = range(6)
 LIMIT = 10_000
 WARMUPS = 3
-DEFAULT_SIZES = (4, 16, 64, 256, 1024)
+# Part 1 is cheap per keypad, so it needs far larger batches to find where
+# library calls overtake the CPU. Part 2 costs ~0.3 ms per keypad on the CPU.
+DEFAULT_SIZES = (4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144)
+PART2_SIZES = DEFAULT_SIZES[:6]
 
 
 def parse(text):
@@ -247,22 +250,6 @@ extern "C" __global__ void search(const int* keys, int k, Value* total) {
     sum = __reduce_add_sync(0xffffffffu, sum);
     if ((threadIdx.x & 31) == 0) atomicAdd(total, (Value)sum);
 }
-
-// Emit all paths for cuDF, or all directed edges for cuGraph.
-extern "C" __global__ void generate(const int* keys, int k, int stride,
-                                   int n, Value* values, int* destinations) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n) return;
-    const int row = i / stride, local = i % stride;
-    keys += row * k * 3;
-    if (values) {
-        values[i] = triple(keys, k, local);
-    } else {
-        const int x = local / k;
-        const Value y = press(x, keys + (local % k) * 3);
-        destinations[i] = row * 10000 + (y < 10000 ? (int)y : x);
-    }
-}
 """
 
 
@@ -332,29 +319,134 @@ class GpuSolver:
         return self.result.item()
 
 
-def generate(batch, part):
+# The library paths below use only CuPy array operations, cuDF and
+# pylibcugraph. No custom kernel source is compiled.
+
+
+def key_tables(keys):
+    """Per-key coefficients for press_ids, from an (n, 3) int64 key array."""
+    import cupy as cp
+
+    op, a, b = keys.T
+    # Arithmetic keys compute (x * mul + add) // div. Others pass x through.
+    mul = cp.where(op == APPEND, b, cp.where(op == MULTIPLY, a, 1))
+    add = cp.where(op == APPEND, a, 0)
+    div = cp.where(op == DIVIDE, a, cp.where(op == BACKSPACE, 10, 1))
+    # Digit keys rebuild the display in decimal. Octal never matches a digit.
+    digit = (op == OCTAL) | (op == REPLACE)
+    base = cp.where(op == OCTAL, 8, 10)
+    old = cp.where(op == REPLACE, a, -1)
+    return mul, add, div, digit, base, old, b
+
+
+def press_ids(x, kid, tables):
+    """Press key kid[i] on display x[i] for flat int64 arrays."""
+    import cupy as cp
+
+    mul, add, div, digit, base, old, new = tables
+    y = (x * mul[kid] + add[kid]) // div[kid]
+    # Only digit keys need the per-digit loop. Compact them first.
+    i = cp.flatnonzero(digit[kid])
+    if i.size:
+        x, kid = x[i], kid[i]
+        base, old, new = base[kid], old[kid], new[kid]
+        z = cp.zeros_like(x)
+        place = 1
+        # Decimal never needs more digits than octal.
+        for step in range(-(-int(x.max()).bit_length() // 3) or 1):
+            q = x // base
+            d = x - q * base
+            hit = d == old
+            # A zero display still shows one digit, which [0->b] replaces.
+            if step:
+                hit &= x > 0
+            z += cp.where(hit, new, d) * place
+            x = q
+            place *= 10
+        y[i] = z
+    return y
+
+
+def triples(batch, distinct):
+    """Distinct (keypad, display) pairs within three presses.
+
+    Only the distinct displays of each depth are pressed again, which is far
+    fewer than all (k + 1)^3 sequences."""
     import cupy as cp
 
     rows, k, _ = batch.shape
-    stride = (k + 1) ** 3 if part == 1 else LIMIT * k
-    n = rows * stride
-    result = cp.empty(n, dtype=cp.uint64 if part == 1 else cp.int32)
-    null = np.uint64(0)
-    outputs = (result, null) if part == 1 else (null, result)
-    kernel = cp.RawKernel(CUDA, "generate")
-    args = (cp.asarray(batch), np.int32(k), np.int32(stride), np.int32(n), *outputs)
-    kernel(((n + 255) // 256,), (256,), args)
-    return result
+    tables = key_tables(cp.asarray(batch, dtype=cp.int64).reshape(-1, 3))
+    row = cp.arange(rows, dtype=cp.int64)
+    x = cp.zeros(rows, dtype=cp.int64)
+    found = [(row, x)]
+    for _ in range(3):
+        kid = (row[:, None] * k + cp.arange(k)).ravel()
+        row, x = distinct(kid // k, press_ids(cp.repeat(x, k), kid, tables))
+        found.append((row, x))
+    return distinct(*map(cp.concatenate, zip(*found)))
+
+
+def cupy_pairs(row, x):
+    """Distinct pairs via one sorted int64 code per pair."""
+    import cupy as cp
+
+    span, top = (int(v) + 1 for v in cp.stack([x.max(), row.max()]).get())
+    if span > np.iinfo(np.int64).max // top:
+        raise OverflowError("Display values too large to pack with keypad ids")
+    code = cp.unique(row * span + x)
+    return code // span, code % span
+
+
+def cudf_pairs(row, x):
+    import cudf
+
+    frame = cudf.DataFrame({"row": row, "x": x}).drop_duplicates()
+    return frame["row"].values, frame["x"].values
 
 
 def cudf_solve(batch):
-    import cudf
+    return int(triples(batch, cudf_pairs)[1].sum())
+
+
+def edges(batch):
+    """Each display's destination for each key, in CSR order per keypad."""
     import cupy as cp
 
-    values = generate(batch, 1)
-    keypad = cp.arange(len(values), dtype=cp.int32) // (len(values) // len(batch))
-    frame = cudf.DataFrame({"keypad": keypad, "value": values})
-    return int(frame.drop_duplicates()["value"].sum())
+    rows, k, _ = batch.shape
+    keys = cp.asarray(batch, dtype=cp.int64).reshape(-1, 3)
+    # Few distinct buttons recur across keypads. Press each one on all
+    # 10,000 displays once, then gather rows of that table per keypad.
+    code = (keys[:, 0] * (LIMIT + 1) + keys[:, 1]) * (LIMIT + 1) + keys[:, 2]
+    _, first, inverse = cp.unique(code, return_index=True, return_inverse=True)
+    x = cp.tile(cp.arange(LIMIT, dtype=cp.int64), len(first))
+    kid = cp.repeat(cp.arange(len(first)), LIMIT)
+    y = press_ids(x, kid, key_tables(keys[first]))
+    # An overflowing press leaves the display unchanged.
+    table = cp.where(y < LIMIT, y, x).astype(cp.int32).reshape(-1, LIMIT)
+    dst = table[inverse.reshape(rows, k)]
+    dst += (cp.arange(rows, dtype=cp.int32) * LIMIT)[:, None, None]
+    return dst.transpose(0, 2, 1).ravel()
+
+
+def cupy_solve(batch, part):
+    """Library-only CuPy: sorted pairs for Part 1, frontier BFS for Part 2."""
+    import cupy as cp
+
+    if part == 1:
+        return int(triples(batch, cupy_pairs)[1].sum())
+    rows, k, _ = batch.shape
+    dst = edges(batch).reshape(-1, k)
+    visited = cp.zeros(rows * LIMIT, dtype=cp.bool_)
+    frontier = cp.arange(rows, dtype=cp.int32) * LIMIT
+    visited[frontier] = True
+    while frontier.size:
+        # Scatter into a dense mask, which deduplicates without sorting.
+        new = cp.zeros_like(visited)
+        new[dst[frontier]] = True
+        new &= ~visited
+        visited |= new
+        frontier = cp.flatnonzero(new)
+    return int((cp.flatnonzero(visited) % LIMIT).sum())
 
 
 class GraphSolver:
@@ -365,9 +457,13 @@ class GraphSolver:
         import pylibcugraph as plc
 
         rows, k, _ = batch.shape
-        dst = generate(batch, 2)
-        # Every vertex has k edges, including self-loops. Emit CSR directly.
-        offsets = cp.arange(rows * LIMIT + 1, dtype=cp.int32) * k
+        dst = edges(batch).reshape(-1, k)
+        # Most presses leave the display alone. Dropping those self-loops
+        # roughly halves graph construction. Emit CSR directly.
+        keep = dst != cp.arange(len(dst), dtype=cp.int32)[:, None]
+        offsets = cp.zeros(len(dst) + 1, dtype=cp.int32)
+        cp.cumsum(keep.sum(axis=1, dtype=cp.int32), out=offsets[1:])
+        dst = dst[keep]
         self.starts = cp.arange(rows, dtype=cp.int32) * LIMIT
         self.handle = plc.ResourceHandle()
         props = plc.GraphProperties(is_symmetric=False, is_multigraph=True)
@@ -414,10 +510,10 @@ def benchmark(batch, part, expected, args):
         solver = GpuSolver(batch, part)
         methods["cupy"] = lambda: solver.solve(batch)
         methods["cupy_resident"] = solver.solve
+        methods["cupy_lib"] = lambda: cupy_solve(batch, part)
         if part == 1:
             methods["cudf"] = lambda: cudf_solve(batch)
-        elif len(batch) <= 64:
-            # A graph has 10,000 edges per key. Cap explicit graph storage.
+        else:
             graph = GraphSolver(batch)
             methods["cugraph"] = lambda: GraphSolver(batch).solve()
             methods["cugraph_resident"] = graph.solve
@@ -443,7 +539,8 @@ def workloads(args, part):
     if args.input:
         keys = parse(args.input.read_text(encoding="ascii"))
         yield "input", keys[None], python_solve(keys, part)
-    for size in args.sizes:
+    sizes = DEFAULT_SIZES if part == 1 else PART2_SIZES
+    for size in sizes if args.sizes is None else args.sizes:
         batch = synthetic(size, args.seed)
         yield "synthetic", batch, serial_batch(batch, part)
 
@@ -452,13 +549,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="One list of bracketed buttons")
     parser.add_argument("--part", type=int, choices=(1, 2))
-    parser.add_argument("--sizes", type=int, nargs="*", default=DEFAULT_SIZES)
+    parser.add_argument("--sizes", type=int, nargs="*")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--repeats", type=int, default=11)
     parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.repeats < 1 or args.seed < 0 or any(n < 1 for n in args.sizes):
+    if args.repeats < 1 or args.seed < 0 or any(n < 1 for n in args.sizes or []):
         parser.error(
             "Use positive batch sizes and repeat count and a nonnegative seed."
         )

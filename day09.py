@@ -25,7 +25,9 @@ BLOCK_PARTIAL = "F-7#F7\nL..FJ|\nF..JFJ\nL..7L7\nF..L7|\nL-J#LJ"
 MASK = {"#": 0, ".": 15, "|": 5, "-": 10, "F": 6, "7": 12, "L": 3, "J": 9}
 COST = np.array([0, 0, 0, 11, 0, 2, 5, 0, 0, 13, 3, 0, 7, 0, 0, 0], np.uint8)
 COUNT = np.array([i.bit_count() for i in range(16)], np.uint8)
-DEFAULT_SIZES = (24, 48, 96, 192, 384, 768)
+DEFAULT_SIZES = (24, 48, 96, 192, 384, 768, 1536)
+# cuGraph rebuilds its graph every round, taking seconds per solve beyond this.
+GRAPH_CELLS = 384 * 384
 WARMUPS = 3
 
 
@@ -274,7 +276,7 @@ extern "C" __global__ void connect(const Byte* board, int w, int n, int* p) {
     }
 }
 
-// mode 0 scores the partial board. Modes 1 and 2 use union-find and cuGraph.
+// mode 0 scores the partial board. Mode 1 also prunes with union-find roots.
 extern "C" __global__ void finish(const Byte* src, Byte* dst, int w, int n,
                                   int* p, int mode, int* status, unsigned long long* sum) {
     unsigned long long subtotal=0;
@@ -284,7 +286,7 @@ extern "C" __global__ void finish(const Byte* src, Byte* dst, int w, int n,
         if (!m) continue;
         subtotal += (unsigned long long)cost[m]*(1LL+i/w+1000LL*(i%w));
         if (!mode) continue;
-        int a = mode==1 ? root(p,i) : p[i];
+        int a = root(p,i);
         low=min(low,a);
         high=max(high,a);
         if (cost[m]) continue;
@@ -293,7 +295,7 @@ extern "C" __global__ void finish(const Byte* src, Byte* dst, int w, int n,
         for (int bits=m; bits; bits&=bits-1) {
             int d=__ffs(bits)-1, j=neighbor(i,d,w,n);
             if (j<0 || cost[src[j]]) continue;
-            int b = mode==1 ? root(p,j) : p[j];
+            int b = root(p,j);
             if (a==b) allowed &= ~(1<<d);
         }
         if (allowed!=m) flags |= 1;
@@ -338,50 +340,22 @@ class Gpu:
         self.local = mod.get_function("propagate")
         self.connect = mod.get_function("connect")
         self.finish = mod.get_function("finish")
-        self.handle = None
 
     def upload(self, board):
         if board.shape != self.shape:
             raise ValueError("Unexpected board dimensions")
         self.original.set(board.ravel())
 
-    def components(self):
-        """Construct a symmetric edge list, including both ends of forced links."""
-        import pylibcugraph as plc
+    def masks(self):
+        return self.work.get().reshape(self.shape)
 
-        cp = self.cp
-        if self.handle is None:
-            self.handle = plc.ResourceHandle()
-            self.props = plc.GraphProperties(is_symmetric=True, is_multigraph=False)
-            self.vertices = cp.arange(self.work.size, dtype=cp.int32)
-            self.cost = cp.asarray(COST)
-        # Interior unknowns can still be endpoints of a known tile's edge.
-        fixed = cp.where(self.cost[self.work] > 0, self.work, 0)
-        w = self.shape[1]
-        x = cp.flatnonzero((fixed[:-1] & 2) | (fixed[1:] & 8)).astype(cp.int32)
-        y = cp.flatnonzero((fixed[:-w] & 4) | (fixed[w:] & 1)).astype(cp.int32)
-        src = cp.concatenate((x, y, x + 1, y + w))
-        dst = cp.concatenate((x + 1, y + w, x, y))
-        graph = plc.SGGraph(
-            self.handle,
-            self.props,
-            src,
-            dst,
-            vertices_array=self.vertices,
-            renumber=False,
-        )
-        vertices, labels = plc.weakly_connected_components(
-            self.handle, graph, None, None, None, None, False
-        )
-        self.parents[vertices] = labels
-
-    def solve(self, board, part, *, cugraph=False):
+    def solve(self, board, part):
         if part not in (1, 2):
             raise ValueError("Expected part 1 or 2")
         if board is not None:
             self.upload(board)
         self.work[:] = self.original
-        mode = np.int32(0 if part == 1 else 2 if cugraph else 1)
+        mode = np.int32(part - 1)
         self.passes = []
         while True:
             self.summary.view(self.cp.int32)[:] = self.init
@@ -390,10 +364,7 @@ class Gpu:
                 (self.work, self.tmp, *self.dims, self.status, self.parents),
             )
             if part == 2:
-                if cugraph:
-                    self.components()
-                else:
-                    self.connect(*self.launch, (self.tmp, *self.dims, self.parents))
+                self.connect(*self.launch, (self.tmp, *self.dims, self.parents))
             self.finish(
                 *self.launch,
                 (
@@ -416,6 +387,213 @@ class Gpu:
             if part == 2 and (flags & 4 or lo != hi):
                 raise ValueError("No single circuit deduced")
             return int(result[2])
+
+
+# Tables for the library solver, indexed by a cell byte: the tile in bits 0-3,
+# then 16 if the last sweep changed it and 128 if it broke a rule.
+BYTES = np.arange(256)
+TILE = BYTES & 15
+TURN = (TILE << 2 | TILE >> 2) & 15
+FIXED = np.where(COUNT[TILE] == 2, TILE, 0)
+# SPREAD shows each tile from its neighbors' side: the low nibble holds the
+# links it offers them, the high nibble the links it demands once fixed.
+SPREAD = (TURN | TURN[FIXED] << 4).astype(np.uint8)
+HIGH = (TILE << 8).astype(np.uint16)
+LINKS = [(FIXED & 1 << d) > 0 for d in range(4)]
+UNKNOWN = (TILE > 0) & (COUNT[TILE] != 2)
+# CLEAR[d][1] removes link d from a tile.
+CLEAR = [np.array([255, 255 ^ 1 << d], np.uint8) for d in range(4)]
+# STEP[tile << 8 | demanded << 4 | offered] applies the CUDA propagate rule.
+_KEY = np.arange(4096)
+_TILE, _NEED, _OFFER = _KEY >> 8, _KEY >> 4 & 15, _KEY & 15
+_ALLOW = _TILE & _OFFER
+_NEW = np.where(COUNT[_NEED] == 2, _NEED, _ALLOW)
+_BAD = (COUNT[_ALLOW] < 2) | (_NEED & ~_ALLOW > 0) | (COUNT[_NEED] > 2)
+STEP = np.where(_TILE > 0, _NEW | (_NEW != _TILE) << 4 | _BAD << 7, 0).astype(
+    np.uint8
+)
+
+
+class Library:
+    """Solve with whole-board CuPy array operations and library components.
+
+    A sweep applies the CUDA propagate rule to every tile at once through
+    table lookups on shifted views of the flat board. Part 2 then labels the
+    paths of fixed links, with cupyx.scipy.ndimage.label on a doubled grid or
+    with pylibcugraph, and removes links between two unknown ends of one path.
+    Every buffer is allocated once: each temporary from the RMM pool costs
+    more host time than the operation itself.
+    """
+
+    def __init__(self, shape, graph=False):
+        import cupy as cp
+
+        self.cp, self.shape, self.graph = cp, shape, graph
+        h, w = shape
+        self.h, self.w = h + 2, w + 2
+        n = self.n = self.h * self.w
+        # Sweeps cover whole padded rows. Border cells hold 0 and stay 0.
+        self.core = slice(self.w, n - self.w)
+        self.a, self.b, self.q, self.diff = (cp.zeros(n, cp.uint8) for _ in range(4))
+        inner = n - 2 * self.w
+        self.offers, self.tmp = cp.empty(inner, cp.uint8), cp.empty(inner, cp.uint8)
+        self.key = cp.empty(inner, cp.uint16)
+        self.status = cp.empty(2, cp.uint8)
+        self.spread, self.step, self.high, self.unknown = map(
+            cp.asarray, (SPREAD, STEP, HIGH, UNKNOWN)
+        )
+        self.links = [cp.asarray(t) for t in LINKS]
+        self.clear = [cp.asarray(t) for t in CLEAR]
+        self.cost = cp.asarray(COST[TILE].astype(np.int64))
+        y, x = np.indices(shape)
+        self.weight = cp.asarray(np.pad(1 + y + 1000 * x, 1).ravel())
+        self.costs = cp.empty(n, cp.int64)
+        board = (self.h, self.w)
+        self.ends = [cp.empty(board, cp.bool_) for _ in range(4)]
+        self.loose = cp.empty(board, cp.bool_)
+        self.pair_x = cp.empty((self.h, self.w - 1), cp.bool_)
+        self.pair_y = cp.empty((self.h - 1, self.w), cp.bool_)
+        self.mask_x = cp.empty(self.pair_x.shape, cp.uint8)
+        self.mask_y = cp.empty(self.pair_y.shape, cp.uint8)
+        if graph:
+            import pylibcugraph as plc
+
+            self.plc = plc
+            self.handle = plc.ResourceHandle()
+            self.props = plc.GraphProperties(is_symmetric=True, is_multigraph=False)
+            ids = cp.arange(n, dtype=cp.int32)
+            self.vertices = ids
+            # Every candidate link once, as east and south neighbor pairs.
+            self.near = cp.concatenate((ids[: n - 1], ids[: n - self.w]))
+            self.far = cp.concatenate((ids[1:], ids[self.w :]))
+            self.labels = cp.empty(n, cp.int32)
+        else:
+            from cupyx.scipy import ndimage
+
+            self.ndimage = ndimage
+            # Tiles sit on even cells, links between them on odd cells.
+            self.grid = cp.zeros((2 * self.h, 2 * self.w), cp.bool_)
+            self.labels = cp.empty(self.grid.shape, cp.int32)
+
+    def masks(self):
+        return (self.a.reshape(self.h, self.w)[1:-1, 1:-1] & 15).get()
+
+    def sweep(self, slot):
+        """Sweep a into b, swap them and record the largest cell byte."""
+        cp, q, o, t, n, w = self.cp, self.q, self.offers, self.tmp, self.n, self.w
+        cp.take(self.spread, self.a, out=q)
+        cp.bitwise_and(q[: n - 2 * w], 0x11, out=o)
+        for view, bits in (
+            (q[w + 1 : n - w + 1], 0x22),
+            (q[2 * w :], 0x44),
+            (q[w - 1 : n - w - 1], 0x88),
+        ):
+            cp.bitwise_and(view, bits, out=t)
+            cp.bitwise_or(o, t, out=o)
+        cp.take(self.high, self.a[self.core], out=self.key)
+        cp.bitwise_or(self.key, o, out=self.key)
+        cp.take(self.step, self.key, out=self.b[self.core])
+        cp.max(self.b[self.core], out=self.status[slot])
+        self.a, self.b = self.b, self.a
+
+    def settle(self):
+        """Sweep until a sweep changes nothing, syncing every second sweep."""
+        while True:
+            self.sweep(0)
+            self.sweep(1)
+            first, last = self.status.get()
+            if max(first, last) & 128:
+                raise ValueError("Incompatible trace directions")
+            if not last & 16:
+                return
+
+    def components(self):
+        """Label each tile by its path of fixed links. Return labels and count."""
+        cp, a = self.cp, self.a
+        board = a.reshape(self.h, self.w)
+        north, east, south, west = self.ends
+        for table, out in zip(self.links, self.ends):
+            cp.take(table, board, out=out)
+        if self.graph:
+            n, w = self.n, self.w
+            north, east, south, west = (x.ravel() for x in self.ends)
+            keep = cp.concatenate((east[:-1] | west[1:], south[:-w] | north[w:]))
+            near, far = self.near[keep], self.far[keep]
+            graph = self.plc.SGGraph(
+                self.handle,
+                self.props,
+                cp.concatenate((near, far)),
+                cp.concatenate((far, near)),
+                vertices_array=self.vertices,
+                renumber=False,
+            )
+            vertices, labels = self.plc.weakly_connected_components(
+                self.handle, graph, None, None, None, None, False
+            )
+            self.labels[vertices] = labels
+            return (
+                self.labels.reshape(board.shape),
+                int(cp.unique(self.labels[a != 0]).size),
+            )
+        g = self.grid
+        cp.not_equal(board, 0, out=g[::2, ::2])
+        cp.logical_or(east[:, :-1], west[:, 1:], out=g[::2, 1::2][:, :-1])
+        cp.logical_or(south[:-1], north[1:], out=g[1::2, ::2][:-1])
+        count = self.ndimage.label(g, output=self.labels)
+        return self.labels[::2, ::2], count
+
+    def prune(self, labels):
+        """Drop links joining the two unknown ends of one path."""
+        cp, u, px, py = self.cp, self.loose, self.pair_x, self.pair_y
+        board = self.a.reshape(self.h, self.w)
+        cp.take(self.unknown, board, out=u)
+        cp.equal(labels[:, :-1], labels[:, 1:], out=px)
+        cp.logical_and(px, u[:, :-1], out=px)
+        cp.logical_and(px, u[:, 1:], out=px)
+        cp.equal(labels[:-1], labels[1:], out=py)
+        cp.logical_and(py, u[:-1], out=py)
+        cp.logical_and(py, u[1:], out=py)
+        self.b[:] = self.a
+        for pairs, mask, d, view in (
+            (px, self.mask_x, 1, board[:, :-1]),
+            (px, self.mask_x, 3, board[:, 1:]),
+            (py, self.mask_y, 2, board[:-1]),
+            (py, self.mask_y, 0, board[1:]),
+        ):
+            cp.take(self.clear[d], pairs.view(cp.uint8), out=mask)
+            cp.bitwise_and(view, mask, out=view)
+        cp.bitwise_xor(self.a, self.b, out=self.diff)
+        cp.max(self.diff, out=self.status[1])
+
+    def solve(self, board, part):
+        if part not in (1, 2):
+            raise ValueError("Expected part 1 or 2")
+        if board.shape != self.shape:
+            raise ValueError("Unexpected board dimensions")
+        cp = self.cp
+        self.a.reshape(self.h, self.w)[1:-1, 1:-1] = cp.asarray(board)
+        self.settle()
+        self.rounds = 0
+        while part == 2:
+            # Label, prune, then sweep once. Stop when neither changes a tile.
+            self.rounds += 1
+            labels, count = self.components()
+            if count > 1:
+                self.prune(labels)
+            else:
+                self.status[1] = 0
+            self.sweep(0)
+            swept, pruned = self.status.get()
+            if swept & 128:
+                raise ValueError("Incompatible trace directions")
+            if swept & 16 or pruned:
+                continue
+            cp.take(self.unknown, self.a, out=self.loose.ravel())
+            if count > 1 or self.loose.any():
+                raise ValueError("No single circuit deduced")
+            break
+        cp.take(self.cost, self.a, out=self.costs)
+        return int(cp.dot(self.costs, self.weight))
 
 
 def check_circuit(masks, original):
@@ -444,18 +622,23 @@ def check_circuit(masks, original):
         raise AssertionError("Circuit does not close")
 
 
-def benchmark(board, part, gpu, expected, solution, repeats):
+def benchmark(board, part, gpus, expected, solution, repeats):
     methods = {
         "numba": lambda: solve(board, part),
         "numba_parallel": lambda: parallel_solve(board, part),
     }
-    if gpu:
+    solvers = {}
+    if gpus:
+        gpu, lib, graph = gpus
+        solvers = {"cupy": gpu, "cupy_resident": gpu, "cupy_lib": lib}
         methods.update(
             cupy=lambda: gpu.solve(board, part),
             cupy_resident=lambda: gpu.solve(None, part),
+            cupy_lib=lambda: lib.solve(board, part),
         )
-        if part == 2:
-            methods["cugraph"] = lambda: gpu.solve(board, 2, cugraph=True)
+        if part == 2 and board.size <= GRAPH_CELLS:
+            solvers["cugraph"] = graph
+            methods["cugraph"] = lambda: graph.solve(board, 2)
     samples = {}
     for name, method in methods.items():
         values = []
@@ -467,9 +650,9 @@ def benchmark(board, part, gpu, expected, solution, repeats):
                 raise AssertionError(f"{name}: {actual} != {expected}")
             values.append(elapsed)
         samples[name] = values[WARMUPS:]
-        if not name.startswith("numba"):
+        if name in solvers:
             np.testing.assert_array_equal(
-                COST[gpu.work.get().reshape(board.shape)], COST[solution]
+                COST[solvers[name].masks()], COST[solution]
             )
     return {
         "median_us": {k: median(v) / 1000 for k, v in samples.items()},
@@ -544,7 +727,12 @@ def main():
     }
     print(report["environment"], flush=True)
     for case, board, partial, complete in workloads(args):
-        gpu = Gpu(board.shape) if args.gpu else None
+        shape = board.shape
+        gpus = (
+            (Gpu(shape), Library(shape), Library(shape, graph=True))
+            if args.gpu
+            else None
+        )
         for part in (args.part,) if args.part else (1, 2):
             answer, solution = repair(board, part)
             if case == "example" and answer != (290521, 662985)[part - 1]:
@@ -555,7 +743,7 @@ def main():
                 )
             if part == 2:
                 check_circuit(solution, board)
-            timing = benchmark(board, part, gpu, answer, solution, args.repeats)
+            timing = benchmark(board, part, gpus, answer, solution, args.repeats)
             h, w = board.shape
             row = {
                 "case": case,
@@ -567,8 +755,9 @@ def main():
                 "known": int(np.count_nonzero(COST[solution])),
                 **timing,
             }
-            if gpu:
-                row["sweeps_per_round"] = gpu.passes
+            if gpus:
+                row["sweeps_per_round"] = gpus[0].passes
+                row["library_rounds"] = gpus[1].rounds
             report["results"].append(row)
             print(
                 case,

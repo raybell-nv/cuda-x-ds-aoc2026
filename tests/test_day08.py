@@ -6,6 +6,8 @@ from itertools import product
 from math import isqrt
 from pathlib import Path
 
+import numpy as np
+
 import day08
 
 EXAMPLE = "Seed: abcde\nPassword start: 60\nPassword length: 8"
@@ -125,18 +127,37 @@ class TestGrowingString(unittest.TestCase):
                 self.assertEqual(gpu.solve(seed, start), expected)
                 self.assertEqual(gpu.solve(), expected)
 
+    def test_array_indices(self):
+        # The run splitting written for CuPy also runs on NumPy arrays.
+        def solve(seed, start, length):
+            index, limit = day08.letter_indices(np, len(seed), start, length)
+            text = day08.prefix_letters(np, seed, limit)
+            return str(text[index].tobytes(), "ascii")
+
+        for seed in ("ab", "aBc", "abcde"):
+            for left in range(1, 40):
+                for size in (1, 2, 7, 30):
+                    args = (seed, left, size)
+                    self.assertEqual(solve(*args), reference(*args))
+        for args in (
+            ("abcde", SHIFT + 60, 8),
+            ("xyz", 2**63 - 512, 512),
+            ("qWbrNaeJ", 1500, 65536),
+            ("qWbrNaeJ", 1500 + SHIFT, 65536),
+        ):
+            self.assertEqual(solve(*args), reference(*args))
+
     @unittest.skipUnless(os.getenv("DAY08_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_gather(self):
-        import cupy as cp
-
-        kernel = cp.RawKernel(day08.CUDA, "indices")
         for args in (
             ("ab", 1, 13),
             ("abcde", SHIFT + 60, 8),
             ("xyz", 2**63 - 512, 512),
+            ("qWbrNaeJ", 1500 + SHIFT, 65536),
         ):
             expected = reference(*args)
-            self.assertEqual(day08.cudf_solve(*args, kernel), expected)
+            self.assertEqual(day08.library_solve(*args), expected)
+            self.assertEqual(day08.library_solve(*args, frame=True), expected)
             self.assertEqual(day08.GpuSolver(*args).solve(), expected)
 
 

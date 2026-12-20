@@ -367,6 +367,73 @@ class GpuSolver:
         return self.result
 
 
+class LibrarySolver:
+    """Peel all systems at once with CuPy gathers and cupyx.scatter_add.
+
+    Label and row IDs are global across the batch, so each array operation
+    covers every system. Each round claims the sole remaining row of every
+    label that occurs once, the same wavefronts as the kernel. A label's
+    count and the sum of its remaining row IDs replace the kernel's XOR.
+    """
+
+    def __init__(self, batch, n):
+        import cupy as cp
+
+        self.cp = cp
+        self.n = n
+        self.rows = cp.asarray(batch)
+
+    def solve(self, batch=None):
+        cp = self.cp
+        from cupyx import scatter_add
+
+        if batch is not None:
+            if batch.shape != self.rows.shape or batch.dtype != self.rows.dtype:
+                raise ValueError("Expected the same shape and dtype")
+            self.rows.set(batch)
+        size, m, _ = self.rows.shape
+        rows = self.rows.reshape(-1, 5)
+        # Absent names point at one extra sink label. Its count never reaches 1.
+        sink = size * self.n
+        system = cp.arange(size * m, dtype=cp.int32) // m
+        local = rows[:, :3]
+        labels = cp.where(local < 0, sink, local + (system * self.n)[:, None])
+        coef = cp.where(local < 0, 0.0, -1.0)
+        coef[:, 0] = cp.where(local[:, 2] < 0, 1.0, 2.0)
+        flat = labels.ravel()
+        count = cp.bincount(flat, minlength=sink + 1).astype(cp.int32)
+        count[sink] = 1 << 30
+        # Float sums of row IDs are exact far beyond any batch that fits.
+        ids = cp.arange(size * m, dtype=cp.float64)
+        row_sum = cp.bincount(flat, weights=cp.repeat(ids, 3), minlength=sink + 1)
+        need = cp.zeros(sink + 1, cp.float64)
+        need[:sink : self.n] = 1.0
+        weight = cp.zeros(size * m, cp.float64)
+        owner = cp.empty(size * m, cp.int32)
+        frontier = cp.flatnonzero(count[:sink] == 1)
+        while frontier.size:
+            row = row_sum[frontier].astype(cp.int32)
+            # Two singletons can share a row. One claims it and the other's
+            # updates go to the sink.
+            order = cp.arange(frontier.size, dtype=cp.int32)
+            owner[row] = order
+            keep = owner[row] == order
+            touched = cp.where(keep[:, None], labels[row], sink)
+            c = coef[row]
+            pivot = cp.where(labels[row, 0] == frontier, c[:, 0], -1.0)
+            w = need[frontier] / pivot
+            w *= keep
+            scatter_add(weight, row, w)
+            scatter_add(need, touched, -w[:, None] * c)
+            scatter_add(count, touched, -1)
+            scatter_add(row_sum, touched, -(row[:, None] + 0.0))
+            touched = touched.ravel()
+            frontier = touched[count[touched] == 1]
+        xy = (weight.reshape(size, m, 1) * rows[:, 3:].reshape(size, m, 2)).sum(1)
+        failed = (need[:sink].reshape(size, self.n) != 0).any(axis=1)
+        return cp.where(failed[:, None], cp.nan, xy).get()
+
+
 def synthetic(part, size, seed):
     """Build shuffled systems from known answers, with fresh coordinates and wiring.
 
@@ -462,6 +529,9 @@ def benchmark(case, part, batch, n, answers, args):
         solver = GpuSolver(batch, n)
         methods["cupy"] = lambda: solver.solve(batch)
         methods["cupy_resident"] = solver.solve
+        library = LibrarySolver(batch, n)
+        methods["cupy_lib"] = lambda: library.solve(batch)
+        methods["cupy_lib_resident"] = library.solve
 
     def check(name, result):
         if not np.array_equal(result, answers):

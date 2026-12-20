@@ -150,13 +150,18 @@ def first_period(cost):
     return n
 
 
-def fft_solve(symbols, xp=np):
+def lag_cost(symbols, xp=np):
     n = len(symbols)
     size = 1 << (2 * n - 2).bit_length()
     x = xp.asarray(CODES)[xp.asarray(symbols)]
     mask, values, squares = xp.fft.rfft(xp.stack((x != 0, x, x * x)), n=size)
     spectrum = 2 * ((mask.conj() * squares).real - (values.conj() * values).real)
-    cost = xp.fft.irfft(spectrum, n=size)[:n]
+    return xp.fft.irfft(spectrum, n=size)[:n]
+
+
+def fft_solve(symbols, xp=np):
+    n = len(symbols)
+    cost = lag_cost(symbols, xp)
     if xp is np:
         return first_period(cost)
     result = xp.full(1, n, dtype=xp.int32)
@@ -174,6 +179,32 @@ extern "C" __global__ void check_lags(const double* cost, int n, int* best) {
     atomicMin(best, p);
 }
 """
+
+
+def library_period(symbols, chunk=1 << 24):
+    """Part 2 with CuPy array functions only: check each multiple of each lag."""
+    import cupy as cp
+
+    n = len(symbols)
+    good = lag_cost(symbols, cp) < 0.5
+    # A period fits only if its own lag fits, which leaves few candidates.
+    periods = cp.flatnonzero(good[1:]) + 1
+    counts = (n - 1) // periods
+    ends = cp.cumsum(counts)
+    fits = cp.ones(len(periods), dtype=cp.bool_)
+    # Expand each candidate p into the lags p, 2p, ... below n, a chunk at a time.
+    pairs = int(ends[-1]) if len(periods) else 0
+    for start in range(0, pairs, chunk):
+        stop = min(start + chunk, pairs)
+        pair = cp.arange(start, stop)
+        i = cp.searchsorted(ends, pair, side="right")
+        lag = (pair - ends[i] + counts[i] + 1) * periods[i]
+        fits[i[~good[lag]]] = False
+        # All candidates below the first unfinished one are fully checked.
+        done = fits[: int(cp.searchsorted(ends, stop, side="right"))]
+        if done.any():
+            return int(periods[cp.argmax(done)])
+    return n
 
 
 DIRECT = r"""
@@ -365,6 +396,9 @@ def benchmark(symbols, offsets, expected, args, part):
         )
         if part == 2:
             methods["cupy_fft"] = lambda: fft_solve(symbols, cp)
+            device_symbols = cp.asarray(symbols)
+            methods["cupy_lib"] = lambda: library_period(symbols)
+            methods["cupy_lib_resident"] = lambda: library_period(device_symbols)
         elif np.diff(offsets).max() <= 16:
             # Limit the group-by expansion to short barcodes.
             methods["cudf"] = lambda: cudf_solve(symbols, offsets)

@@ -6,6 +6,9 @@ import unittest
 from collections import deque
 from itertools import permutations, product
 from math import prod
+from unittest import mock
+
+import numpy as np
 
 import day10
 
@@ -131,6 +134,34 @@ class TestRobots(unittest.TestCase):
             self.assertTrue((left == right).all())
         self.assertEqual(day10.bounded_solve(a), day10.solve(a, 2))
 
+    def test_array_search(self):
+        # The library search written for CuPy also runs on NumPy arrays.
+        # Twelve robots exceed the direct table and use the sorted key set.
+        texts = (
+            day10.EXAMPLE,
+            corridor(*([".......@S"] * 11 + ["@.......S"])),
+            "#########\n#@S.#@..#\n#.#####S#\n#########",
+        )
+        problems = [day10.parse(t) for t in texts]
+        problems.append(day10.synthetic(8, random.Random(3)))
+        for problem in problems:
+            moves, robots, regions = problem
+            dist = day10.room_distances(np, moves, robots[:, 2])
+            self.assertTrue((dist == day10.distances(moves, robots)).all())
+            sums = day10.region_sums(np, dist, robots, regions)
+            self.assertEqual(day10.checked(sums), day10.solve(problem, 1))
+            found = day10.region_broadcasts(np, moves, robots, regions, dist)
+            self.assertEqual(day10.checked(found), day10.solve(problem, 2))
+        # Without direct tables, the example restarts searches in the key set.
+        problem = problems[0]
+        dist = day10.distances(problem.moves, problem.robots)
+        with mock.patch.object(day10, "DENSE", 0):
+            found = day10.region_broadcasts(np, *problem, dist)
+        self.assertEqual(day10.checked(found), EXAMPLE_COUNTS[1])
+        problem = day10.parse(corridor("@S.", "@.S"))
+        dist = day10.distances(problem.moves, problem.robots)
+        self.assertEqual(list(day10.region_broadcasts(np, *problem, dist)), [-1])
+
     @unittest.skipUnless(os.getenv("DAY10_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_and_graph(self):
         problem = day10.parse(day10.EXAMPLE)
@@ -138,8 +169,25 @@ class TestRobots(unittest.TestCase):
         for part, counts in enumerate(EXAMPLE_COUNTS, 1):
             self.assertEqual(gpu.solve(problem, part), counts)
             self.assertEqual(gpu.solve(None, part), counts)
-        self.assertEqual(gpu.solve(problem, 1, cugraph=True), EXAMPLE_COUNTS[0])
-        self.assertEqual(gpu.solve(problem, 2, cugraph=True), EXAMPLE_COUNTS[1])
+
+    @unittest.skipUnless(os.getenv("DAY10_TEST_GPU") == "1", "requires CUDA")
+    def test_gpu_library(self):
+        texts = (
+            day10.EXAMPLE,
+            corridor(*(["@" + "." * 299 + "S"] * 3)),
+            "#########\n#@S.#@..#\n#.#####S#\n#########",
+        )
+        problems = [day10.parse(t) for t in texts]
+        problems.append(day10.synthetic(16, random.Random(1)))
+        for problem in problems:
+            for part, graph in product((1, 2), (False, True)):
+                with self.subTest(part=part, graph=graph):
+                    self.assertEqual(
+                        day10.library_solve(problem, part, graph=graph),
+                        day10.solve(problem, part),
+                    )
+        with self.assertRaises(ValueError):
+            day10.library_solve(day10.parse(corridor("@S.", "@.S")), 2)
 
     @unittest.skipUnless(os.getenv("DAY10_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_unreachable(self):

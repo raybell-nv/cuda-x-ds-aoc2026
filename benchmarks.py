@@ -28,23 +28,29 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parent
 
 
-def measure(folder, script, *args):
+def measure(folder, script, *args, pool=True):
     # Start each benchmark in a fresh process without changing Python packages.
+    # cuDF and cuGraph in the solvers use an RMM device pool (see gpu_pool.py).
+    # The query engines manage their own device memory, so they start without it.
     path = folder / f"{script}.json"
+    launcher = [ROOT / "gpu_pool.py"] if pool else []
     subprocess.run(
-        [sys.executable, ROOT / f"{script}.py", *args, "--output", path],
+        [sys.executable, *launcher, ROOT / f"{script}.py", *args, "--output", path],
         cwd=ROOT,
         check=True,
     )
-    return json.loads(path.read_text())
+    report = json.loads(path.read_text())
+    if pool and "environment" in report:
+        report["environment"]["rmm_memory_resource"] = "PoolMemoryResource"
+    return report
 
 
 def run_day1(folder):
     ids = ROOT / "inputs/day01.txt"
     day1 = measure(folder, "day01", "--gpu", "--input", ids)
     rarest = measure(folder, "day01_part2", ids)
-    loading = measure(folder, "day01_io", ids)
-    polars = measure(folder, "day01_engines", "polars")
+    loading = measure(folder, "day01_io", ids, pool=False)
+    polars = measure(folder, "day01_engines", "polars", pool=False)
     subprocess.run(
         [
             sys.executable,
@@ -56,7 +62,7 @@ def run_day1(folder):
         ],
         check=True,
     )
-    duckdb = measure(folder, "day01_engines", "duckdb")
+    duckdb = measure(folder, "day01_engines", "duckdb", pool=False)
 
     # Keep the original input separate from the public example and synthetic data.
     (actual,) = (row for row in day1["results"] if row["case"] == "input")
@@ -105,7 +111,11 @@ def run(folder, day=None):
             script = f"day{number:02d}"
             path = ROOT / "inputs" / f"{script}.txt"
             optional = ["--input", path] if path.is_file() else []
-            reports[f"{script}-l4"] = measure(folder, script, "--gpu", *optional)
+            # Day 2 captures CUDA graphs that allocate, which an RMM pool rejects.
+            pool = number != 2
+            reports[f"{script}-l4"] = measure(
+                folder, script, "--gpu", *optional, pool=pool
+            )
     return reports
 
 

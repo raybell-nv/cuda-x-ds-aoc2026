@@ -196,3 +196,16 @@ class TestAllOrientations(unittest.TestCase):
         grid = np.ones((n, n), dtype=bool)
         counter = day03.GpuCounter(grid.shape, part=2)
         self.assertEqual(counter.solve(grid), n**2 * (n**2 - 1) // 12)
+
+    @unittest.skipUnless(os.getenv("DAY03_TEST_GPU") == "1", "requires CUDA")
+    def test_gpu_library(self):
+        rng = np.random.default_rng(2026)
+        for shape in ((1, 1), (5, 5), (7, 10), (10, 7), (37, 67), (67, 37), (130, 70)):
+            for tile_words in (64, 1 << 25):
+                with self.subTest(shape=shape, tile_words=tile_words):
+                    grid = rng.random(shape) < 0.2
+                    expected = day03.rotated_count(grid)
+                    self.assertEqual(day03.library_rotated(grid, tile_words), expected)
+        n = 512
+        grid = np.ones((n, n), dtype=bool)
+        self.assertEqual(day03.library_rotated(grid), n**2 * (n**2 - 1) // 12)

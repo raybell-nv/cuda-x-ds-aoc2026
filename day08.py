@@ -21,7 +21,7 @@ from numba import njit, prange
 
 SHIFT = 100_000_000_000_000
 EXAMPLE = ("abcde", 60, 8)
-DEFAULT_SIZES = (128, 1024, 8192, 65536, 524288, 4194304)
+DEFAULT_SIZES = (128, 1024, 8192, 65536, 524288, 4194304, 33554432)
 WARMUPS = 3
 
 
@@ -200,12 +200,6 @@ void read_letters(const unsigned char *packet, int base, int length, unsigned ch
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < length) out[i] = packet[8 + seed_index(packet,base,i)];
 }
-
-extern "C" __global__
-void indices(const unsigned char *packet, int base, int length, int *out) {
-    int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < length) out[i] = seed_index(packet,base,i);
-}
 """
 
 
@@ -272,21 +266,106 @@ class GpuSolver:
         return str(self.result, "ascii")
 
 
-def cudf_solve(seed, start, length, kernel):
-    """Materialize the seed indices in CuPy and gather one byte per row in cuDF."""
-    import cudf
+PREFIX = 1 << 14
+
+
+def before(xp, n):
+    """Letters appended by the first n - 1 steps. n(n - 1) fits in 64 unsigned bits."""
+    u = n.astype(xp.uint64)
+    return (u * (u - xp.uint64(1)) >> xp.uint64(1)).astype(xp.int64)
+
+
+def blocks(xp, q):
+    """Vectorized locate: one-based block of each zero-based q after the seed."""
+    n = (xp.sqrt(2.0 * q + 0.25) + 0.5).astype(xp.int64)
+    # The estimate can round across a block boundary above 2**53.
+    offset = q - before(xp, n)
+    return n - (offset < 0) + (offset >= n)
+
+
+def step_of(base, position):
+    return (1 + isqrt(8 * (position - base) + 1)) // 2
+
+
+def depth(base, top, limit):
+    """Bound the descents until every position up to top falls under limit."""
+    count = 0
+    while top >= limit:
+        top = 2 * step_of(base, top) - 2
+        count += 1
+    return count
+
+
+def letter_indices(xp, base, start, length):
+    """Positions in a literal prefix for every letter, from array operations only.
+
+    A contiguous run of positions inside one block reads a reversed run lower
+    down. Split all runs at block boundaries, keeping output order, until every
+    run lies inside the prefix. Then rebuild every index from a second
+    difference with two scans.
+    """
+    limit = max(base, min(PREFIX, start - 1 + length))
+    # Runs in output order: lowest position, length and reading direction.
+    lo, size, step = (xp.array([v], dtype=xp.int64) for v in (start - 1, length, 1))
+    # The prefix counts as the step before the one that crosses limit.
+    prefix = step_of(base, limit) - 1
+    for _ in range(depth(base, start - 2 + length, limit)):
+        hi = lo + size - 1
+        ends = xp.concatenate((lo, hi))
+        block = xp.where(ends < limit, prefix, blocks(xp, xp.maximum(ends - base, 0)))
+        first, last = block[: len(lo)], block[len(lo) :]
+        count = last - first + 1
+        total = xp.cumsum(count)
+        piece = xp.arange(int(total[-1]))
+        run = xp.searchsorted(total, piece, side="right")
+        rank = piece - (total - count)[run]
+        lo, hi, d = lo[run], hi[run], step[run]
+        m = xp.where(d > 0, first[run] + rank, last[run] - rank)
+        own = m == prefix
+        begin = xp.where(own, 0, base + before(xp, m))
+        # Offsets of each piece within its block, then the mirrored run.
+        a = xp.maximum(lo, xp.where(own, 0, xp.maximum(begin, limit))) - begin
+        b = xp.minimum(hi - begin, xp.where(own, limit, m) - 1)
+        size = b - a + 1
+        lo = xp.where(own, a, 2 * m - 2 - b)
+        step = xp.where(own, d, -d)
+    # The first difference is the jump into each run, then its direction.
+    head = xp.where(step > 0, lo, lo + size - 1)
+    tail = head + step * (size - 1)
+    out = xp.cumsum(size) - size
+    jump = head - xp.concatenate((xp.zeros(1, xp.int64), tail[:-1]))
+    second = xp.zeros(length + 1, xp.int32)
+    xp.add.at(
+        second,
+        xp.concatenate((out, out + 1, out + size)),
+        xp.concatenate((jump, step - jump, -step)).astype(xp.int32),
+    )
+    index = xp.cumsum(xp.cumsum(second[:length], dtype=xp.int32), dtype=xp.int32)
+    return index, limit
+
+
+def prefix_letters(xp, seed, limit):
+    """Point each prefix position at its source, then double the jumps."""
+    base = len(seed)
+    q = xp.arange(limit - base)
+    n = blocks(xp, q)
+    index = xp.concatenate((xp.arange(base), 2 * n - 2 - (q - before(xp, n))))
+    for _ in range(depth(base, limit - 1, base).bit_length()):
+        index = index[index]
+    return xp.asarray(np.frombuffer(seed.encode("ascii"), dtype=np.uint8))[index]
+
+
+def library_solve(seed, start, length, *, frame=False):
+    """Compute indices with CuPy array operations, then gather in CuPy or cuDF."""
     import cupy as cp
 
-    raw = (start - 1).to_bytes(8, "little") + seed.encode("ascii")
-    packet = cp.asarray(np.frombuffer(raw, dtype=np.uint8))
-    indices = cp.empty(length, cp.int32)
-    kernel(
-        ((length + 127) // 128,),
-        (128,),
-        (packet, np.int32(len(seed)), np.int32(length), indices),
-    )
-    letters = cudf.Series(packet[8:]).take(indices)
-    return str(letters.values.get(), "ascii")
+    index, limit = letter_indices(cp, len(seed), start, length)
+    text = prefix_letters(cp, seed, limit)
+    if frame:
+        import cudf
+
+        return str(cudf.Series(text).take(index).values.get(), "ascii")
+    return str(text[index].get(), "ascii")
 
 
 def benchmark(seed, start, length, expected, args):
@@ -298,14 +377,12 @@ def benchmark(seed, start, length, expected, args):
     if length <= 8192:
         methods["python"] = lambda: python_solve(*problem)
     if args.gpu:
-        import cupy as cp
-
         solver = GpuSolver(*problem)
-        indices = cp.RawKernel(CUDA, "indices")
         methods.update(
             cupy=lambda: solver.solve(seed, start),
             cupy_resident=solver.solve,
-            cudf=lambda: cudf_solve(*problem, indices),
+            cupy_lib=lambda: library_solve(*problem),
+            cudf=lambda: library_solve(*problem, frame=True),
         )
     samples = {}
     for name, method in methods.items():

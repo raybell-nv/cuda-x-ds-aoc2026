@@ -9,6 +9,7 @@
 
 import argparse
 import json
+import math
 import platform
 import random
 from pathlib import Path
@@ -236,6 +237,53 @@ extern "C" __global__ void squares(const unsigned* words, int height, int width,
 """
 
 
+def library_rotated(grid, tile_words=1 << 25):
+    """Part 2 with CuPy array functions only: AND four strided views of bit rows.
+
+    A square with top corner (y, x) has its other corners at (y + b, x + d),
+    (y + d, x + a) and (y + a, x), where a + b = d, a > 0 and b >= 0.
+    """
+    import cupy as cp
+    from cupy.lib.stride_tricks import as_strided
+
+    grid = cp.asarray(grid)
+    h, w = grid.shape
+    m, k = min(h, w), (w + 63) // 64
+    # Tile the (a, b) offsets so each temporary holds at most tile_words words.
+    t = max(1, min(-(-m // 8), math.isqrt(tile_words // (h * k))))
+    rows, shifts = h + 2 * t, m + 2 * t
+    # Zero padding clears every corner below or to the right of the grid.
+    bits = cp.zeros((rows, 64 * ((shifts + 63) // 64 + k + 1)), dtype=cp.bool_)
+    bits[:h, :w] = grid
+    # Rows span whole words, so packing the flat array packs each row.
+    words = cp.packbits(bits, bitorder="little").view(cp.uint64).reshape(rows, -1)
+    # windows[s, y, i] holds the 64 cells of row y starting at column s + 64i.
+    s = cp.arange(shifts)[:, None, None]
+    j = s // 64 + cp.arange(k)
+    y = cp.arange(rows)[:, None]
+    r = (s % 64).astype(cp.uint64)
+    # Shift in two steps because a 64-bit shift by 64 is undefined.
+    windows = (words[y, j] >> r) | (words[y, j + 1] << 1 << (63 - r))
+    ss, rs, ws = windows.strides
+
+    def view(shape, s0, y0, sa, ya, sb, yb):
+        """Index windows[s0 + a·sa + b·sb, y0 + a·ya + b·yb + y, i] by (a, b, y, i)."""
+        strides = (sa * ss + ya * rs, sb * ss + yb * rs, rs, ws)
+        return as_strided(windows[s0, y0:], shape, strides)
+
+    total = cp.zeros((), dtype=cp.int64)
+    for a0 in range(1, m, t):
+        for b0 in range(0, m - a0, t):
+            d = a0 + b0
+            n = min(t, m - d)
+            shape = (n, n, h - d, (w - d + 63) // 64)
+            hits = view(shape, b0, 0, 0, 0, 1, 0) & view(shape, d, b0, 1, 0, 1, 1)
+            hits &= view(shape, a0, d, 1, 1, 0, 1)
+            hits &= view(shape, 0, a0, 0, 1, 0, 0)
+            total += cp.bitwise_count(hits).sum(dtype=cp.int64)
+    return int(total)
+
+
 class GpuCounter:
     """Reuse a CuPy kernel and CUDA graphs for inputs with the same dimensions."""
 
@@ -347,6 +395,10 @@ def benchmark(grid, expected, args, part):
         counter.solve(grid)  # Initialize the resident case regardless of timing order.
         if part == 1:
             methods["cupy"] = lambda: numpy_count(grid, cp)
+        else:
+            device_grid = cp.asarray(grid)
+            methods["cupy_lib"] = lambda: library_rotated(grid)
+            methods["cupy_lib_resident"] = lambda: library_rotated(device_grid)
         methods.update(
             cupy_packed=lambda: counter.solve(grid),
             cupy_device_pack=lambda: device_pack.solve(grid),

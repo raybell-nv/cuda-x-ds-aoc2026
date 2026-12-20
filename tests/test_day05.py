@@ -129,15 +129,22 @@ class TestKeypads(unittest.TestCase):
     @unittest.skipUnless(GPU, "requires CUDA")
     def test_gpu_libraries(self):
         # Multi-source BFS must keep keypads separate even with duplicate edges.
-        texts = [EXAMPLE, "[0][2][2][*2][*1][/2]", "[3][3][*3][/4][oct][bksp]"]
+        texts = [
+            EXAMPLE,
+            "[0][2][2][*2][*1][/2]",
+            "[3][3][*3][/4][oct][bksp]",
+            "[0->8][8->1][1->0][101][1->8][0->2]",
+            "[9999][0->7][25][*20][oct][3->0]",
+        ]
         batch = np.stack([day05.parse(text) for text in texts])
-        self.assertEqual(
-            day05.cudf_solve(batch), sum(sum(reachable(t, 1)) for t in texts)
-        )
+        expected = sum(sum(reachable(t, 1)) for t in texts)
+        self.assertEqual(day05.cudf_solve(batch), expected)
+        self.assertEqual(day05.cupy_solve(batch, 1), expected)
         graph = day05.GraphSolver(batch)
         expected = sum(sum(reachable(t, 2)) for t in texts)
         self.assertEqual(graph.solve(), expected)
         self.assertEqual(graph.solve(), expected)
+        self.assertEqual(day05.cupy_solve(batch, 2), expected)
 
     @unittest.skipUnless(GPU, "requires CUDA")
     def test_gpu_wide_keypad(self):

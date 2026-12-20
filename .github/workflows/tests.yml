@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cpu:
+    # GPU tests skip themselves without CUDA. The CPU solvers, answer checks,
+    # published result files and the site still run on every change.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Unit tests
+        run: >
+          uv run --python 3.12
+          --with numpy==2.4.6 --with pandas==3.0.6 --with numba==0.64.0 --with scipy==1.18.1
+          python -m unittest discover -s tests
+      - name: Crossover table builds from the published results
+        run: uv run crossover.py

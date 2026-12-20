@@ -36,6 +36,15 @@ def perimeter(height, width):
     return f"F{bar}7\n" + middle * (height - 2) + f"L{bar}J"
 
 
+def gpus(shape):
+    """The CUDA solver and the two library solvers for one board shape."""
+    return (
+        day09.Gpu(shape),
+        day09.Library(shape),
+        day09.Library(shape, graph=True),
+    )
+
+
 class TestCircuit(unittest.TestCase):
     def test_examples(self):
         for text, answers in (
@@ -118,37 +127,61 @@ class TestCircuit(unittest.TestCase):
     @unittest.skipUnless(os.getenv("DAY09_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_components(self):
         board = day09.parse(LARGE)
-        gpu = day09.Gpu(board.shape)
         separate = day09.parse(
             "\n".join(row * 2 for row in perimeter(10, 5).splitlines())
         )
-        for graph in (False, True):
-            self.assertEqual(gpu.solve(board, 2, cugraph=graph), 2663193)
-            self.assertEqual(gpu.solve(None, 2, cugraph=graph), 2663193)
-            with self.assertRaises(ValueError):
-                gpu.solve(separate, 2, cugraph=graph)
+        cuda, *libraries = gpus(board.shape)
+        self.assertEqual(cuda.solve(board, 2), 2663193)
+        self.assertEqual(cuda.solve(None, 2), 2663193)
+        for gpu in (cuda, *libraries):
+            with self.subTest(gpu=gpu):
+                self.assertEqual(gpu.solve(board, 2), 2663193)
+                with self.assertRaises(ValueError):
+                    gpu.solve(separate, 2)
 
     @unittest.skipUnless(os.getenv("DAY09_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_reuse(self):
-        gpu = day09.Gpu((6, 6))
         loop = perimeter(6, 6)
-        for text, part, answer in (
-            (day09.EXAMPLE, 2, 662985),
-            (loop, 1, print_time(loop)),
-            (day09.EXAMPLE, 1, 290521),
-            (loop, 2, print_time(loop)),
-            (day09.EXAMPLE, 2, 662985),
-        ):
-            self.assertEqual(gpu.solve(day09.parse(text), part), answer)
+        for gpu in gpus((6, 6)):
+            for text, part, answer in (
+                (day09.EXAMPLE, 2, 662985),
+                (loop, 1, print_time(loop)),
+                (day09.EXAMPLE, 1, 290521),
+                (loop, 2, print_time(loop)),
+                (day09.EXAMPLE, 2, 662985),
+            ):
+                with self.subTest(gpu=gpu, text=text, part=part):
+                    self.assertEqual(gpu.solve(day09.parse(text), part), answer)
 
     @unittest.skipUnless(os.getenv("DAY09_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_width_and_sum(self):
         loop = perimeter(3, 1300)
         self.assertGreater(print_time(loop), 2**32)
         board = day09.parse(loop)
-        gpu = day09.Gpu(board.shape)
-        for part in (1, 2):
-            self.assertEqual(gpu.solve(board, part), print_time(loop))
+        for gpu in gpus(board.shape):
+            for part in (1, 2):
+                with self.subTest(gpu=gpu, part=part):
+                    self.assertEqual(gpu.solve(board, part), print_time(loop))
+
+    @unittest.skipUnless(os.getenv("DAY09_TEST_GPU") == "1", "requires CUDA")
+    def test_library_matches_cpu(self):
+        for text in ("L7\nLJ", "F#\nLJ", "F7\nL7", ".#\n##", "F7#F7\nLJ#LJ"):
+            board = day09.parse(text)
+            for gpu in gpus(board.shape)[1:]:
+                with self.subTest(text=text, gpu=gpu):
+                    with self.assertRaises(ValueError):
+                        gpu.solve(board, 2)
+        for seed in range(3):
+            board, partial, complete = day09.synthetic(36, np.random.default_rng(seed))
+            for gpu in gpus(board.shape)[1:]:
+                for part, expected in enumerate((partial, complete), 1):
+                    with self.subTest(seed=seed, gpu=gpu, part=part):
+                        self.assertEqual(
+                            gpu.solve(board, part), day09.solve(board, part)
+                        )
+                        np.testing.assert_array_equal(
+                            day09.COST[gpu.masks()], day09.COST[expected]
+                        )
 
 
 if __name__ == "__main__":

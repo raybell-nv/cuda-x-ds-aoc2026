@@ -131,6 +131,22 @@ class TestBarcodes(unittest.TestCase):
             )
 
     @unittest.skipUnless(os.getenv("DAY04_TEST_GPU") == "1", "requires CUDA")
+    def test_gpu_library_period(self):
+        for text in (
+            "?",
+            "r?b",
+            "?" * 300,
+            PART_TWO,
+            "?" * 130 + "r" * 1024 + "v",
+            random_rows([128, 256, 1024]),
+        ):
+            symbols, _ = day04.parse(text)
+            expected = shortest(text.replace("\n", ""))
+            # A tiny chunk splits the multiples of one candidate across chunks.
+            for chunk in (3, 1 << 24):
+                self.assertEqual(day04.library_period(symbols, chunk), expected)
+
+    @unittest.skipUnless(os.getenv("DAY04_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_reuse(self):
         for text in (
             PART_ONE,

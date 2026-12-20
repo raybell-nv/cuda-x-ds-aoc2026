@@ -19,7 +19,9 @@ from time import perf_counter_ns
 import numpy as np
 import pandas as pd
 
-DEFAULT_SIZES = [1_000, 10_000, 100_000, 1_000_000, 3_000_000, 10_000_000]
+DEFAULT_SIZES = [
+    1_000, 10_000, 100_000, 1_000_000, 3_000_000, 10_000_000, 30_000_000, 100_000_000
+]
 
 
 def top_three(series):

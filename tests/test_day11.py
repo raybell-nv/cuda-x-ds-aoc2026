@@ -141,6 +141,29 @@ class TestAccumulator(unittest.TestCase):
                 expected = day11.cpu(batch, part)
                 np.testing.assert_array_equal(gpu.solve(batch, part), expected)
                 np.testing.assert_array_equal(gpu.solve(None, part), expected)
+                columns = gpu.solve(batch, part, columns="cupy")
+                np.testing.assert_array_equal(columns, expected)
+
+    @unittest.skipUnless(os.getenv("DAY11_TEST_GPU") == "1", "requires CUDA")
+    def test_gpu_columns_mixed_conditions(self):
+        # Programs disagree on which instructions are conditional.
+        rng = random.Random(7)
+        programs = []
+        for _ in range(40):
+            lines = []
+            for _ in range(12):
+                x = rng.randint(-8, 8)
+                expr = rng.choice((f"acc + {x}", f"{2 * TARGET + x} - acc"))
+                test = rng.choice(("", " if acc < ", " if acc > "))
+                if test:
+                    test += str(TARGET + rng.randint(-8, 8))
+                lines.append("acc = " + expr + test)
+            programs.append(day11.parse("\n".join(lines)))
+        batch = np.stack(programs)
+        gpu = day11.Gpu(batch)
+        expected = day11.cpu(batch, 2)
+        np.testing.assert_array_equal(gpu.solve(batch, 2, columns="cupy"), expected)
+        np.testing.assert_array_equal(gpu.solve(None, 2, columns="cupy"), expected)
 
     @unittest.skipUnless(os.getenv("DAY11_TEST_GPU") == "1", "requires CUDA")
     def test_large_signed_gpu_values(self):
@@ -149,7 +172,9 @@ class TestAccumulator(unittest.TestCase):
         batch = day11.parse(text)[None, :, :]
         gpu = day11.Gpu(batch)
         for part in (1, 2):
-            self.assertEqual(gpu.solve(batch, part)[0], day11.reference(batch[0], part))
+            expected = day11.reference(batch[0], part)
+            self.assertEqual(gpu.solve(batch, part)[0], expected)
+            self.assertEqual(gpu.solve(batch, part, columns="cupy")[0], expected)
         for backend in ("cupy", "cudf"):
             self.assertEqual(
                 gpu.solve(batch, 1, columns=backend)[0], 2**60 + 1 - TARGET

@@ -96,7 +96,10 @@ def cases(quick):
         day01.reference(ids),
         {"keys": len(set(ids))},
     )
-    for n, keys in ((100_000, 100), (10_000_000, 100), (10_000_000, 1_000_000)):
+    # Two series: few distinct IDs, and many (a tenth of the rows, at most 1M).
+    sweep = [(n, 100) for n in (100_000, 1_000_000, 10_000_000, 100_000_000)]
+    sweep += [(n, min(n // 10, 1_000_000)) for n in (1_000_000, 10_000_000, 100_000_000)]
+    for n, keys in sweep:
         if not quick or n == 100_000:
             ids = frequency_ids(n, keys)
             yield (
@@ -113,11 +116,13 @@ def cases(quick):
         input=path if path.is_file() else None,
         # Reproduce the same sequence of random draws as the Day 4 solver.
         sizes=[
-            n for n in (*day04.DEFAULT_SIZES, 2_000_000) if not quick or n <= 100_000
+            n
+            for n in (*day04.DEFAULT_SIZES, 2_000_000, 5_000_000)
+            if not quick or n <= 100_000
         ],
     )
     for case, symbols, offsets, answer in day04.workloads(args, 1):
-        if case == "synthetic" and len(symbols) < 100_000:
+        if case == "synthetic" and len(symbols) < 10_000:
             continue
         data = barcode_query.tables(symbols, offsets)
         yield (
@@ -132,7 +137,7 @@ def cases(quick):
     pads = [("example", day05.parse(day05.EXAMPLE)[None])]
     if path.is_file():
         pads.append(("input", day05.parse(path.read_text())[None]))
-    for n in [100] if quick else [100, 1024, 10240]:
+    for n in [100] if quick else [10, 100, 1024, 10240, 40960]:
         pads.append(("synthetic", day05.synthetic(n, SEED)))
     for case, batch in pads:
         yield (
