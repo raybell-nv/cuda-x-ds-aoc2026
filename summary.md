@@ -1,6 +1,19 @@
 # Advent of Code 2026 with CUDA-X for Data Science
 
-## Results by puzzle
+## Which library fits the task?
+
+| Library | Use it for | Example |
+| --- | --- | --- |
+| CuPy | Arrays and custom GPU functions | [Count squares](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03) by checking many possible corners at once. |
+| cuDF | Tables, joins and grouped counts | [Count IDs](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-arrays) with the same `value_counts()` operation you might use in pandas. |
+| cudf.pandas | Running existing pandas code on a GPU | [Compare three queries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) with pandas and cuDF. |
+| cuGraph | Paths through networks | [Find distances](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06-method) from the corners of a grid. |
+| cuVS | Finding the highest or lowest scores | [Pick the three most common IDs](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection) once you have the counts. |
+| cuOpt | Finding the best solution under constraints | [Find the shortest sequence of commands](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cuopt) that gets every robot to safety. |
+| Polars GPU and DuckDB with Sirius | Querying files on disk | [Group IDs by frequency](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-engines) directly from a Parquet file. |
+
+<details>
+<summary>Methods and results for all 23 puzzle parts</summary>
 
 | Puzzle | Task | Methods and timings |
 | --- | --- | --- |
@@ -28,21 +41,7 @@
 | [Day 11, Part 2](https://adventofcode.com/2026/day/11#part2) | Count every integer location ID that makes the program return 2026. | **Numba** tracked 172 changes in the count across the number line and found **213,349,098,628,744** matching IDs in **38.043 µs**. **CuPy** used one warp per program and took **101.016 µs** including upload. |
 | [Day 12](https://adventofcode.com/2026/day/12) | Find the shortest walk across a maze after eight recursive expansions. | **Numba** reused 72 routes between doorways and found **883,281,830,313,354 steps** in **1.821 ms** from parsed diagrams. Using **CuPy** for the sums took **1.886 ms** including CPU preparation and transfers. There is one numerical answer. |
 
-**How input size affects speedup.** Each speedup divides the CPU median by the GPU
-median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.
-
-- [Day 1 counting](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-arrays) reached **1.67×** with cuDF versus pandas and **1.74×** with 8-bit CuPy versus NumPy, including upload. For [existing Parquet files](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-engines), Polars GPU via cuDF reached **1.81×** versus Polars CPU, and DuckDB with Sirius reached **2.29×** versus DuckDB CPU.
-- [Day 2 waypoint distance](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-02) reached **1.88×** with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to **0.59×**.
-- [Day 3 square counts](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-03-speedup) compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were **128 × 128** for Part 1 and **64 × 64** for Part 2.
-- [Day 4 repeating patterns](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04-speedup) favored the CPU at 1,000 synthetic symbols. At 5,000 symbols, CuPy won both parts including upload. At 500,000 symbols it reached **19.62×** for separate rows and **8.08×** for the joined sequence.
-- [Day 5 reachability](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05-speedup) scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch **13.13×** as fast as four-thread Numba in Part 1 and **262.50×** as fast in Part 2.
-- [Day 6 grid reconstruction](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06-speedup) favored single-threaded Numba on the original 41 × 41 grid. The smallest tested grid where CuPy won both parts was **161 × 161**. On the 641 × 641 grid, CuPy reached **10.33×** for the center and **5.95×** for the coordinates.
-- [Day 7 coordinates](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07-speedup) favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, **4.70×** in Part 1 and **5.33×** in Part 2. These measurements start after parsing and include upload.
-- [Day 8 string reads](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08-speedup) favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was **65,536 letters**. At 4,194,304 letters, CuPy reached **3.58×** and **3.16×**, including the return of the entire string.
-- [Day 9 circuit repairs](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09-speedup) ran **24.51×** and **5.23×** as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.
-- [Day 10 robot routes](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-speedup) tested batches of regions with three robots each. CuPy first beat Numba at **256 synthetic regions** in Part 1 and **16** in Part 2. At 1,024 regions it reached **1.86×** and **27.44×**, including upload.
-- [Day 11 matching locations](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11-speedup) used batches of independent 64-instruction programs. Including upload, Numba won Part 1 at every tested size. In Part 2, CuPy first beat Numba at **64 programs** and reached **4.40×** at 32,768.
-- [Day 12 route sums](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12-speedup) start with the routes already identified. CuPy first beat Numba at **8 synthetic tables** and reached **21.43×** at 4,096 tables, including upload. Each table has 72 routes.
+</details>
 
 ## Library guides
 

@@ -263,7 +263,7 @@ def html(rows, title):
     out = [
         f'<table aria-label="{CAPTIONS[title]}">',
         "  <thead><tr><th scope=\"col\">Puzzle</th><th scope=\"col\">Input</th>"
-        "<th scope=\"col\">GPU wins from</th><th scope=\"col\">10× from</th>"
+        "<th scope=\"col\">Minimum input for GPU speedup</th><th scope=\"col\">Minimum input for 10× speedup</th>"
         "<th scope=\"col\">Largest input · CPU → GPU</th><th scope=\"col\">Speedup</th>"
         + ("<th scope=\"col\">Input already on GPU</th>" if title == "solvers" else "")
         + "</tr></thead>",
@@ -276,8 +276,8 @@ def html(rows, title):
         out.append(
             f'    <tr><th scope="row"><a href="#day-{r["day"]:02d}">Day {r["day"]}</a>{part}</th>'
             f'<td>{r["axis"]}</td>'
-            f'<td data-label="GPU wins from">{size(r["library_wins_from"])}</td>'
-            f'<td data-label="10× from">{size(r["library_10x_from"])}</td>'
+            f'<td data-label="Minimum input for GPU speedup">{size(r["library_wins_from"])}</td>'
+            f'<td data-label="Minimum input for 10× speedup">{size(r["library_10x_from"])}</td>'
             f'<td data-label="Largest input · CPU → GPU">{r["largest"]:,}: {label(cpu["method"])} '
             f'{cpu["us"] / 1000:,.2f} ms → {label(lib["method"])} {lib["us"] / 1000:,.2f} ms</td>'
             f'<td data-label="Speedup"><b>{r["speedup_at_largest"]:.2f}×</b></td>'

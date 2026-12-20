@@ -21,6 +21,8 @@ END = "          <!-- End feedback -->"
 
 def render(markdown, *, guide=False):
     parser = MarkdownIt("commonmark").disable("html_inline").enable("table")
+    # GitHub uses named anchors for old links. The report assigns those IDs below.
+    markdown = re.sub(r'^<a name="[a-z0-9-]+"></a>$', "", markdown, flags=re.M)
     tokens = parser.parse(markdown)
     # Keep topic links stable when a heading is reworded.
     ids = (
@@ -98,7 +100,19 @@ def render(markdown, *, guide=False):
                     child.attrSet("href", href[len(SITE) :])
                 elif not href.startswith("#"):
                     child.attrSet("href", urljoin(REPO, href))
-    return parser.renderer.render(tokens, parser.options, {})
+    html = parser.renderer.render(tokens, parser.options, {})
+    if guide:
+        return html
+
+    # Group each day's maintainer notes while preserving existing heading links.
+    intro, *topics = re.split(r"(?=<h3 )", html)
+    sections = [intro]
+    for topic in topics:
+        heading, body = topic.split("\n", 1)
+        sections.append(
+            f'<details class="topic">\n<summary>{heading}</summary>\n{body}</details>\n'
+        )
+    return "".join(sections)
 
 
 def inline_svg(svg, prefix):
@@ -322,7 +336,7 @@ def main():
     feedback = render((ROOT / "feedback.md").read_text(encoding="utf-8"))
     updated = replace_block(original, START, END, feedback)
     _, intro = (ROOT / "summary.md").read_text(encoding="utf-8").split("\n", 1)
-    guide = render("# CUDA-X libraries for all 12 days\n" + intro, guide=True)
+    guide = render("# CUDA-X library guide\n" + intro, guide=True)
     updated = replace_block(
         updated, "<!-- Begin summary -->", "<!-- End summary -->", guide
     )

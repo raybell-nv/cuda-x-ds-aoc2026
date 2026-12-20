@@ -357,6 +357,19 @@ class TestSite(unittest.TestCase):
                 for value in times.values():
                     self.assertIn(f">{value:,.3f}<", section)
 
+    def test_daily_explanations_and_maintainer_topics(self):
+        for day in range(1, 13):
+            section = self.page.html.split(f'<section id="day-{day:02}"')[1].split("</section>")[0]
+            with self.subTest(day=day):
+                self.assertIn("<h3>How we solved it</h3>", section)
+                self.assertIn("<h3>When was the GPU faster?</h3>", section)
+                self.assertIn("<details>", section)
+        topics = re.findall(r'<details class="topic">\s*<summary><h3 id="([^"]+)">', self.page.html)
+        self.assertEqual(len(topics), 13)
+        notes = (DOCS.parent / "feedback.md").read_text()
+        for anchor in topics:
+            self.assertIn(f'<a name="{anchor}"></a>', notes)
+
     def test_previous_urls(self):
         for filename, target in (
             ("day-01.html", "day-01-arrays"),

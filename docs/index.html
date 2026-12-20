@@ -329,14 +329,15 @@
       @media screen and (min-width: 921px) {
         #summary thead th { background: #edf5f3; color: #103c39; }
       }
-      #feedback { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,3fr); gap: 4%; }
-      #feedback nav { position: sticky; top: calc(var(--bar) + 1rem); align-self: start; display: grid; gap: .6rem; font-size: .97rem; }
-      #feedback nav strong { text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
-      #feedback nav strong:not(:first-child) { margin-top: .75rem; }
       #feedback article { overflow-wrap: anywhere; }
-      #feedback h3 { border-top: 3px solid var(--green); padding-top: 1rem; }
+      #feedback summary h3 { display: inline; font-size: 1.15rem; }
       #feedback h4 { border-top: 1px solid var(--rule); padding-top: 1.2rem; }
       #feedback td:not(:first-child) { white-space: nowrap; }
+      @media screen and (max-width: 760px) {
+        details table:not(#crossover table, #summary table, .breakdown) {
+          display: block; overflow-x: auto;
+        }
+      }
       @media screen and (max-width: 920px) {
         .breakdown, .breakdown tbody { display: block; }
         .breakdown thead, #overview thead, #summary thead, #data-processing thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
@@ -361,10 +362,7 @@
         #summary tbody tr { display: grid; padding: 1rem 0; gap: .45rem; border-bottom: 1px solid var(--rule); }
         #summary tbody tr > td { width: auto; padding: 0; border: none; }
         #feedback { display: block; }
-        #feedback nav { position: static; display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: 1.5rem; }
-        #feedback nav strong { width: 100%; }
       }
-      @media (max-height: 1300px) { #feedback nav { position: static; } }
       @media screen and (max-width: 1180px) {
         .sections { gap: .88vw; font-size: min(1rem, 1.62vw); }
         .sections .wide { display: none; }
@@ -682,7 +680,7 @@
           <a href="#fastest">Fastest methods by day ↓</a>
         </div>
         <p>The CPU was faster on <strong>14 of 23 puzzle parts</strong>. The GPU was faster
-        on the other <strong>9</strong>, each time with a custom CUDA kernel written in CuPy.
+        on the other <strong>9</strong>, each time using CuPy to run a custom CUDA kernel (a function written for the GPU).
         Its biggest speedup came on <a href="#day-03-times">Day 3</a>, where it counted squares
         at all angles 53.68× as fast as Numba.</p>
         <figure id="calendar" aria-labelledby="calendar-title">
@@ -753,18 +751,21 @@
         <a href="#crossover">See how input size affected each puzzle.</a></p>
         <details>
           <summary>How to read the comparison</summary>
-          <p>Each cell compares the fastest measured CPU and GPU median for one part.
-          Speedup divides the slower time by the faster one. Time saved subtracts them.
-          The shading uses a logarithmic scale for each metric.</p>
-          <p>Solves start with prepared input in host memory and include GPU transfers.
-          We exclude warm-up, separate pinned-input trials and runs that start with data on the GPU.
-          Day 12 includes route preparation. The methods can use different algorithms.
+          <p>The calendar names the faster processor. “CPU 3×” means the CPU took one-third
+          as long as the GPU. Switch to time saved to see the difference in seconds or fractions of a second.</p>
+          <p>We ran each method several times after warming it up and used the middle time
+          (the median). We compared the fastest method on each processor, even when they used different algorithms.</p>
+          <p>Each test starts with prepared data in ordinary computer memory. GPU times include
+          copying the input to the GPU and returning the answer. Day 12 also includes finding the routes.
           See <a href="#comparisons">how we choose CPU baselines</a>.</p>
         </details>
         <div class="overview-links">
           <h2 id="fastest">Fastest methods by day</h2>
           <a href="#data-processing">Parquet benchmarks ↓</a>
         </div>
+        <p>Numba compiles Python functions into machine code. CuPy runs array operations
+        and custom CUDA functions on the GPU. Times are in microseconds (µs).
+        There are 1,000 microseconds in a millisecond.</p>
         <table aria-label="Fastest methods and median times on the original inputs">
           <thead>
             <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">Fastest · Part 1</th><th scope="col">Fastest · Part 2</th></tr>
@@ -774,7 +775,7 @@
               <th scope="row"><a href="#day-01">Day 1</a><span class="context">1,993 IDs</span></th>
               <td>Multiply the three most common IDs in the list. Repeat with the three rarest.</td>
               <td data-label="Fastest · Part 1"><a href="#day-01-arrays">NumPy</a><span class="time">10.745 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-01-part-2">Fused CuPy</a><span class="time">11.842 µs</span></td>
+              <td data-label="Fastest · Part 2"><a href="#day-01-part-2">Custom CuPy kernel</a><span class="time">11.842 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-02">Day 2</a><span class="context">994 instructions</span></th>
@@ -848,56 +849,58 @@
 
       <section id="crossover" aria-labelledby="crossover-title">
         <h2 id="crossover-title">How large does the input need to be for CUDA-X libraries to beat the CPU?</h2>
-        <p>On Day 5, Part 2, the GPU was faster starting at <strong>64 keypads</strong>.
+        <p>Using library functions alone, the GPU was faster on Day 5, Part 2, starting at <strong>64 keypads</strong>.
         On Day 1, Part 1, it took <strong>3 million IDs</strong>. On 12 of the 23 parts,
-        the CPU stayed ahead at every size we tested.</p>
-        <p>“GPU wins from” shows the smallest input where the GPU was faster and stayed
-        faster at every larger size tested. “10× from” shows when it stayed at least ten times as fast.</p>
+        the CPU stayed ahead at every size we tested. The daily charts also include custom CUDA functions, so the GPU can pull ahead earlier there.</p>
+        <p>A speedup of 2× means the GPU took half as long. A value of 0.5× means it took twice as long.</p>
+        <p>The minimum is the smallest input we tested where the GPU was faster and stayed faster
+        at all larger sizes. The 10× column applies the same rule to a tenfold speedup.</p>
         <h3>Puzzle solvers</h3>
-        <p>We compared CuPy, cuDF and cuGraph with the fastest CPU method for each puzzle.
+        <p>We used CuPy for arrays, cuDF for tables and cuGraph for networks of connected points.
+        We compared each solution with the fastest CPU method we tested.
         We excluded custom CUDA kernels. Only the last column skips the upload.</p>
         <details>
           <summary>Compare all 23 parts by input size</summary>
         <!-- Begin crossover solvers -->
 <table aria-label="Library solvers against the fastest CPU method">
-  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th><th scope="col">Input already on GPU</th></tr></thead>
+  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">Minimum input for GPU speedup</th><th scope="col">Minimum input for 10× speedup</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th><th scope="col">Input already on GPU</th></tr></thead>
   <tbody>
-    <tr><th scope="row"><a href="#day-01">Day 1</a>, Part 1</th><td>IDs</td><td data-label="GPU wins from">3,000,000</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: NumPy 198.68 ms → CuPy, packed upload 121.68 ms</td><td data-label="Speedup"><b>1.63×</b></td><td data-label="Input already on GPU">18.46×</td></tr>
-    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 1</th><td>instructions</td><td data-label="GPU wins from">100,000,000</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: NumPy 44.13 ms → cuDF 32.55 ms</td><td data-label="Speedup"><b>1.36×</b></td><td data-label="Input already on GPU">5.39×</td></tr>
-    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 2</th><td>instructions</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: Python byte search 0.00 ms → CuPy 30.66 ms</td><td data-label="Speedup"><b>0.00×</b></td><td data-label="Input already on GPU">0.00×</td></tr>
-    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, sparse 11.25 ms → CuPy 116.36 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">256</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">256: Numba, sparse, 4 threads 11.37 ms → CuPy 8.16 ms</td><td data-label="Speedup"><b>1.39×</b></td><td data-label="Input already on GPU">1.66×</td></tr>
-    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 1</th><td>symbols</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">5,000,000: Numba, 4 threads 22.92 ms → cuDF 25.28 ms</td><td data-label="Speedup"><b>0.91×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 2</th><td>symbols</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">5,000,000: Numba, filtered 32.65 ms → CuPy 39.82 ms</td><td data-label="Speedup"><b>0.82×</b></td><td data-label="Input already on GPU">0.85×</td></tr>
-    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 1</th><td>keypads</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">262,144: Numba, 4 threads 165.51 ms → cuDF 188.46 ms</td><td data-label="Speedup"><b>0.88×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 2</th><td>keypads</td><td data-label="GPU wins from">64</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">4,096: Numba, 4 threads 1,068.55 ms → CuPy 113.44 ms</td><td data-label="Speedup"><b>9.42×</b></td><td data-label="Input already on GPU">5.34×</td></tr>
-    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">641: Numba walk 17.60 ms → cuGraph 152.39 ms</td><td data-label="Speedup"><b>0.12×</b></td><td data-label="Input already on GPU">0.13×</td></tr>
-    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">641: Numba walk 10.71 ms → cuGraph 562.07 ms</td><td data-label="Speedup"><b>0.02×</b></td><td data-label="Input already on GPU">0.02×</td></tr>
-    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 1</th><td>systems</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, 4 threads 2.37 ms → CuPy 24.14 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">0.10×</td></tr>
-    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 2</th><td>systems</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, 4 threads 9.48 ms → CuPy 63.65 ms</td><td data-label="Speedup"><b>0.15×</b></td><td data-label="Input already on GPU">0.16×</td></tr>
-    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 1</th><td>letters</td><td data-label="GPU wins from">4,194,304</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">33,554,432: Numba runs 79.07 ms → CuPy 39.12 ms</td><td data-label="Speedup"><b>2.02×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 2</th><td>letters</td><td data-label="GPU wins from">33,554,432</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">33,554,432: Numba runs 79.51 ms → CuPy 41.37 ms</td><td data-label="Speedup"><b>1.92×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">768</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">1,536: Numba, 4 threads 13.24 ms → CuPy 2.12 ms</td><td data-label="Speedup"><b>6.24×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">1,536: Numba 481.58 ms → CuPy 624.76 ms</td><td data-label="Speedup"><b>0.77×</b></td><td data-label="Input already on GPU">–</td></tr>
-    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 1</th><td>regions</td><td data-label="GPU wins from">16,384</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">16,384: Numba 41.94 ms → CuPy 35.86 ms</td><td data-label="Speedup"><b>1.17×</b></td><td data-label="Input already on GPU">1.29×</td></tr>
-    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 2</th><td>regions</td><td data-label="GPU wins from">4,096</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">16,384: Numba, 4 threads 302.43 ms → CuPy 182.34 ms</td><td data-label="Speedup"><b>1.66×</b></td><td data-label="Input already on GPU">1.68×</td></tr>
-    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 1</th><td>programs</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 5.68 ms → CuPy columns 32.78 ms</td><td data-label="Speedup"><b>0.17×</b></td><td data-label="Input already on GPU">0.31×</td></tr>
-    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 2</th><td>programs</td><td data-label="GPU wins from">32,768</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 66.09 ms → CuPy columns 30.17 ms</td><td data-label="Speedup"><b>2.19×</b></td><td data-label="Input already on GPU">4.18×</td></tr>
-    <tr><th scope="row"><a href="#day-12">Day 12</a></th><td>tables</td><td data-label="GPU wins from">64</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 615.54 ms → CuPy columns 222.86 ms</td><td data-label="Speedup"><b>2.76×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-01">Day 1</a>, Part 1</th><td>IDs</td><td data-label="Minimum input for GPU speedup">3,000,000</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: NumPy 198.68 ms → CuPy, packed upload 121.68 ms</td><td data-label="Speedup"><b>1.63×</b></td><td data-label="Input already on GPU">18.46×</td></tr>
+    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 1</th><td>instructions</td><td data-label="Minimum input for GPU speedup">100,000,000</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: NumPy 44.13 ms → cuDF 32.55 ms</td><td data-label="Speedup"><b>1.36×</b></td><td data-label="Input already on GPU">5.39×</td></tr>
+    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 2</th><td>instructions</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: Python byte search 0.00 ms → CuPy 30.66 ms</td><td data-label="Speedup"><b>0.00×</b></td><td data-label="Input already on GPU">0.00×</td></tr>
+    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 1</th><td>grid side</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, sparse 11.25 ms → CuPy 116.36 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 2</th><td>grid side</td><td data-label="Minimum input for GPU speedup">256</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">256: Numba, sparse, 4 threads 11.37 ms → CuPy 8.16 ms</td><td data-label="Speedup"><b>1.39×</b></td><td data-label="Input already on GPU">1.66×</td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 1</th><td>symbols</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">5,000,000: Numba, 4 threads 22.92 ms → cuDF 25.28 ms</td><td data-label="Speedup"><b>0.91×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 2</th><td>symbols</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">5,000,000: Numba, filtered 32.65 ms → CuPy 39.82 ms</td><td data-label="Speedup"><b>0.82×</b></td><td data-label="Input already on GPU">0.85×</td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 1</th><td>keypads</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">262,144: Numba, 4 threads 165.51 ms → cuDF 188.46 ms</td><td data-label="Speedup"><b>0.88×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 2</th><td>keypads</td><td data-label="Minimum input for GPU speedup">64</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">4,096: Numba, 4 threads 1,068.55 ms → CuPy 113.44 ms</td><td data-label="Speedup"><b>9.42×</b></td><td data-label="Input already on GPU">5.34×</td></tr>
+    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 1</th><td>grid side</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">641: Numba walk 17.60 ms → cuGraph 152.39 ms</td><td data-label="Speedup"><b>0.12×</b></td><td data-label="Input already on GPU">0.13×</td></tr>
+    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 2</th><td>grid side</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">641: Numba walk 10.71 ms → cuGraph 562.07 ms</td><td data-label="Speedup"><b>0.02×</b></td><td data-label="Input already on GPU">0.02×</td></tr>
+    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 1</th><td>systems</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, 4 threads 2.37 ms → CuPy 24.14 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">0.10×</td></tr>
+    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 2</th><td>systems</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">1,024: Numba, 4 threads 9.48 ms → CuPy 63.65 ms</td><td data-label="Speedup"><b>0.15×</b></td><td data-label="Input already on GPU">0.16×</td></tr>
+    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 1</th><td>letters</td><td data-label="Minimum input for GPU speedup">4,194,304</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">33,554,432: Numba runs 79.07 ms → CuPy 39.12 ms</td><td data-label="Speedup"><b>2.02×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 2</th><td>letters</td><td data-label="Minimum input for GPU speedup">33,554,432</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">33,554,432: Numba runs 79.51 ms → CuPy 41.37 ms</td><td data-label="Speedup"><b>1.92×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 1</th><td>grid side</td><td data-label="Minimum input for GPU speedup">768</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">1,536: Numba, 4 threads 13.24 ms → CuPy 2.12 ms</td><td data-label="Speedup"><b>6.24×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 2</th><td>grid side</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">1,536: Numba 481.58 ms → CuPy 624.76 ms</td><td data-label="Speedup"><b>0.77×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 1</th><td>regions</td><td data-label="Minimum input for GPU speedup">16,384</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">16,384: Numba 41.94 ms → CuPy 35.86 ms</td><td data-label="Speedup"><b>1.17×</b></td><td data-label="Input already on GPU">1.29×</td></tr>
+    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 2</th><td>regions</td><td data-label="Minimum input for GPU speedup">4,096</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">16,384: Numba, 4 threads 302.43 ms → CuPy 182.34 ms</td><td data-label="Speedup"><b>1.66×</b></td><td data-label="Input already on GPU">1.68×</td></tr>
+    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 1</th><td>programs</td><td data-label="Minimum input for GPU speedup">not reached</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 5.68 ms → CuPy columns 32.78 ms</td><td data-label="Speedup"><b>0.17×</b></td><td data-label="Input already on GPU">0.31×</td></tr>
+    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 2</th><td>programs</td><td data-label="Minimum input for GPU speedup">32,768</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 66.09 ms → CuPy columns 30.17 ms</td><td data-label="Speedup"><b>2.19×</b></td><td data-label="Input already on GPU">4.18×</td></tr>
+    <tr><th scope="row"><a href="#day-12">Day 12</a></th><td>tables</td><td data-label="Minimum input for GPU speedup">64</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">32,768: Numba, 4 threads 615.54 ms → CuPy columns 222.86 ms</td><td data-label="Speedup"><b>2.76×</b></td><td data-label="Input already on GPU">–</td></tr>
   </tbody>
 </table>
 <!-- End crossover solvers -->
         </details>
         <h3>Parquet queries</h3>
-        <p>We ran each query on the same files and compared the fastest CPU and GPU engines.</p>
+        <p>Parquet is a file format for tables. We timed each query from reading the same files to returning the answer in Python. The table compares the fastest CPU and GPU software at each size.</p>
         <!-- Begin crossover queries -->
 <table aria-label="GPU query engines against the fastest CPU engine">
-  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th></tr></thead>
+  <thead><tr><th scope="col">Puzzle</th><th scope="col">Input</th><th scope="col">Minimum input for GPU speedup</th><th scope="col">Minimum input for 10× speedup</th><th scope="col">Largest input · CPU → GPU</th><th scope="col">Speedup</th></tr></thead>
   <tbody>
-    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, 100 keys</td><td data-label="GPU wins from">10,000,000</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 408.23 ms → DuckDB with Sirius 116.07 ms</td><td data-label="Speedup"><b>3.52×</b></td></tr>
-    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, many keys</td><td data-label="GPU wins from">1,000,000</td><td data-label="10× from">10,000,000</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 3,458.25 ms → Polars GPU 133.38 ms</td><td data-label="Speedup"><b>25.93×</b></td></tr>
-    <tr><th scope="row"><a href="#day-04">Day 4</a></th><td>symbols</td><td data-label="GPU wins from">50,000</td><td data-label="10× from">500,000</td><td data-label="Largest input · CPU → GPU">5,000,000: DuckDB 3,780.05 ms → DuckDB with Sirius 114.35 ms</td><td data-label="Speedup"><b>33.06×</b></td></tr>
-    <tr><th scope="row"><a href="#day-05">Day 5</a></th><td>keypads</td><td data-label="GPU wins from">1,024</td><td data-label="10× from">not reached</td><td data-label="Largest input · CPU → GPU">40,960: DuckDB 517.74 ms → DuckDB with Sirius 69.47 ms</td><td data-label="Speedup"><b>7.45×</b></td></tr>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, 100 keys</td><td data-label="Minimum input for GPU speedup">10,000,000</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 408.23 ms → DuckDB with Sirius 116.07 ms</td><td data-label="Speedup"><b>3.52×</b></td></tr>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, many keys</td><td data-label="Minimum input for GPU speedup">1,000,000</td><td data-label="Minimum input for 10× speedup">10,000,000</td><td data-label="Largest input · CPU → GPU">100,000,000: DuckDB 3,458.25 ms → Polars GPU 133.38 ms</td><td data-label="Speedup"><b>25.93×</b></td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a></th><td>symbols</td><td data-label="Minimum input for GPU speedup">50,000</td><td data-label="Minimum input for 10× speedup">500,000</td><td data-label="Largest input · CPU → GPU">5,000,000: DuckDB 3,780.05 ms → DuckDB with Sirius 114.35 ms</td><td data-label="Speedup"><b>33.06×</b></td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a></th><td>keypads</td><td data-label="Minimum input for GPU speedup">1,024</td><td data-label="Minimum input for 10× speedup">not reached</td><td data-label="Largest input · CPU → GPU">40,960: DuckDB 517.74 ms → DuckDB with Sirius 69.47 ms</td><td data-label="Speedup"><b>7.45×</b></td></tr>
   </tbody>
 </table>
 <!-- End crossover queries -->
@@ -907,7 +910,7 @@
 
       <article id="data-processing" aria-labelledby="processing-title">
         <h2 id="processing-title">Parquet timings by library</h2>
-        <p>Each pair shows <b>CPU → GPU</b> in milliseconds. Green means the GPU was faster. Both cuDF columns use
+        <p>Each cell shows <b>CPU time → GPU time</b> in milliseconds (ms). Green means the GPU was faster. Both cuDF columns use
         pandas as the baseline. Polars and DuckDB each use their own CPU engine.</p>
         <fieldset>
           <legend>Choose a Parquet query</legend>
@@ -923,12 +926,11 @@
             44.98 ms. The same three IDs led both counts.
             <a href="#day-01-selection">See how cuVS selects the top three after counting.</a></p>
             <p class="query-4"><strong>Day 4.</strong>
-            On two million synthetic symbols, cuDF gained the most over its CPU counterpart
-            (54.38×). DuckDB with Sirius finished first at 50.31 ms. Polars CPU was fastest
+            On two million symbols, cuDF ran the query 54.38× as fast as pandas. DuckDB with Sirius finished first at 50.31 ms. Polars CPU was fastest
             on the original 20,000 symbols.</p>
             <p class="query-5"><strong>Day 5.</strong>
             At 10.24 million rows, cudf.pandas beat native cuDF with their default settings.
-            In a <a href="#data-processing-feedback">second run using matching device memory pools</a>,
+            In a <a href="#data-processing-feedback">second run where both reused GPU memory the same way</a>,
             the gap narrowed to 0.64 ms.</p>
           </div>
 <!-- Begin Parquet -->
@@ -1030,7 +1032,7 @@
 </table>
 <!-- End Parquet -->
         </fieldset>
-        <p>Each median covers 11 warm runs with default memory settings, from existing Parquet files to the answer in Python.
+        <p>We ran each query 11 times after warm-up using the default memory settings. The table shows the median time.
         Day 4 includes joining the symbols to a table of possible periods and grouping by slot.
         Day 5 starts with the candidate displays already generated. These timings have a
         different starting point from the puzzle solvers above.</p>
@@ -1057,6 +1059,14 @@
           <a href="#day-01-part-2">Rarest IDs</a>
           <a href="#day-1">Day 1 feedback</a>
         </nav>
+        <p>Which three IDs appear most often? Which three appear least often? Count each ID,
+        then multiply the three IDs in each group.</p>
+        <h3>How we solved it</h3>
+        <p>NumPy was fastest at finding the most common IDs. For the rarest IDs, a custom GPU
+        function counted and selected them in one pass. It took 11.84 µs versus 17.56 µs for NumPy.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>For the most common IDs, CuPy first beat NumPy at 3 million IDs when we used
+        one byte per ID. With eight bytes per ID, NumPy stayed ahead throughout the chart below.</p>
         <figure class="overview-chart">
           <div class="plot" tabindex="0" role="img" aria-label="The custom CuPy kernel reached 1.48 times NumPy’s speed on 1,993 IDs in Part 2. Part 1 ratios ranged from 0.75 to 2.29 on 10 million synthetic IDs.">
 <!-- Begin chart -->
@@ -4416,8 +4426,7 @@ NumPy was fastest on both the example (5.054 µs)
 and the original 1,993-ID input (10.745 µs).</p>
 <p>At <b>10,000,000 synthetic rows</b>, CuPy beat NumPy when we reduced the upload
 from 80 MB to 10 MB. The 8-bit time includes converting the IDs on the CPU.
-At 3 million IDs, cuDF nearly matched pandas (0.99×).
-The first GPU win is the smallest tested input where the GPU was faster.</p>
+At 3 million IDs, cuDF nearly matched pandas (0.99×).</p>
 <div class="findings"><div><b>cuDF vs. pandas</b><strong>1.67×</strong><small>First GPU win at 10,000,000 rows</small></div><div><b>64-bit CuPy vs. NumPy</b><strong>0.80×</strong><small>CPU faster at every size tested</small></div><div><b>8-bit CuPy vs. NumPy</b><strong>1.74×</strong><small>First GPU win at 3,000,000 rows</small></div></div>
 <figure><div class="plot" tabindex="0" role="img" aria-label="CPU time divided by GPU time for synthetic inputs.
 The table below lists the median times used for each point."><svg xmlns:xlink="http://www.w3.org/1999/xlink" width="684pt" height="338.4pt" viewBox="0 0 684 338.4" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -4684,7 +4693,7 @@ L 477.015859 12.313443
  </defs>
 </svg>
 </div>
-<figcaption>Each point divides the CPU median by the GPU median including upload.
+<figcaption>A point at 2× means the GPU took half as long, including the upload.
 Above the dashed 1× line, the GPU was faster. Both axes use a logarithmic scale.</figcaption></figure>
           <details>
             <summary>Median timings in milliseconds and benchmark method</summary>
@@ -4694,7 +4703,7 @@ for the largest input. That was <b>9.45×</b> as fast as NumPy.
 All GPU runs include returning the three winning IDs to the CPU and synchronizing CUDA.</p>
 <div><table class="breakdown" aria-label="Median times in milliseconds"><thead>
 <tr><th rowspan="2" scope="col">Rows</th><th colspan="2" scope="colgroup">CPU</th>
-<th colspan="3" scope="colgroup">GPU with upload</th><th colspan="2" scope="colgroup">GPU resident</th></tr>
+<th colspan="3" scope="colgroup">GPU with upload</th><th colspan="2" scope="colgroup">Data already on GPU</th></tr>
 <tr><th scope="col">pandas</th><th scope="col">NumPy</th><th scope="col">cuDF</th><th scope="col">64-bit CuPy</th><th scope="col">8-bit CuPy</th><th scope="col">cuDF</th><th scope="col">CuPy</th></tr></thead>
 <tbody>
 <tr><th scope="row">Example · 21</th><td data-label="pandas">0.186</td><td data-label="NumPy">0.00505</td><td data-label="cuDF · with upload">5.50</td><td data-label="64-bit CuPy · with upload">1.06</td><td data-label="8-bit CuPy · with upload">1.10</td><td data-label="cuDF · resident">6.09</td><td data-label="CuPy · resident">0.987</td></tr>
@@ -4722,7 +4731,7 @@ We checked the ID range and verified each result against Python’s
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">Original input timings</a></p>
         </article>
         <article id="day-01-selection" aria-labelledby="day-01-selection-title">
-          <h3 id="day-01-selection-title">Day 1 · Selecting the top three with cuVS</h3>
+          <h3 id="day-01-selection-title">Selecting the top three with cuVS</h3>
           <p>With one million counts on the L4, <strong>cuVS selected the three most frequent IDs
           in 226&nbsp;µs</strong>. That was 3.69× as fast as the best CuPy result and 6.34× as fast
           as cuDF <code>nlargest</code>. On the original 500 counts, a single CPU thread
@@ -5083,9 +5092,12 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
           <p>Only IDs that appear in the input count. On the original 1,993 IDs, a custom CuPy kernel
           took <strong>11.84 µs</strong> per solve. NumPy took 17.56 µs and standard CuPy took 1.22 ms.
           The custom kernel reached <strong>1.48×</strong> NumPy’s speed after warm-up.</p>
+          <details>
+            <summary>How the GPU handles ties and repeated inputs</summary>
           <p>One CUDA block counts the IDs, selects the three smallest positive counts, and multiplies the
           corresponding IDs. A fourth count detects a tie. The kernel reuses pinned buffers and a CUDA graph
           for repeated inputs of the same length.</p>
+          </details>
           <p class="sources"><a href="#cupy">Compare all Part 2 timings</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_part2.py">Custom CuPy kernel</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">Raw timings</a></p>
         </article>
       </section>
@@ -5099,19 +5111,22 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
           <a href="#day-2">Day 2 feedback</a>
         </nav>
         <p>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</p>
-    <p>On the 994-instruction input, NumPy was fastest for Part 1 and Python’s byte search
-    won Part 2. At 10 million synthetic instructions, the custom CuPy kernel reached
-    <strong>0.59×</strong> NumPy’s speed with ordinary host memory and
-    <strong>1.88×</strong> with pinned memory on Part 1.</p>
+        <h3>How we solved it</h3>
+        <p>The CPU was faster on both parts of the original puzzle. NumPy counted how often the labels wrapped
+        around in Part 1. In Part 2, Python found the label it needed after just four instructions.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>In Part 1, the GPU first beat NumPy at 1 million instructions when the input
+        started in pinned memory. This is memory the operating system keeps in place so the GPU
+        can transfer the data without an extra copy. With ordinary memory, the CPU stayed ahead through 10 million instructions.</p>
         <article id="day-02-part-1" aria-labelledby="day-02-part-1-title">
           <h3 id="day-02-part-1-title">Part 1 · Calculate distance in the given order</h3>
   <p>The object starts at <code>r</code> and moves forward to each target in order.
   The labels <code>roygbv</code> repeat every six steps. Number them from 0 to 5.
   Count how often the next rank is less than or equal to the current rank.
-  Multiply that count by six and add the final rank. The custom CuPy kernel uses a warp vote to count 32 comparisons at a time.</p>
+  Multiply that count by six and add the final rank. The custom CuPy kernel counts 32 comparisons at a time.</p>
   <figure id="speedup">
     <table class="chart">
-      <caption>Part 1 · Fused CuPy kernel vs. NumPy, including GPU upload</caption>
+      <caption>Part 1 · Custom GPU function vs. NumPy, including upload</caption>
       <thead><tr><th scope="col">Instructions</th><th scope="col">Ordinary host memory</th><th scope="col">Pinned host memory</th></tr></thead>
       <tbody>
         <tr><th scope="row">994</th><td><span style="--x: 0.132927"><b>0.13×</b></span></td><td><span style="--x: 0.143363"><b>0.14×</b></span></td></tr>
@@ -5132,11 +5147,14 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
   same pinned array.</p>
   <p>With pinned input, the custom kernel first beat NumPy at 1 million instructions
   among the sizes tested. NumPy won at every tested size with ordinary input.</p>
+  <details>
+    <summary>What copying 10 million instructions costs</summary>
   <p>At 10 million instructions in ordinary memory, NumPy took 1.57 ms, standard CuPy
   took 3.45 ms and the fused CuPy kernel took 2.63 ms. With pinned input, NumPy took
   1.61 ms and the fused kernel took <strong>0.86 ms</strong>.</p>
   <p>With the data already on the L4, the fused kernel took <strong>33.77 µs</strong>.
   The 46.38× speedup over NumPy in ordinary memory excludes the initial upload.</p>
+  </details>
         </article>
         <article id="day-02-part-2" aria-labelledby="day-02-part-2-title">
           <h3 id="day-02-part-2-title">Part 2 · Choose the farthest remaining target</h3>
@@ -5148,6 +5166,8 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
   <strong>0.499 µs</strong>. If <code>o</code> is absent, the search reads the entire input
   before checking for <code>y</code>.</p>
         </article>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-02-times">Median time on the 994-instruction program</h3>
   <table aria-label="Solve times for the original input in microseconds">
     <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5170,6 +5190,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
     answer, including GPU synchronization. File reads, validation, label encoding, buffer allocation
     for replay, and CUDA graph setup were outside the timer. The synthetic programs use all six labels
     with equal probability and seed 2026.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/2">Original problem</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Solver</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day02-l4.json">Raw timings and versions</a></p>
       </section>
 
@@ -5203,10 +5224,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
             <label><input type="checkbox" checked> Show the tilted square</label>
           </figure>
         </div>
-        <p>On this grid, the custom CuPy kernel beat the fastest CPU method by
-        <strong>1.74× in Part 1</strong> and <strong>53.68× in Part 2</strong>, including upload.
-        Part 2 has 9,870 combinations of box size and orientation to check, up from 140 in Part 1.
-        The GPU can process many of them at once.</p>
+        <h3>How we solved it</h3>
+        <p>The CPU checked pairs of marked corners. The GPU checked 32 possible positions at once. It was 1.74× as fast for aligned squares and 53.68× as fast when we included tilted squares.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The GPU first pulled ahead at 128 × 128 for aligned squares and 64 × 64 for all angles.</p>
         <figure id="day-03-speedup">
           <table class="ratios">
             <caption>CuPy speedup over the fastest CPU method tested</caption>
@@ -5223,11 +5244,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 3 -->
             </tbody>
           </table>
-          <figcaption>The center line marks 1×. Green extends right when the GPU wins, gray left
-          when the CPU wins. Each doubling takes the same distance. Each ratio divides the fastest
-          CPU median by the fastest CuPy median including upload for that grid. Unmarked rows use
-          synthetic grids. Part 2 timing runs stop at 256 × 256.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. We stopped testing tilted squares at 256 × 256.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-03-times">Median time on the 141 × 141 grid</h3>
         <table aria-label="Day 3 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5250,6 +5270,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         9.56× faster than CuPy. With both methods packing rows on the CPU, the custom CuPy kernel
         ran 8.74× as fast as four-thread Numba. Comparing the fastest tested solution on each
         processor gives the chart’s 1.74×. <a href="#comparisons">Choosing a baseline</a></p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-03-method">How the two approaches work</h3>
         <p><strong>CPU.</strong> NumPy compares four shifted slices of the grid. With only 7.8% of the
         cells marked, Numba can skip most of the work. For Part 1 it pairs marked cells in the
@@ -5264,6 +5287,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         integer. They include packing, upload and GPU synchronization where applicable. File reads,
         parsing, compilation, buffer setup and CUDA graph capture are excluded.
         Synthetic grids use seed 2026 and an 8% probability of marking each cell.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/3">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day03.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day03-l4.json">Raw timings and versions</a></p>
@@ -5296,9 +5320,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
             <output aria-live="polite" aria-atomic="true">The shortest pattern for o??v???y has length 5.</output>
           </div>
         </div>
-        <p>Custom CuPy kernels ran <strong>5.02× as fast as Numba in Part 1</strong> and
-        <strong>3.04× as fast in Part 2</strong>, including upload. The CPU won both parts at
-        1,000 synthetic symbols. The first tested size where the GPU won both was 5,000 symbols.</p>
+        <h3>How we solved it</h3>
+        <p>We rejected a pattern length if it put two different colors in the same slot. The GPU checked many rows or lengths at once. It was 5.02× as fast as the CPU in Part 1 and 3.04× as fast in Part 2.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The CPU was faster at 1,000 symbols. The GPU was faster in both parts at 5,000 symbols.</p>
         <figure id="day-04-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5315,10 +5340,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 4 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
-          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
-          Each doubling takes the same distance. The highlighted row shows the original input.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-04-times">Median time on the 20,000-symbol input</h3>
         <table aria-label="Day 4 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5335,6 +5360,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         </table>
         <p>Only the last row skips the upload. The chart excludes this row. A dash means the method
         was not timed for that part.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-04-method">How to check a period</h3>
         <p>A pattern of length <code>p</code> puts positions that are <code>p</code>, <code>2p</code>,
         <code>3p</code> or any other multiple of <code>p</code> apart in the same slot.
@@ -5354,6 +5382,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         and CUDA graph capture are excluded. Synthetic data repeats a random six-color pattern ten
         times, hides each symbol with 66% probability and splits the result into rows of two to
         eight symbols using seed 2026.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/4">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day04.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day04-l4.json">Raw timings and versions</a></p>
@@ -5399,11 +5428,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
             Try the example keypad. Switching parts resets the display.
           </div>
         </div>
-        <p>On one keypad, <strong>Numba was 10.45× faster in Part 1</strong>.
-        In Part 2, <strong>CuPy was 4.31× faster</strong>, including upload.
-        With 1,024 independent keypads, the L4 could run many searches at once.
-        It processed the whole batch in 1.02 ms for Part 2, compared with 268.56 ms
-        on four CPU threads.</p>
+        <h3>How we solved it</h3>
+        <p>We tried button sequences in Part 1. In Part 2 we kept a list of reachable numbers and tried each button on every new number. On one keypad, the CPU was 10.45× as fast in Part 1. The GPU was 4.31× as fast in Part 2.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>Part 1 was nearly tied at 16 keypads. At 64 keypads the GPU was 4.16× as fast. In Part 2 the GPU led at every size.</p>
         <figure id="day-05-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5419,12 +5447,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 5 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
-          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
-          Each doubling takes the same distance. The highlighted row shows the original keypad.
-          Other rows use batches of independent nine-button keypads. The 1.02× result
-          at 16 keypads is close to a tie. The individual timings overlap.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. Each extra keypad is an independent puzzle. At 16 keypads the Part 1 timings overlapped.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-05-times">Median time on the original keypad</h3>
         <table aria-label="Day 5 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5441,6 +5467,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         </table>
         <p>The chart excludes the last two rows, which reuse data on the GPU.
         A dash means the method was not timed for that part.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-05-method">How to count each number once</h3>
         <p><strong>Three presses.</strong> Explore the possible first, second and third presses.
         Keep each distinct display value once. On the example keypad, 22 values add up to 4,268.</p>
@@ -5460,6 +5489,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         synchronization and result transfer. Parsing, compilation, reusable buffers and
         CUDA graph capture are excluded. The synthetic batches vary the operands with
         seed 2026. Python sets were timed through four keypads and cuGraph through 64.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/5">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day05.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day05-l4.json">Raw timings and versions</a></p>
@@ -5493,10 +5523,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
             <output aria-live="polite" aria-atomic="true"></output>
           </div>
         </div>
-        <p>On the original grid, <strong>Numba was 3.07× faster than CuPy in both parts</strong>.
-        The smallest tested grid where CuPy won both was 161 × 161.
-        On the 641 × 641 grid, CuPy reached <strong>10.33×</strong> the CPU speed
-        for the center and <strong>5.95×</strong> for the coordinates, including upload.</p>
+        <h3>How we solved it</h3>
+        <p>We found the four corners by looking for points with just two neighbors. Distances from the corners tell us where each point belongs. The CPU was 3.07× as fast as the GPU in both parts.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The first grid where the GPU was faster in both parts measured 161 × 161.</p>
         <figure id="day-06-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5513,11 +5543,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 6 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
-          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
-          Each doubling takes the same distance. The highlighted row shows the original grid.
-          Other rows use synthetic grids.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-06-times">Median time on the 41 × 41 grid</h3>
         <table aria-label="Day 6 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5535,6 +5564,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p>Both Numba methods use one CPU thread. The chart excludes the last two rows,
         which reuse the graph and corner IDs on the GPU. A dash means the method
         was not timed for that part.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-06-method">How to recover positions from connections</h3>
         <p><strong>Center.</strong> Only corners have two neighbors. The center is the
         one point equally far from all four corners. In the example, ID 6 is two steps
@@ -5562,6 +5594,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         and the final CPU calculation. Parsing, compilation, reusable buffer allocation
         and CUDA graph capture are excluded. Synthetic grids shuffle the IDs and
         connections with seed 2026. Each answer is checked against the known layout.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/6">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day06.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day06-l4.json">Raw timings and versions</a></p>
@@ -5626,11 +5659,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p>The original 827 instructions describe 929 points. The first target is at
         <strong>(15512, 14274)</strong>. The second, X, is at <strong>(12187, 14041)</strong>.
         Both positions are fixed even though some other points can move.</p>
-        <p>Single-threaded Numba solved the prepared equations <strong>9.42× faster</strong>
-        than CuPy in Part 1 and <strong>6.38× faster</strong> in Part 2.
-        The L4 could work on many independent systems at once. Its largest speedups
-        came at 256 systems, reaching <strong>4.70×</strong> and <strong>5.33×</strong>
-        against four-thread Numba, including upload.</p>
+        <h3>How we solved it</h3>
+        <p>We turned the clues into equations and combined them to cancel out unknown positions. On one set of equations the CPU was 9.42× as fast in Part 1 and 6.38× as fast in Part 2.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The GPU first recorded a lower median at 16 sets in Part 1 and four in Part 2. At four sets the Part 2 timings overlapped.</p>
         <figure id="day-07-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5646,12 +5678,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 7 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
-          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
-          Each doubling takes the same distance. The highlighted row shows the original input.
-          Other rows use synthetic batches. At four systems in Part 2, CPU and GPU
-          timings overlap. The chart excludes text preparation.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. Timing starts after converting the text to equations.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-07-times">Median time on the original input</h3>
         <table aria-label="Day 7 solve and preparation times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5667,6 +5697,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p>The chart compares the first three rows. Preparation starts with the text and
         ends with the relevant equations in CPU memory. On this input, reading and grouping
         the instructions took much longer than solving them.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-07-method">How to resolve the coordinates</h3>
         <p><strong>Group the instructions.</strong> Keep all definitions of each name.
         Connect names that occur in the same instruction, then select the group containing
@@ -5689,6 +5722,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         compilation, reusable buffer allocation, CUDA graph capture and answer checks.
         Synthetic systems use seed 2026 and match the original equation and point counts
         for each part. Their connections and coordinates vary.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/7">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day07.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">Raw timings and versions</a></p>
@@ -5728,10 +5762,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p>On the original input, the 16 letters starting at position 1,454 are
         <strong><code>hfdwnrcnqcdwnqhf</code></strong>. At position 100,000,000,001,454
         they are <strong><code>rchfddcqnrchfnwd</code></strong>.</p>
-        <p>Single-threaded Numba read both short slices in <strong>under 3 µs each</strong>.
-        The L4 pulled ahead as the number of requested letters grew. At 4,194,304 letters,
-        CuPy reached <strong>3.58×</strong> the fastest CPU speed in Part 1 and
-        <strong>3.16×</strong> in Part 2, including the time to return the string.</p>
+        <h3>How we solved it</h3>
+        <p>We traced each requested letter back to the starting string, without building the full string. The CPU read each 16-letter answer in under 3 µs.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The GPU first recorded a lower median at 65,536 letters in Part 1 and 8,192 in Part 2. At 8,192 letters the Part 2 timings overlapped.</p>
         <figure id="day-08-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5748,12 +5782,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 8 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU median including upload.
-          Green bars extend right of 1× when the GPU wins. Gray bars extend left when the CPU wins.
-          Each doubling takes the same distance. The highlighted row shows the original input.
-          The other rows vary the length of a synthetic read. CPU and GPU times overlap
-          at 8,192 letters in Part 2.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. Times include returning the entire string.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-08-times">Median time on the original input</h3>
         <table aria-label="Day 8 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5768,6 +5800,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         </table>
         <p>The last row reuses the seed and starting position already on the GPU.
         It still returns the full string to Python. The chart excludes that row.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-08-method">How to trace a letter back to the seed</h3>
         <p><strong>Find the copy.</strong> After step <i>n</i> the string contains
         the seed plus <code>n(n + 1) / 2</code> letters. In the original input,
@@ -5790,6 +5825,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         buffer allocation, CUDA graph capture and answer checks. Synthetic reads use
         an eight-letter seed generated with random seed 2026 and start at 1,500
         or 100,000,000,001,500. Python was timed through 8,192 letters.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/8">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day08.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">Raw timings and versions</a></p>
@@ -5836,9 +5872,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         take <strong>8,023,509,727 µs</strong> to print. Part 2 resolves the remaining
         1,887 traces and brings the print time to <strong>8,776,825,166 µs</strong>.
         A separate walk checked that the circuit visits all 19,036 traces exactly once.</p>
-        <p>CuPy solved the original board <strong>24.51×</strong> as fast as the best CPU
-        method in Part 1 and <strong>5.23×</strong> as fast in Part 2, including upload.
-        Part 2 required seven checks of which traces were connected.</p>
+        <h3>How we solved it</h3>
+        <p>We ruled out connections that disagreed with neighboring traces. In Part 2 we also rejected connections that closed a loop too soon. The GPU checked many traces at once and was 24.51× as fast in Part 1 and 5.23× as fast in Part 2.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>In Part 1 the GPU led even on the smallest board, 24 × 24, though the timings overlapped. In Part 2 it first led at 96 × 96.</p>
         <figure id="day-09-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5855,14 +5892,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 9 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest GPU
-          median including upload. Green bars extend right of 1× when the GPU wins.
-          Gray bars extend left when the CPU wins. Each doubling takes the same
-          distance. The highlighted board is the puzzle input. Each other board
-          joins small circuits into one loop. The 24 × 24 timings overlap in
-          Part 1. The smallest synthetic board where CuPy won both parts
-          was 96 × 96.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. These times measure solving the puzzle. The print times above are the puzzle answers.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-09-times">Median solve time on the original input</h3>
         <table aria-label="Day 9 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5878,6 +5911,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         Part 1 needs only local clues, so the cuGraph comparison applies to
         Part 2. The last row starts with the board on the GPU and is excluded
         from the speedup chart.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-09-method">How to rule out a short loop</h3>
         <p><strong>Keep two connections.</strong> Four bits represent north, east,
         south and west. A tile is fixed when only two directions remain possible
@@ -5903,6 +5939,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         Each block after the first connects to a block above or to the left using
         random seed 2026. The 768 × 768 board required 125 connectivity checks.
         The checks compare every resolved shape against the expected board.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/9">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">Raw timings and versions</a></p>
@@ -5946,9 +5983,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <p>Multiply the minimum counts across the five input regions.
         In Part 1, 52 × 104 × 80 × 124 × 780 gives <strong>41,844,940,800</strong>.
         In Part 2, 30 × 24 × 29 × 70 × 573 gives <strong>837,496,800</strong>.</p>
-        <p>On these maps the Xeon solved Part 1 <strong>4.83×</strong> as fast
-        as the L4. For Part 2, CuPy searched the combined positions
-        <strong>9.92×</strong> as fast as the best CPU method, including upload.</p>
+        <h3>How we solved it</h3>
+        <p>For each robot we found the shortest path to shelter. In Part 2 we used those distances to reject command sequences that could never finish in time. The CPU was 4.83× as fast in Part 1. The GPU was 9.92× as fast in Part 2.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>With three robots per region, the GPU first pulled ahead at 256 regions in Part 1 and 16 in Part 2.</p>
         <figure id="day-10-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -5965,13 +6003,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 10 -->
             </tbody>
           </table>
-          <figcaption>Each ratio divides the fastest CPU median by the fastest
-          GPU median including upload. Green bars extend right from 1× for a GPU
-          win and gray bars extend left for a CPU win. Each doubling takes the
-          same distance. The highlighted input has two to twelve robots per
-          region. Each synthetic region has three robots in separate 17-cell
-          mazes, so the input can take longer than a much larger batch.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. The original regions have 2 to 12 robots each. The synthetic regions have three robots each, so five original regions can take longer than a larger batch.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-10-times">Median solve time on the original input</h3>
         <table aria-label="Day 10 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -5988,6 +6023,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         The last row starts with the maps on the L4 and is excluded from the chart.
         In the synthetic batches, CuPy first beat the fastest CPU method at
         256 regions for Part 1 and 16 for Part 2.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-10-method">How to rule out a broadcast sequence</h3>
         <p>The parser checks that each robot is in a separate room with
         exactly one shelter. That settles the assignment for all 26 robots.
@@ -6016,6 +6054,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         includes graph construction on every solve. A separate
         <a href="#day-10-cugraph">test on prebuilt graphs</a> measures how
         route length affects the search.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/10">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">Raw timings and versions</a></p>
@@ -6062,11 +6101,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         <strong>8,523,187</strong>. In the other direction,
         <strong>213,349,098,628,744</strong> starting locations lead to
         2026. The count includes negative IDs.</p>
-        <p>Numba on one CPU thread won both parts on the original program.
-        In Part 1, the Xeon stayed ahead at every tested batch size when upload
-        was included. In Part 2, CuPy first won at 64 synthetic programs and
-        reached <strong>4.40×</strong> the speed of four-thread Numba
-        at 32,768 programs.</p>
+        <h3>How we solved it</h3>
+        <p>We ran the instructions in order for Part 1. For Part 2 we counted whole ranges of starting values together. The CPU was faster on both parts of the original program.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>The CPU stayed ahead in Part 1 through 32,768 programs. In Part 2 the GPU first pulled ahead at 64 programs.</p>
         <figure id="day-11-speedup">
           <table class="ratios">
             <caption>GPU speedup over the fastest CPU method tested</caption>
@@ -6083,13 +6121,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 11 -->
             </tbody>
           </table>
-          <figcaption>The highlighted row uses the original program. Each other
-          row runs a batch of independent synthetic programs, each with 64
-          instructions and 32 conditions. Ratios divide the fastest CPU median
-          by the fastest GPU median including upload. Green bars extend right
-          from 1× when the GPU wins and gray bars extend left when the CPU
-          wins. Each doubling takes the same distance.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. Each generated program has 64 instructions and 32 conditions. The original has 165 instructions.</figcaption>
         </figure>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-11-times">Median solve time on the original input</h3>
         <table aria-label="Day 11 solve times in microseconds">
           <thead><tr><th scope="col">Implementation</th><th scope="col">Part 1 (µs)</th><th scope="col">Part 2 (µs)</th></tr></thead>
@@ -6108,6 +6143,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         all programs at a time. They include rearranging the data into columns.
         cuDF creates four Series per step. The Python timing includes converting
         the parsed array to a list.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-11-method">How to count 213 trillion starting values</h3>
         <p><strong>Bound the search.</strong> Undoing an instruction can increase
         the absolute value by at most the magnitude of its constant.
@@ -6130,6 +6168,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         reuses input and output buffers. The last row skips upload and is
         excluded from the chart. A separate Python calculation counts matches
         backwards to check the example, the input and selected synthetic programs.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/11">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day11.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day11-l4.json">Raw timings and versions</a></p>
@@ -6173,10 +6212,10 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         6,131,066,257,801 cells per side. The solver only needs the routes
         between <strong>72 pairs of doorways</strong>. The last day has one
         numerical answer.</p>
-        <p>From the parsed room diagrams, Numba finished in <strong>1.821 ms</strong>.
-        Finding the same routes on the CPU and using CuPy to add their lengths
-        took <strong>1.886 ms</strong>. Once the routes were known, the L4
-        pulled ahead at eight synthetic tables including upload.</p>
+        <h3>How we solved it</h3>
+        <p>We found the shortest routes between doors, then reused those distances to cross larger rooms. The CPU took 1.821 ms. Having the GPU add up the distances took 1.886 ms including the CPU work to find the routes.</p>
+        <h3>When was the GPU faster?</h3>
+        <p>Once the routes were ready, the GPU first beat the CPU at eight tables of 72 routes each.</p>
         <figure id="day-12-speedup">
           <table class="ratios">
             <caption>GPU speedup for summing routes after preparation</caption>
@@ -6193,17 +6232,14 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <!-- End day 12 -->
             </tbody>
           </table>
-          <figcaption>The highlighted row uses the original routes. The other
-          rows use independent synthetic tables with 72 routes each. Each
-          route lists 19 to 39 child crossings. The chart divides the fastest
-          CPU median by the fastest GPU median including upload and return.
-          Green bars extend right from 1× for a GPU win and gray bars extend
-          left for a CPU win. Each doubling takes the same distance.</figcaption>
+          <figcaption>Above 1× the GPU was faster. Below 1× the CPU was faster. Times include the upload. This chart measures only the sums. The full puzzle timings below include finding the routes.</figcaption>
         </figure>
         <p>At 32,768 tables the CuPy kernel took <strong>29.355 ms</strong>
         including upload, <strong>20.99×</strong> as fast as four-thread Numba.
         Starting with the tables on the GPU cut that time to <strong>6.139 ms</strong>.
         Both runs returned every answer.</p>
+        <details>
+          <summary>Compare individual timings in microseconds</summary>
         <h3 id="day-12-times">Median times on the original input</h3>
         <table aria-label="Day 12 times by stage and method in microseconds">
           <thead><tr><th scope="col">Work timed</th><th scope="col">Method</th><th scope="col">Time (µs)</th></tr></thead>
@@ -6227,6 +6263,9 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         after three warm-ups. GPU timings include upload unless the data is
         already on the GPU. Text parsing, compilation, reusable GPU buffer
         allocation and correctness checks are outside the timer.</p>
+        </details>
+        <details>
+          <summary>Algorithm and benchmark setup</summary>
         <h3 id="day-12-method">How to cross a maze six trillion cells wide</h3>
         <p>First, measure the shortest distances between the doors in each
         of the 36 floor plans. Then trace every outer opening of each
@@ -6244,6 +6283,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
         of doors in each room. SciPy and cuGraph returned the same distances
         at all nine levels. These timings include building the graphs,
         running the searches and returning all the pairs.</p>
+        </details>
         <p class="sources"><a href="https://adventofcode.com/2026/day/12">Original problem</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12.py">Solver</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12_graph.py">Weighted searches</a> ·
@@ -6252,8 +6292,56 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 
       <section id="summary" aria-labelledby="summary-title">
 <!-- Begin summary -->
-<h2 id="summary-title">CUDA-X libraries for all 12 days</h2>
-<h3 id="measured-days">Results by puzzle</h3>
+<h2 id="summary-title">CUDA-X library guide</h2>
+<h3 id="measured-days">Which library fits the task?</h3>
+<table>
+<thead>
+<tr>
+<th scope="col">Library</th>
+<th scope="col">Use it for</th>
+<th scope="col">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CuPy</td>
+<td>Arrays and custom GPU functions</td>
+<td><a href="#day-03">Count squares</a> by checking many possible corners at once.</td>
+</tr>
+<tr>
+<td>cuDF</td>
+<td>Tables, joins and grouped counts</td>
+<td><a href="#day-01-arrays">Count IDs</a> with the same <code>value_counts()</code> operation you might use in pandas.</td>
+</tr>
+<tr>
+<td>cudf.pandas</td>
+<td>Running existing pandas code on a GPU</td>
+<td><a href="#data-processing">Compare three queries</a> with pandas and cuDF.</td>
+</tr>
+<tr>
+<td>cuGraph</td>
+<td>Paths through networks</td>
+<td><a href="#day-06-method">Find distances</a> from the corners of a grid.</td>
+</tr>
+<tr>
+<td>cuVS</td>
+<td>Finding the highest or lowest scores</td>
+<td><a href="#day-01-selection">Pick the three most common IDs</a> once you have the counts.</td>
+</tr>
+<tr>
+<td>cuOpt</td>
+<td>Finding the best solution under constraints</td>
+<td><a href="#day-10-cuopt">Find the shortest sequence of commands</a> that gets every robot to safety.</td>
+</tr>
+<tr>
+<td>Polars GPU and DuckDB with Sirius</td>
+<td>Querying files on disk</td>
+<td><a href="#day-01-engines">Group IDs by frequency</a> directly from a Parquet file.</td>
+</tr>
+</tbody>
+</table>
+<details>
+<summary>Methods and results for all 23 puzzle parts</summary>
 <table>
 <thead>
 <tr>
@@ -6380,22 +6468,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 </tr>
 </tbody>
 </table>
-<p><strong>How input size affects speedup.</strong> Each speedup divides the CPU median by the GPU
-median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instructions.</p>
-<ul>
-<li><a href="#day-01-arrays">Day 1 counting</a> reached <strong>1.67×</strong> with cuDF versus pandas and <strong>1.74×</strong> with 8-bit CuPy versus NumPy, including upload. For <a href="#day-01-engines">existing Parquet files</a>, Polars GPU via cuDF reached <strong>1.81×</strong> versus Polars CPU, and DuckDB with Sirius reached <strong>2.29×</strong> versus DuckDB CPU.</li>
-<li><a href="#day-02">Day 2 waypoint distance</a> reached <strong>1.88×</strong> with fused CuPy versus NumPy when both started in pinned host memory. Starting in ordinary host memory added a staging copy and brought the ratio down to <strong>0.59×</strong>.</li>
-<li><a href="#day-03-speedup">Day 3 square counts</a> compare the fastest CPU and CuPy methods at each size, including upload. On synthetic grids with about 8% of cells marked, the smallest tested grids where CuPy beat Numba were <strong>128 × 128</strong> for Part 1 and <strong>64 × 64</strong> for Part 2.</li>
-<li><a href="#day-04-speedup">Day 4 repeating patterns</a> favored the CPU at 1,000 synthetic symbols. At 5,000 symbols, CuPy won both parts including upload. At 500,000 symbols it reached <strong>19.62×</strong> for separate rows and <strong>8.08×</strong> for the joined sequence.</li>
-<li><a href="#day-05-speedup">Day 5 reachability</a> scales by running independent searches together. On 1,024 synthetic keypads, CuPy processed the batch <strong>13.13×</strong> as fast as four-thread Numba in Part 1 and <strong>262.50×</strong> as fast in Part 2.</li>
-<li><a href="#day-06-speedup">Day 6 grid reconstruction</a> favored single-threaded Numba on the original 41 × 41 grid. The smallest tested grid where CuPy won both parts was <strong>161 × 161</strong>. On the 641 × 641 grid, CuPy reached <strong>10.33×</strong> for the center and <strong>5.95×</strong> for the coordinates.</li>
-<li><a href="#day-07-speedup">Day 7 coordinates</a> favored single-threaded Numba for one system. CuPy reached its highest speedups at 256 synthetic systems, <strong>4.70×</strong> in Part 1 and <strong>5.33×</strong> in Part 2. These measurements start after parsing and include upload.</li>
-<li><a href="#day-08-speedup">Day 8 string reads</a> favored Numba for the original 16 letters. The shortest tested read where CuPy won both parts was <strong>65,536 letters</strong>. At 4,194,304 letters, CuPy reached <strong>3.58×</strong> and <strong>3.16×</strong>, including the return of the entire string.</li>
-<li><a href="#day-09-speedup">Day 9 circuit repairs</a> ran <strong>24.51×</strong> and <strong>5.23×</strong> as fast on the L4 as the fastest CPU method on the 140 × 140 input. The 768 × 768 synthetic board needed 125 connectivity checks in Part 2, compared with seven on the input.</li>
-<li><a href="#day-10-speedup">Day 10 robot routes</a> tested batches of regions with three robots each. CuPy first beat Numba at <strong>256 synthetic regions</strong> in Part 1 and <strong>16</strong> in Part 2. At 1,024 regions it reached <strong>1.86×</strong> and <strong>27.44×</strong>, including upload.</li>
-<li><a href="#day-11-speedup">Day 11 matching locations</a> used batches of independent 64-instruction programs. Including upload, Numba won Part 1 at every tested size. In Part 2, CuPy first beat Numba at <strong>64 programs</strong> and reached <strong>4.40×</strong> at 32,768.</li>
-<li><a href="#day-12-speedup">Day 12 route sums</a> start with the routes already identified. CuPy first beat Numba at <strong>8 synthetic tables</strong> and reached <strong>21.43×</strong> at 4,096 tables, including upload. Each table has 72 routes.</li>
-</ul>
+</details>
 <h3 id="library-guides">Library guides</h3>
 <p><a href="https://docs.nvidia.com/cudf/latest/cudf/">cuDF</a> ·
 <a href="https://docs.nvidia.com/cudf/latest/cudf_pandas/">cudf.pandas</a> ·
@@ -6410,59 +6483,13 @@ median. The Day 1 and Day 2 comparisons use 10 million synthetic IDs or instruct
       </section>
 
       <section id="feedback" aria-labelledby="feedback-title">
-        <nav aria-label="Feedback topics">
-          <strong><a href="#data-processing-feedback">Data processing</a></strong>
-          <strong><a href="#day-1">Day 1 feedback</a></strong>
-          <a href="#cudf">cuDF frequency counts</a>
-          <a href="#cupy">CuPy kernels</a>
-          <a href="#transfers">Data transfers</a>
-          <a href="#polars">Polars GPU</a>
-          <a href="#sirius">DuckDB with Sirius</a>
-          <a href="#cuvs">cuVS selection</a>
-          <a href="#reproduce">Reproduce the results</a>
-          <strong><a href="#day-2">Day 2 feedback</a></strong>
-          <a href="#day-2-pinned">Pinned buffers</a>
-          <a href="#day-2-graphs">CUDA graph capture</a>
-          <a href="#day-2-cudf">cuDF comparisons</a>
-          <a href="#day-2-search">Early exits</a>
-          <a href="#day-2-reproduce">Reproduce Day 2</a>
-          <strong><a href="#day-3">Day 3 feedback</a></strong>
-          <a href="#day-3-packing">Packing Boolean grids</a>
-          <a href="#day-3-buffers">Pinned arrays</a>
-          <strong><a href="#day-4">Day 4 feedback</a></strong>
-          <a href="#day-4-cudf">Short strings in cuDF</a>
-          <a href="#day-4-cupy">Filtering in CUDA graphs</a>
-          <strong><a href="#day-5">Day 5 feedback</a></strong>
-          <a href="#day-5-cudf">Distinct values in cuDF</a>
-          <a href="#day-5-cugraph">Reachability in cuGraph</a>
-          <strong><a href="#day-6">Day 6 feedback</a></strong>
-          <a href="#day-6-cugraph">Grid search in cuGraph</a>
-          <a href="#day-6-cupy">Grid search in CuPy</a>
-          <strong><a href="#day-7">Day 7 feedback</a></strong>
-          <a href="#day-7-cudf">Coordinates in cuDF</a>
-          <a href="#day-7-cupy">Coordinates in CuPy</a>
-          <strong><a href="#day-8">Day 8 feedback</a></strong>
-          <a href="#day-8-cupy">String queries in CuPy</a>
-          <a href="#day-8-cudf">String queries in cuDF</a>
-          <strong><a href="#day-9">Day 9 feedback</a></strong>
-          <a href="#day-9-cupy">Grid updates in CuPy</a>
-          <a href="#day-9-cugraph">Components in cuGraph</a>
-          <strong><a href="#day-10-feedback">Day 10 feedback</a></strong>
-          <a href="#day-10-cupy">Search queues in CuPy</a>
-          <a href="#day-10-cugraph">Room distances in cuGraph</a>
-          <a href="#day-10-cuopt">Broadcasts in cuOpt</a>
-          <strong><a href="#day-11-feedback">Day 11 feedback</a></strong>
-          <a href="#day-11-cupy">Integer reductions in CuPy</a>
-          <a href="#day-11-cudf">Conditional updates in cuDF</a>
-          <strong><a href="#day-12-feedback">Day 12 feedback</a></strong>
-          <a href="#day-12-cugraph">Weighted searches in cuGraph</a>
-          <a href="#day-12-cupy">Route sums in CuPy</a>
-        </nav>
         <article>
           <!-- Generated from feedback.md by render_feedback.py -->
-<h2 id="feedback-title">Feedback for NVIDIA CUDA-X for Data Science</h2>
-<p><a href="#day-1">Day 1 · Counting IDs</a> · <a href="#day-2">Day 2 · Distance between waypoints</a> · <a href="#day-3">Day 3 · Counting squares</a> · <a href="#day-4">Day 4 · Finding repeating patterns</a> · <a href="#day-5">Day 5 · Reachable numbers</a> · <a href="#day-6">Day 6 · Reconstructing a grid</a> · <a href="#day-7">Day 7 · Calculating coordinates</a> · <a href="#day-8">Day 8 · Reading a growing string</a> · <a href="#day-9">Day 9 · Repairing a circuit board</a> · <a href="#day-10-feedback">Day 10 · Routing robots to shelters</a> · <a href="#day-11-feedback">Day 11 · Finding matching locations</a> · <a href="#day-12-feedback">Day 12 · Crossing a recursive maze</a></p>
-<h3 id="data-processing-feedback">Data processing feedback</h3>
+<h2 id="feedback-title">Notes for library maintainers</h2>
+<p>These notes describe where the code spent time, what we tried and which tests
+could help explain the results. Each section links to code or measurements.</p>
+<details class="topic">
+<summary><h3 id="data-processing-feedback">Parquet queries, memory use and CPU comparisons</h3></summary>
 <p><strong>Keep the CPU library and the query visible beside each speedup.</strong> With
 default memory settings on two
 million synthetic Day 4 symbols, cuDF gained the most over its counterpart
@@ -6543,7 +6570,9 @@ what each input contains and the <a href="https://github.com/raybell-nv/cuda-x-d
 include file hashes and execution checks. The Day 5 query starts after
 generating keypad values. Only compare it to other methods starting
 from the same table.</p>
-<h3 id="day-1">Day 1</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-1">Day 1 · Frequency counts and selecting three IDs</h3></summary>
 <p><strong>Prioritize small frequency queries in cuDF.</strong> Finding the three most common
 IDs in 1,993 rows took <strong>5.56 ms</strong> with the data already on an NVIDIA L4,
 compared with <strong>0.243 ms</strong> in pandas. At 10 million synthetic rows, cuDF beat
@@ -6553,7 +6582,7 @@ much work cuDF can skip when the caller needs only three results.</p>
 103 to 998. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">synthetic benchmark</a>
 scales to 10 million rows but uses only IDs 1–100. That difference matters for
 both histogram size and transfer cost.</p>
-<h4 id="cudf">1. Reduce the cost of counting and selecting a few IDs in cuDF</h4>
+<h4 id="cudf">Counting IDs and choosing the top three in cuDF</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01.py">Part 1 code</a> calls <code>series.value_counts().index[:3].to_numpy()</code>.
 The application needs three IDs, while the expression asks cuDF to produce
 all counts in frequency order.</p>
@@ -6604,7 +6633,7 @@ requested IDs. Preserve the API's handling of nulls and
 ties. For the puzzle, skip absent IDs and check the fourth count to detect a
 tie at the cutoff. Track latency on the two small inputs and guard against
 regressions on large or sparse inputs.</p>
-<h4 id="cupy">2. Make repeated small GPU operations easier to write</h4>
+<h4 id="cupy">Combining small CuPy operations</h4>
 <p>For Part 2, we needed the three least frequent IDs <strong>among IDs present</strong>.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-puzzle.json">measurements</a> start with identical
 host <code>uint16</code> values and end with a Python answer.</p>
@@ -6643,7 +6672,7 @@ graph-compatible histogram and selection operation that accepts a known bin
 count and reusable output buffers. In the CuPy example, add buffer reuse,
 fusion, and graph replay one at a time. Report setup time and how many calls
 it takes to beat NumPy including setup.</p>
-<h4 id="transfers">3. Show when data movement changes the recommendation</h4>
+<h4 id="transfers">How much time does the upload add?</h4>
 <p>At 10 million synthetic rows, the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-l4.json">Part 1 histogram</a>
 took NumPy <strong>20.43 ms</strong>. CuPy took <strong>25.47 ms</strong> with a 64-bit upload,
 <strong>11.77 ms</strong> with conversion to 8 bits and upload, and <strong>2.16 ms</strong> with
@@ -6656,7 +6685,7 @@ schema does not guarantee that the values fit. Demonstrate buffer
 reuse before recommending pinned memory. In the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_io.py">upload test</a>,
 reusing the GPU destination reduced the 1,993-ID copy from 114.00 to 24.45 µs.
 Pinning the source as well brought it to 23.59 µs.</p>
-<h4 id="polars">4. Explain why Polars GPU performance depends on the source</h4>
+<h4 id="polars">Reading from memory or Parquet with Polars</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day01_engines.py">Polars query</a> grouped the same 10 million IDs, sorted
 by count, and returned three rows. Both engines used Polars 2.1.0. The GPU
 engine used cudf-polars 26.12.0.</p>
@@ -6694,7 +6723,7 @@ as the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/result
 2.43 ms via cuDF Parquet, 1.30 ms via cuDF CSV, and 0.302 ms via NumPy text
 parsing plus CuPy upload. A guide should distinguish reading existing Parquet
 from converting an array for one query.</p>
-<h4 id="sirius">5. Make GPU execution verifiable in the Sirius integration</h4>
+<h4 id="sirius">Which queries ran on the GPU with Sirius?</h4>
 <p>On 10 million Parquet rows, <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day01-duckdb.json">DuckDB with Sirius</a>
 took <strong>19.99 ms</strong> versus <strong>45.77 ms</strong> on DuckDB CPU. To verify execution we
 disabled fallback and matched a completion message in DuckDB logs during a
@@ -6704,7 +6733,7 @@ aborted the process with Sirius backend <code>1290c3ea84</code>.</p>
 fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.</p>
-<h4 id="cuvs">6. Expose cuVS selection to Python callers with existing scores</h4>
+<h4 id="cuvs">Selecting from existing scores with cuVS</h4>
 <p>The <a href="#day-01-selection">Day 1 experiment</a>
 uses cuVS to select three IDs from a frequency table. On one million
 resident counts, cuVS took <strong>226 µs</strong>, compared with <strong>836 µs</strong> for CuPy
@@ -6750,13 +6779,15 @@ loading used 101. The solver timings exclude file reads, imports, and graph
 setup. The Parquet queries include reads with potentially warm caches.
 Recheck on other hardware, ID ranges and frequency distributions before
 choosing any automatic CPU/GPU threshold.</p>
-<h3 id="day-2">Day 2</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-2">Day 2 · Copying data and stopping a search early</h3></summary>
 <p><strong>Make the cost of preparing GPU input visible.</strong> On <a href="https://adventofcode.com/2026/day/2">Day 2</a>,
 we calculated how far an object traveled by comparing consecutive waypoint labels.
 At 10 million synthetic instructions, the custom CuPy kernel went from
 <strong>0.59× to 1.88×</strong> the speed of NumPy when the input was already in pinned
 host memory. The CPU won both parts on the 994-instruction input.</p>
-<h4 id="day-2-pinned">1. Show when a pinned buffer pays off</h4>
+<h4 id="day-2-pinned">Does pinned memory make transfers faster?</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day02.py">Part 1 benchmark</a> used one byte per instruction. Each row
 compares NumPy and the fused CuPy kernel at 10 million instructions.</p>
 <table>
@@ -6798,7 +6829,7 @@ Compare it with copying an existing NumPy array into that buffer. Report
 the time to fill the buffer, upload, run the kernel, and return the result.
 Include allocation in a separate first-call measurement so readers can
 decide whether reuse makes sense.</p>
-<h4 id="day-2-graphs">2. Make CUDA graph capture easier to debug in CuPy</h4>
+<h4 id="day-2-graphs">Debugging CUDA graph capture in CuPy</h4>
 <p>On the 994 instructions, the ordinary CuPy comparison and count took
 <strong>281.96 µs</strong>. A fused kernel with reusable buffers and graph replay took
 <strong>20.20 µs</strong> including upload. NumPy took <strong>2.69 µs</strong>. The GPU comparison
@@ -6813,7 +6844,7 @@ capture fails, point users to that example in the error message. Explain
 which buffers must stay alive and when the host can read the result. The
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day02.py">replay test</a> changes inputs without rebuilding the
 graph and checks for stale results around warp and block boundaries.</p>
-<h4 id="day-2-cudf">3. Profile adjacent comparisons and scalar reads in cuDF</h4>
+<h4 id="day-2-cudf">Timing each step of a cuDF comparison</h4>
 <p>Part 1 uses <code>shift(1, fill_value=0)</code>, compares neighbors, and reads both the
 sum and the final waypoint rank into Python. On the original input, pandas took
 <strong>155.68 µs</strong> and cuDF took <strong>2,477.43 µs</strong> including upload. Starting with
@@ -6824,7 +6855,7 @@ Try returning both values in one transfer. Then test a fused comparison
 and reduction that avoids materializing the shifted column and Boolean mask.
 Track allocations and synchronizations as well as elapsed time. The current
 measurements cover the whole solve and cannot isolate any one cost.</p>
-<h4 id="day-2-search">4. Test early exits before recommending a GPU reduction</h4>
+<h4 id="day-2-search">When can a CPU search stop early?</h4>
 <p>In Part 2, the number of targets and the final waypoint label determine
 the distance. If the label <code>o</code> appears anywhere, it comes last. On the
 original input, Python found it at the fourth instruction and returned the
@@ -6849,7 +6880,9 @@ three warm-ups on an Intel Xeon and NVIDIA L4. Each solve ends with a Python
 integer and includes GPU synchronization where applicable. File reads,
 validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.</p>
-<h3 id="day-3">Day 3</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-3">Day 3 · Packing grid cells into bits</h3></summary>
 <p><strong>Show how to process a Boolean grid without launching a separate series of
 operations for every offset.</strong> For grid-aligned squares, a direct translation
 of the NumPy slices into CuPy took <strong>15.14 ms</strong> on the 141 × 141 input. NumPy
@@ -6858,7 +6891,7 @@ thread in a <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/d
 The fastest CPU method tested, a Numba loop over marked pairs, took <strong>48.11 µs</strong>.
 The custom path also reuses buffers and replays a CUDA graph, so the timings
 cannot isolate the effect of packing alone.</p>
-<h4 id="day-3-packing">1. Show how to choose where to pack a Boolean grid</h4>
+<h4 id="day-3-packing">Should the CPU or GPU pack the grid?</h4>
 <p>The original grid occupies 19,881 bytes as Booleans or 2,820 bytes in padded
 32-bit words. Even with the larger transfer, packing on the GPU won on this
 input. At 1,024 × 1,024, packing before upload won.</p>
@@ -6893,7 +6926,7 @@ zero padding, shifts across word boundaries and a 64-bit final count. Compare
 CPU packing with a GPU warp ballot at several widths and densities. The
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day03.py">tests</a> include offsets of exactly 32 and 64 columns and
 dense inputs with more than four billion squares.</p>
-<h4 id="day-3-buffers">2. Lead with shaped pinned arrays in CuPy examples</h4>
+<h4 id="day-3-buffers">Allocating a pinned array with the right shape</h4>
 <p>The first attempt reshaped the entire allocation returned by
 <code>cupy.cuda.alloc_pinned_memory</code>. The pool returned more bytes than requested.
 A 2,400 × 2,400 packed grid needed 180,000 words, but NumPy saw 262,144 and
@@ -6903,13 +6936,15 @@ first</strong> when callers need a specific shape. For raw buffers, show the exp
 <p>Run <code>uv run benchmarks.py --day 3</code> to reproduce the examples and synthetic
 cases. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day03-l4.json">saved samples</a> cover 11 timed calls per
 method after three warm-ups, including synchronization and result retrieval.</p>
-<h3 id="day-4">Day 4</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-4">Day 4 · Finding repeating patterns</h3></summary>
 <p>The <a href="#day-04">same input</a> gives two
 different tasks. With row boundaries, it contains 3,994 short searches.
 Without boundaries, it gives a single search over 20,000 symbols.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day04.py">CuPy kernels</a> took <strong>47.27 µs</strong> and <strong>36.75 µs</strong> respectively,
 including the upload and return of the answer.</p>
-<h4 id="day-4-cudf">1. Show how to check agreement within short strings in cuDF</h4>
+<h4 id="day-4-cudf">Checking colors in short strings with cuDF</h4>
 <p>For each possible period, the known colors that occupy the same slot must
 agree. We expanded 6,810 known symbols into 32,722 candidate records,
 then grouped by row, period and slot to compare the smallest and largest
@@ -6921,7 +6956,7 @@ grouping, result selection and the direct kernel’s use of CUDA graphs.</p>
 CuPy kernel.</strong> Show how to keep the buffers alive, account for sliced
 columns and handle null rows. Include both a group-by and a direct scan,
 and report the temporary storage each needs as row lengths grow.</p>
-<h4 id="day-4-cupy">2. Document how to filter candidates inside a CUDA graph</h4>
+<h4 id="day-4-cupy">Filtering matches during CUDA graph replay</h4>
 <p>For the joined sequence, the first 128 symbols ruled out all but <strong>19 of
 19,999</strong> shorter periods. The second kernel still has to check every copy
 because unknown colors can hide disagreements. The direct search took
@@ -6936,12 +6971,14 @@ back to Python between filtering and verification.</p>
 <p>Run <code>uv run benchmarks.py --day 4</code> to reproduce the examples and synthetic
 cases. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day04-l4.json">saved samples</a> separate repeated solves
 on resident data from the host timings used in the chart.</p>
-<h3 id="day-5">Day 5</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-5">Day 5 · Finding reachable numbers</h3></summary>
 <p>The <a href="#day-05">nine-button keypad</a>
 illustrates how the same input can favor different processors. Numba
 won the three-press search by <strong>10.45×</strong>. With unlimited presses and a
 four-digit limit, a custom CuPy kernel won by <strong>4.31×</strong>, including upload.</p>
-<h4 id="day-5-cudf">1. Show how to sum distinct values by group in cuDF</h4>
+<h4 id="day-5-cudf">Summing distinct values by group in cuDF</h4>
 <p>With nine buttons and a skip option, three positions give 1,000 candidate
 sequences. Only 88 distinct values remain. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day05.py">cuDF implementation</a>
 builds a table of keypad IDs and values, drops duplicate pairs and sums
@@ -6952,7 +6989,7 @@ These times cover the whole solve, including candidate generation.</p>
 table.</strong> Compare it with <code>drop_duplicates</code> followed by a reduction.
 Include data with many small groups, report peak temporary memory and
 check that the same number can contribute once to each group.</p>
-<h4 id="day-5-cugraph">2. Show when to build a graph for a reachability query</h4>
+<h4 id="day-5-cugraph">When is building a graph worth the cost?</h4>
 <p>In Part 2, each of the 10,000 possible displays has nine outgoing edges.
 We built the 90,000 edges directly in compressed sparse row format.
 Searching from zero with cuGraph and summing reachable values took
@@ -6969,13 +7006,15 @@ explicit graphs already contain <strong>5.76 million edges</strong>.</p>
 <p>Run <code>uv run benchmarks.py --day 5</code> for the examples and synthetic batches.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day05-l4.json">timing samples</a> include both the original
 keypad and batches of up to 1,024 independent keypads.</p>
-<h3 id="day-6">Day 6</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-6">Day 6 · Measuring distances from grid corners</h3></summary>
 <p>The <a href="#day-06">41 × 41 grid</a>
 has 1,681 vertices and 3,280 undirected edges. Only four positions matter
 in Part 2. A single CPU thread following grid lines found them in
 <strong>22.27 µs</strong>. The same approach in CuPy took <strong>68.40 µs</strong> including upload.
 The fastest method changed as the grid grew.</p>
-<h4 id="day-6-cugraph">1. Make small distance queries easier to express in cuGraph</h4>
+<h4 id="day-6-cugraph">Finding distances between selected points in cuGraph</h4>
 <p>Part 1 needs the distance to the nearest corner. One call to
 <code>pylibcugraph.bfs</code> with four sources handles that case. Part 2 needs
 separate distances from two adjacent corners. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day06.py">solver</a>
@@ -6991,7 +7030,7 @@ query could save time.</p>
 <p>Here the complete Part 2 solve took <strong>42.14 ms</strong> in cuGraph. Reusing
 the built graph took <strong>44.58 ms</strong>. The sample ranges overlap, so the
 difference between medians cannot tell us the construction cost.</p>
-<h4 id="day-6-cupy">2. Show how to reuse a neighbor table in CuPy</h4>
+<h4 id="day-6-cupy">Reusing a table of neighbors in CuPy</h4>
 <p>At 641 × 641, the CuPy grid walk took <strong>1.70 ms</strong> for Part 2 including
 upload and <strong>0.47 ms</strong> with the neighbor table and query indices on the
 GPU. The full CuPy breadth-first search took <strong>5.12 ms</strong> including
@@ -7006,12 +7045,14 @@ size to catch stale connections, then repeats each query on the GPU.</p>
 <p>Run <code>uv run benchmarks.py --day 6</code> for the example and synthetic grids.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day06-l4.json">timing samples</a> include the original input
 and six synthetic sizes.</p>
-<h3 id="day-7">Day 7</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-7">Day 7 · Solving many sets of equations</h3></summary>
 <p>The <a href="#day-07">coordinate benchmark</a>
 starts with 827 instructions. Several instructions can refer to the same
 point, so keeping only the last definition loses information. We timed
 preparing the equations and solving them separately.</p>
-<h4 id="day-7-cudf">1. Show how to share one name index across cuDF columns</h4>
+<h4 id="day-7-cudf">Sharing one name index across cuDF columns</h4>
 <p>Each instruction contains up to three point names. The same name needs
 the same integer ID in every column. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day07.py">GPU parser</a> extracts
 fields with <code>str.extract</code>, fills missing fields, concatenates three name
@@ -7026,7 +7067,7 @@ Compare concatenation and factorization with reusing a shared dictionary.
 Show how to preserve missing values and repeated definitions, then pass
 the integer arrays directly to a GPU graph operation. Report the time
 and peak memory for each stage as the number of instructions grows.</p>
-<h4 id="day-7-cupy">2. Show when to keep batches of small systems in CuPy</h4>
+<h4 id="day-7-cupy">Solving small systems in batches with CuPy</h4>
 <p>At 256 independent systems, the custom CuPy kernel solved Part 2 in
 <strong>0.658 ms</strong> including upload, <strong>5.33×</strong> as fast as four-thread Numba.
 At 1,024 systems the speedup fell to <strong>2.46×</strong>. The larger batch took
@@ -7040,13 +7081,15 @@ after changing the batch to catch stale buffer reuse.</p>
 <p>Run <code>uv run benchmarks.py --day 7</code> for the examples and synthetic batches.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day07-l4.json">saved samples</a> also include preparation and
 solve times on the original instructions.</p>
-<h3 id="day-8">Day 8</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-8">Day 8 · Reading a slice of a long string</h3></summary>
 <p>The <a href="#day-08">string benchmark</a>
 asks for 16 letters in both parts. Moving the start 100 trillion
 positions forward increased the fastest CPU median from <strong>2.750 µs</strong>
 to <strong>2.916 µs</strong>. Requesting more letters changed the comparison much
 more. At 65,536 letters, the L4 won both parts.</p>
-<h4 id="day-8-cupy">1. Show how to test large indices in CuPy kernels</h4>
+<h4 id="day-8-cupy">Testing large string positions in CuPy</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day08.py">CuPy kernel</a> estimates which reversed slice contains
 each letter using a square root. At large positions, a floating-point
 estimate can land on the wrong side of a slice boundary. The kernel
@@ -7058,7 +7101,7 @@ letter of a slice and the first letter of the next. Show how to test
 positions above 2⁵³ with tiny input and output arrays. The
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day08.py">replay test</a> also changes the seed and position
 between calls to catch accidental reuse of old inputs.</p>
-<h4 id="day-8-cudf">2. Measure the cost of a separate gather in cuDF</h4>
+<h4 id="day-8-cudf">Measuring the cost of fetching letters by index</h4>
 <p>In Part 2, generating indices in CuPy and gathering bytes with
 <code>Series.take</code> in cuDF took <strong>1.921 ms</strong> on the original input.
 The fused CuPy kernel took <strong>20.995 µs</strong>. At 4,194,304 letters, the
@@ -7073,13 +7116,15 @@ memory and time the gather separately from conversion back to Python.</p>
 <p>Run <code>uv run benchmarks.py --day 8</code> for the example and synthetic reads.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day08-l4.json">timing samples</a> include both starting positions
 and a separate CuPy run with the seed and start already on the GPU.</p>
-<h3 id="day-9">Day 9</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-9">Day 9 · Updating connections on a circuit board</h3></summary>
 <p>The <a href="#day-09">circuit board</a>
 has 19,600 tiles. Local deductions reveal 17,149 traces. Connecting
 all 19,036 traces takes seven rounds on the L4, including the final
 connectivity check. The number of unresolved tiles drops from
 <strong>1,887 to 522, 153, 52, 21, 8 and finally 0</strong>.</p>
-<h4 id="day-9-cupy">1. Show how to cover a grid when CuPy reduces a cooperative launch</h4>
+<h4 id="day-9-cupy">Covering the grid when CuPy launches fewer blocks</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">local repair kernel</a> synchronizes CUDA blocks after every
 pass over the board. The original board needed 27 passes in Part 1,
 including the final check for changes. Synchronizing on the GPU lets the
@@ -7095,7 +7140,7 @@ In the <a href="https://github.com/cupy/cupy">CuPy repository</a>, pair the
 resident at once. Compare every tile with a CPU reference, including
 the final partial block. The warning could link to this example and
 suggest a grid-stride loop.</p>
-<h4 id="day-9-cugraph">2. Benchmark cuGraph on a growing set of connections</h4>
+<h4 id="day-9-cugraph">Adding connections to a cuGraph network</h4>
 <p>In Part 2 the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day09.py">cuGraph implementation</a> builds a symmetric
 edge list from the confirmed links, creates an <code>SGGraph</code>, calls
 <code>weakly_connected_components</code> and puts the labels back in tile order.
@@ -7114,12 +7159,14 @@ differ between implementations.</p>
 <p>Run <code>uv run benchmarks.py --day 9</code> to reproduce the example and
 synthetic boards. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day09-l4.json">timing samples</a> include
 the number of local passes in each round.</p>
-<h3 id="day-10-feedback">Day 10 feedback</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-10-feedback">Day 10 · Robot routes and shared commands</h3></summary>
 <p>On the <a href="#day-10">five maps</a>,
 each of the 26 robots can reach just one shelter. The challenge in Part 2
 is finding the shortest sequence of commands that gets every robot in a
 region to its shelter at the same time.</p>
-<h4 id="day-10-cupy">1. Show how to recover when a CuPy search queue fills up</h4>
+<h4 id="day-10-cupy">What happens when a CuPy search queue fills up?</h4>
 <p>The second region has 12 robots with 17 possible positions each.
 Even one bit for each of the 17¹² combinations would require <strong>66 TiB</strong>.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py">CuPy search</a> packs a combination into a 60-bit key and
@@ -7132,7 +7179,7 @@ to clear the visited set before retrying. Our <a href="https://github.com/raybel
 starts with space for 256 states and a corridor that needs 300 commands.
 It forces a retry with both storage formats and checks the answer again
 with the input already on the device. A second case has no solution.</p>
-<h4 id="day-10-cugraph">2. Measure how cuGraph BFS handles long, narrow paths</h4>
+<h4 id="day-10-cugraph">Searching long, narrow paths with cuGraph</h4>
 <p>Part 1 took <strong>133.837 ms</strong> with cuGraph and <strong>0.336 ms</strong> with CuPy.
 Both include transfers. The cuGraph version also builds the graph and
 restores cell order. To separate those costs, we timed just
@@ -7153,7 +7200,7 @@ distance against its offset from the source in both directions.</p>
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10.py"><code>graph_paths</code> function</a> runs without the private maps.
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">raw samples</a> include both source positions
 at five path lengths, with three warm-ups and 11 timed searches per case.</p>
-<h4 id="day-10-cuopt">3. Measure how long cuOpt takes to rule out a shorter route</h4>
+<h4 id="day-10-cuopt">How long does cuOpt take to rule out a shorter route?</h4>
 <p>In the first public region, cuOpt found a valid 21-step route in <strong>1.07 seconds</strong>.
 With 20 steps it reached the <strong>60-second limit</strong>. An <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day10.py">independent search</a>
 proved that 21 is the minimum.</p>
@@ -7180,13 +7227,15 @@ confirmed that all three robots reached their shelters.</li>
 excluding model construction and replay. They are separate from the
 full-input timing chart.</p>
 </details>
-<h3 id="day-11-feedback">Day 11 feedback</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-11-feedback">Day 11 · Counting possible starting values</h3></summary>
 <p>The <a href="#day-11">original program</a>
 runs 165 instructions in order. Part 1 updates one value. Part 2 counts
 all starting values that reach 2026, including negative IDs. Numba won
 both parts on one program. The synthetic runs batch independent programs
 to show how much parallel work changes the result.</p>
-<h4 id="day-11-cupy">1. Include a signed 64-bit reduction in the CuPy warp examples</h4>
+<h4 id="day-11-cupy">Summing large signed integers in CuPy</h4>
 <p>Part 2 has <strong>213,349,098,628,744</strong> matches. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day11.py">CuPy kernel</a>
 keeps 172 signed changes in the count and sums them with
 <code>__shfl_down_sync</code>. Every lane in the warp calls the shuffle. When the
@@ -7200,7 +7249,7 @@ the partial sums as well as the result. Our <a href="https://github.com/raybell-
 uses that offset in the last lane and compares the result with Python
 integers. The small input also catches a conversion to floating point
 that loses the final unit.</p>
-<h4 id="day-11-cudf">2. Benchmark repeated conditional updates in cuDF</h4>
+<h4 id="day-11-cudf">Updating selected rows repeatedly in cuDF</h4>
 <p>The Part 1 column implementations compute a candidate value and keep it
 where a condition on the old value is true. Each step needs the previous
 result. On 64-instruction synthetic programs, the cuDF median went from
@@ -7218,14 +7267,16 @@ conversion, upload and return, so they cannot isolate <code>where</code> alone.<
 <p>Run <code>uv run benchmarks.py --day 11</code> on a CUDA 13 host. The
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day11-l4.json">raw samples</a> include the public example, six
 synthetic batch sizes and a separate run with programs already on the L4.</p>
-<h3 id="day-12-feedback">Day 12 feedback</h3>
+</details>
+<details class="topic">
+<summary><h3 id="day-12-feedback">Day 12 · Reusing routes through a maze</h3></summary>
 <p>The <a href="#day-12">maze</a> has
 6,131,066,257,801 cells per side, but only 36 room types. Numba needed
 <strong>1.821 ms</strong> to find and reuse 72 routes between doorways. Moving the
 route sums to the L4 brought the total to <strong>1.886 ms</strong>. The two
 experiments below separate the weighted graph search from the arithmetic
 that remains once we know the routes.</p>
-<h4 id="day-12-cugraph">1. Benchmark repeated weighted searches in cuGraph</h4>
+<h4 id="day-12-cugraph">Repeating cuGraph searches as distances change</h4>
 <p>Our <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12_graph.py">weighted graph check</a> needs the distances from
 three different sources to selected destinations at each of nine
 levels. Each source links to one side of all 36 rooms. We need a
@@ -7249,7 +7300,7 @@ Compare the current loop with a prototype that returns a distance row
 per source in one call. Measure traversal and reordering separately. Include a case
 that needs only the selected targets and no predecessors. Check source
 identity, unreachable doors and integer distances above 2²⁴.</p>
-<h4 id="day-12-cupy">2. Show how to combine indexed reads and sums in CuPy</h4>
+<h4 id="day-12-cupy">Looking up and summing route lengths in CuPy</h4>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day12.py">route solver</a> looks up the length of every child route
 and sums each row. At 32,768 synthetic tables, the indexed array in
 <code>costs[batch, rows].sum(axis=2)</code> contains <strong>702 MiB</strong> of int64 values
@@ -7268,6 +7319,7 @@ checks a result above 2⁵³ where float64 loses individual steps.</p>
 example exercises the same search pattern with 243 vertices and the
 synthetic route tables use seed 2026. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day12-l4.json">raw samples</a>
 include graph sizes and timings, the synchronized profile and all six batch sizes.</p>
+</details>
           <!-- End feedback -->
         </article>
       </section>
@@ -7278,24 +7330,26 @@ include graph sizes and timings, the synchronized profile and all six batch size
         on a Linux machine with a compatible NVIDIA GPU and CUDA 13, run this command with
         <a href="https://docs.astral.sh/uv/">uv</a>.</p>
         <pre><code>uv run benchmarks.py</code></pre>
-        <p>One Python environment runs the CPU and GPU comparisons in the charts.
-        The runner checks the answers and saves fifteen reports in
-        <code>inputs/recheck/</code>. To include your own inputs, save
-        the Day 2 waypoint sequence on one line in <code>inputs/day02.txt</code>, the Day 3
-        grid in <code>inputs/day03.txt</code>, the Day 4 barcodes, one per line,
-        in <code>inputs/day04.txt</code>, the Day 5 button list in <code>inputs/day05.txt</code>,
-        the Day 6 connections in <code>inputs/day06.txt</code>, the Day 7 location
-        instructions in <code>inputs/day07.txt</code>, the Day 8 seed, start and length
-        in <code>inputs/day08.txt</code> and the Day 9 circuit board in <code>inputs/day09.txt</code>.</p>
-        <p>Save the Day 10 maps in <code>inputs/day10.txt</code> with a blank line between regions,
-        the Day 11 instructions in <code>inputs/day11.txt</code> and the Day 12 room diagrams in
-        <code>inputs/day12.txt</code>. Keep the room names and blank lines in the schematic.</p>
+        <p>The script checks the answers and saves 15 reports in <code>inputs/recheck/</code>.</p>
+        <details>
+          <summary>Use your own puzzle inputs</summary>
+          <p>Save each input in <code>inputs/</code> using the two-digit day number,
+          for example <code>day02.txt</code> or <code>day12.txt</code>.</p>
+          <ul>
+            <li>Day 2 needs the waypoint sequence on one line. Day 4 needs one barcode per line.</li>
+            <li>Day 8 needs the starting string, start position and length.</li>
+            <li>Separate Day 10 regions with blank lines. Keep all room names and blank lines for Day 12.</li>
+            <li>For Days 3, 5–7, 9 and 11, keep the original puzzle format.</li>
+          </ul>
+        </details>
         <p>To repeat the <a href="#day-01-selection">cuVS selection experiment</a> separately,
         run <code>uv run day01_selection.py</code>. Its script environment includes cuVS 26.12.0.</p>
-        <h3>Benchmark setup</h3>
+        <details>
+          <summary>Hardware and software versions</summary>
         <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
         cudf-polars 26.12.0 · DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend <code>sirius_cuda13</code> · PyArrow 26.0.1</p>
+        </details>
         <p class="sources"><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/benchmarks.py">Benchmark script</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#reproduce-the-benchmark">Setup instructions</a> · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results">All raw results</a></p>
       </section>
       <footer class="links">
@@ -7304,6 +7358,19 @@ include graph sizes and timings, the synchronized profile and all six batch size
       </footer>
     </main>
     <script>
+      // A link may point to a heading inside a closed timing table or topic.
+      function revealSection() {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target) return;
+        const panel = target.closest("details");
+        if (panel && !panel.open) {
+          panel.open = true;
+          target.scrollIntoView();
+        }
+      }
+      addEventListener("hashchange", revealSection);
+      revealSection();
+
       // Try each period on the eight-symbol example.
       (() => {
         const demo = document.querySelector(".barcode-demo");

@@ -1,8 +1,11 @@
-# Feedback for NVIDIA CUDA-X for Data Science
+# Notes for library maintainers
 
-[Day 1 · Counting IDs](#day-1) · [Day 2 · Distance between waypoints](#day-2) · [Day 3 · Counting squares](#day-3) · [Day 4 · Finding repeating patterns](#day-4) · [Day 5 · Reachable numbers](#day-5) · [Day 6 · Reconstructing a grid](#day-6) · [Day 7 · Calculating coordinates](#day-7) · [Day 8 · Reading a growing string](#day-8) · [Day 9 · Repairing a circuit board](#day-9) · [Day 10 · Routing robots to shelters](#day-10-feedback) · [Day 11 · Finding matching locations](#day-11-feedback) · [Day 12 · Crossing a recursive maze](#day-12-feedback)
+These notes describe where the code spent time, what we tried and which tests
+could help explain the results. Each section links to code or measurements.
 
-## Data processing feedback
+<a name="data-processing-feedback"></a>
+
+## Parquet queries, memory use and CPU comparisons
 
 **Keep the CPU library and the query visible beside each speedup.** With
 default memory settings on two
@@ -76,7 +79,9 @@ include file hashes and execution checks. The Day 5 query starts after
 generating keypad values. Only compare it to other methods starting
 from the same table.
 
-## Day 1
+<a name="day-1"></a>
+
+## Day 1 · Frequency counts and selecting three IDs
 
 **Prioritize small frequency queries in cuDF.** Finding the three most common
 IDs in 1,993 rows took **5.56 ms** with the data already on an NVIDIA L4,
@@ -89,7 +94,7 @@ The [Day 1 input](inputs/day01.txt) has 500 distinct IDs ranging from
 scales to 10 million rows but uses only IDs 1–100. That difference matters for
 both histogram size and transfer cost.
 
-### 1. Reduce the cost of counting and selecting a few IDs in cuDF
+### Counting IDs and choosing the top three in cuDF
 
 The [Part 1 code](day01.py) calls `series.value_counts().index[:3].to_numpy()`.
 The application needs three IDs, while the expression asks cuDF to produce
@@ -115,7 +120,7 @@ ties. For the puzzle, skip absent IDs and check the fourth count to detect a
 tie at the cutoff. Track latency on the two small inputs and guard against
 regressions on large or sparse inputs.
 
-### 2. Make repeated small GPU operations easier to write
+### Combining small CuPy operations
 
 For Part 2, we needed the three least frequent IDs **among IDs present**.
 The [measurements](results/day01-puzzle.json) start with identical
@@ -139,7 +144,7 @@ count and reusable output buffers. In the CuPy example, add buffer reuse,
 fusion, and graph replay one at a time. Report setup time and how many calls
 it takes to beat NumPy including setup.
 
-### 3. Show when data movement changes the recommendation
+### How much time does the upload add?
 
 At 10 million synthetic rows, the [Part 1 histogram](results/day01-l4.json)
 took NumPy **20.43 ms**. CuPy took **25.47 ms** with a 64-bit upload,
@@ -155,7 +160,7 @@ reuse before recommending pinned memory. In the [upload test](day01_io.py),
 reusing the GPU destination reduced the 1,993-ID copy from 114.00 to 24.45 µs.
 Pinning the source as well brought it to 23.59 µs.
 
-### 4. Explain why Polars GPU performance depends on the source
+### Reading from memory or Parquet with Polars
 
 The [Polars query](day01_engines.py) grouped the same 10 million IDs, sorted
 by count, and returned three rows. Both engines used Polars 2.1.0. The GPU
@@ -178,7 +183,7 @@ Writing Parquet was outside the timer. For the tiny puzzle file,
 parsing plus CuPy upload. A guide should distinguish reading existing Parquet
 from converting an array for one query.
 
-### 5. Make GPU execution verifiable in the Sirius integration
+### Which queries ran on the GPU with Sirius?
 
 On 10 million Parquet rows, [DuckDB with Sirius](results/day01-duckdb.json)
 took **19.99 ms** versus **45.77 ms** on DuckDB CPU. To verify execution we
@@ -191,7 +196,7 @@ fields that callers can check without parsing logs. Test the same query on
 Parquet and a native table in separate processes. With fallback disabled,
 an unsupported plan should return a clear error and leave the connection usable.
 
-### 6. Expose cuVS selection to Python callers with existing scores
+### Selecting from existing scores with cuVS
 
 The [Day 1 experiment](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection)
 uses cuVS to select three IDs from a frequency table. On one million
@@ -249,7 +254,9 @@ setup. The Parquet queries include reads with potentially warm caches.
 Recheck on other hardware, ID ranges and frequency distributions before
 choosing any automatic CPU/GPU threshold.
 
-## Day 2
+<a name="day-2"></a>
+
+## Day 2 · Copying data and stopping a search early
 
 **Make the cost of preparing GPU input visible.** On [Day 2](https://adventofcode.com/2026/day/2),
 we calculated how far an object traveled by comparing consecutive waypoint labels.
@@ -257,7 +264,7 @@ At 10 million synthetic instructions, the custom CuPy kernel went from
 **0.59× to 1.88×** the speed of NumPy when the input was already in pinned
 host memory. The CPU won both parts on the 994-instruction input.
 
-### 1. Show when a pinned buffer pays off
+### Does pinned memory make transfers faster?
 
 The [Part 1 benchmark](day02.py) used one byte per instruction. Each row
 compares NumPy and the fused CuPy kernel at 10 million instructions.
@@ -279,7 +286,7 @@ the time to fill the buffer, upload, run the kernel, and return the result.
 Include allocation in a separate first-call measurement so readers can
 decide whether reuse makes sense.
 
-### 2. Make CUDA graph capture easier to debug in CuPy
+### Debugging CUDA graph capture in CuPy
 
 On the 994 instructions, the ordinary CuPy comparison and count took
 **281.96 µs**. A fused kernel with reusable buffers and graph replay took
@@ -298,7 +305,7 @@ which buffers must stay alive and when the host can read the result. The
 [replay test](tests/test_day02.py) changes inputs without rebuilding the
 graph and checks for stale results around warp and block boundaries.
 
-### 3. Profile adjacent comparisons and scalar reads in cuDF
+### Timing each step of a cuDF comparison
 
 Part 1 uses `shift(1, fill_value=0)`, compares neighbors, and reads both the
 sum and the final waypoint rank into Python. On the original input, pandas took
@@ -312,7 +319,7 @@ and reduction that avoids materializing the shifted column and Boolean mask.
 Track allocations and synchronizations as well as elapsed time. The current
 measurements cover the whole solve and cannot isolate any one cost.
 
-### 4. Test early exits before recommending a GPU reduction
+### When can a CPU search stop early?
 
 In Part 2, the number of targets and the final waypoint label determine
 the distance. If the label `o` appears anywhere, it comes last. On the
@@ -344,7 +351,9 @@ integer and includes GPU synchronization where applicable. File reads,
 validation, label encoding, reusable buffer allocation, and CUDA graph setup
 were outside the timer.
 
-## Day 3
+<a name="day-3"></a>
+
+## Day 3 · Packing grid cells into bits
 
 **Show how to process a Boolean grid without launching a separate series of
 operations for every offset.** For grid-aligned squares, a direct translation
@@ -355,7 +364,7 @@ The fastest CPU method tested, a Numba loop over marked pairs, took **48.11 µs*
 The custom path also reuses buffers and replays a CUDA graph, so the timings
 cannot isolate the effect of packing alone.
 
-### 1. Show how to choose where to pack a Boolean grid
+### Should the CPU or GPU pack the grid?
 
 The original grid occupies 19,881 bytes as Booleans or 2,820 bytes in padded
 32-bit words. Even with the larger transfer, packing on the GPU won on this
@@ -373,7 +382,7 @@ CPU packing with a GPU warp ballot at several widths and densities. The
 [tests](tests/test_day03.py) include offsets of exactly 32 and 64 columns and
 dense inputs with more than four billion squares.
 
-### 2. Lead with shaped pinned arrays in CuPy examples
+### Allocating a pinned array with the right shape
 
 The first attempt reshaped the entire allocation returned by
 `cupy.cuda.alloc_pinned_memory`. The pool returned more bytes than requested.
@@ -386,7 +395,9 @@ Run `uv run benchmarks.py --day 3` to reproduce the examples and synthetic
 cases. The [saved samples](results/day03-l4.json) cover 11 timed calls per
 method after three warm-ups, including synchronization and result retrieval.
 
-## Day 4
+<a name="day-4"></a>
+
+## Day 4 · Finding repeating patterns
 
 The [same input](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-04) gives two
 different tasks. With row boundaries, it contains 3,994 short searches.
@@ -394,7 +405,7 @@ Without boundaries, it gives a single search over 20,000 symbols.
 The [CuPy kernels](day04.py) took **47.27 µs** and **36.75 µs** respectively,
 including the upload and return of the answer.
 
-### 1. Show how to check agreement within short strings in cuDF
+### Checking colors in short strings with cuDF
 
 For each possible period, the known colors that occupy the same slot must
 agree. We expanded 6,810 known symbols into 32,722 candidate records,
@@ -409,7 +420,7 @@ CuPy kernel.** Show how to keep the buffers alive, account for sliced
 columns and handle null rows. Include both a group-by and a direct scan,
 and report the temporary storage each needs as row lengths grow.
 
-### 2. Document how to filter candidates inside a CUDA graph
+### Filtering matches during CUDA graph replay
 
 For the joined sequence, the first 128 symbols ruled out all but **19 of
 19,999** shorter periods. The second kernel still has to check every copy
@@ -428,14 +439,16 @@ Run `uv run benchmarks.py --day 4` to reproduce the examples and synthetic
 cases. The [saved samples](results/day04-l4.json) separate repeated solves
 on resident data from the host timings used in the chart.
 
-## Day 5
+<a name="day-5"></a>
+
+## Day 5 · Finding reachable numbers
 
 The [nine-button keypad](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-05)
 illustrates how the same input can favor different processors. Numba
 won the three-press search by **10.45×**. With unlimited presses and a
 four-digit limit, a custom CuPy kernel won by **4.31×**, including upload.
 
-### 1. Show how to sum distinct values by group in cuDF
+### Summing distinct values by group in cuDF
 
 With nine buttons and a skip option, three positions give 1,000 candidate
 sequences. Only 88 distinct values remain. The [cuDF implementation](day05.py)
@@ -449,7 +462,7 @@ table.** Compare it with `drop_duplicates` followed by a reduction.
 Include data with many small groups, report peak temporary memory and
 check that the same number can contribute once to each group.
 
-### 2. Show when to build a graph for a reachability query
+### When is building a graph worth the cost?
 
 In Part 2, each of the 10,000 possible displays has nine outgoing edges.
 We built the 90,000 edges directly in compressed sparse row format.
@@ -470,7 +483,9 @@ Run `uv run benchmarks.py --day 5` for the examples and synthetic batches.
 The [timing samples](results/day05-l4.json) include both the original
 keypad and batches of up to 1,024 independent keypads.
 
-## Day 6
+<a name="day-6"></a>
+
+## Day 6 · Measuring distances from grid corners
 
 The [41 × 41 grid](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-06)
 has 1,681 vertices and 3,280 undirected edges. Only four positions matter
@@ -478,7 +493,7 @@ in Part 2. A single CPU thread following grid lines found them in
 **22.27 µs**. The same approach in CuPy took **68.40 µs** including upload.
 The fastest method changed as the grid grew.
 
-### 1. Make small distance queries easier to express in cuGraph
+### Finding distances between selected points in cuGraph
 
 Part 1 needs the distance to the nearest corner. One call to
 `pylibcugraph.bfs` with four sources handles that case. Part 2 needs
@@ -498,7 +513,7 @@ Here the complete Part 2 solve took **42.14 ms** in cuGraph. Reusing
 the built graph took **44.58 ms**. The sample ranges overlap, so the
 difference between medians cannot tell us the construction cost.
 
-### 2. Show how to reuse a neighbor table in CuPy
+### Reusing a table of neighbors in CuPy
 
 At 641 × 641, the CuPy grid walk took **1.70 ms** for Part 2 including
 upload and **0.47 ms** with the neighbor table and query indices on the
@@ -517,14 +532,16 @@ Run `uv run benchmarks.py --day 6` for the example and synthetic grids.
 The [timing samples](results/day06-l4.json) include the original input
 and six synthetic sizes.
 
-## Day 7
+<a name="day-7"></a>
+
+## Day 7 · Solving many sets of equations
 
 The [coordinate benchmark](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-07)
 starts with 827 instructions. Several instructions can refer to the same
 point, so keeping only the last definition loses information. We timed
 preparing the equations and solving them separately.
 
-### 1. Show how to share one name index across cuDF columns
+### Sharing one name index across cuDF columns
 
 Each instruction contains up to three point names. The same name needs
 the same integer ID in every column. The [GPU parser](day07.py) extracts
@@ -543,7 +560,7 @@ Show how to preserve missing values and repeated definitions, then pass
 the integer arrays directly to a GPU graph operation. Report the time
 and peak memory for each stage as the number of instructions grows.
 
-### 2. Show when to keep batches of small systems in CuPy
+### Solving small systems in batches with CuPy
 
 At 256 independent systems, the custom CuPy kernel solved Part 2 in
 **0.658 ms** including upload, **5.33×** as fast as four-thread Numba.
@@ -561,7 +578,9 @@ Run `uv run benchmarks.py --day 7` for the examples and synthetic batches.
 The [saved samples](results/day07-l4.json) also include preparation and
 solve times on the original instructions.
 
-## Day 8
+<a name="day-8"></a>
+
+## Day 8 · Reading a slice of a long string
 
 The [string benchmark](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-08)
 asks for 16 letters in both parts. Moving the start 100 trillion
@@ -569,7 +588,7 @@ positions forward increased the fastest CPU median from **2.750 µs**
 to **2.916 µs**. Requesting more letters changed the comparison much
 more. At 65,536 letters, the L4 won both parts.
 
-### 1. Show how to test large indices in CuPy kernels
+### Testing large string positions in CuPy
 
 The [CuPy kernel](day08.py) estimates which reversed slice contains
 each letter using a square root. At large positions, a floating-point
@@ -584,7 +603,7 @@ positions above 2⁵³ with tiny input and output arrays. The
 [replay test](tests/test_day08.py) also changes the seed and position
 between calls to catch accidental reuse of old inputs.
 
-### 2. Measure the cost of a separate gather in cuDF
+### Measuring the cost of fetching letters by index
 
 In Part 2, generating indices in CuPy and gathering bytes with
 `Series.take` in cuDF took **1.921 ms** on the original input.
@@ -603,7 +622,9 @@ Run `uv run benchmarks.py --day 8` for the example and synthetic reads.
 The [timing samples](results/day08-l4.json) include both starting positions
 and a separate CuPy run with the seed and start already on the GPU.
 
-## Day 9
+<a name="day-9"></a>
+
+## Day 9 · Updating connections on a circuit board
 
 The [circuit board](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-09)
 has 19,600 tiles. Local deductions reveal 17,149 traces. Connecting
@@ -611,7 +632,7 @@ all 19,036 traces takes seven rounds on the L4, including the final
 connectivity check. The number of unresolved tiles drops from
 **1,887 to 522, 153, 52, 21, 8 and finally 0**.
 
-### 1. Show how to cover a grid when CuPy reduces a cooperative launch
+### Covering the grid when CuPy launches fewer blocks
 
 The [local repair kernel](day09.py) synchronizes CUDA blocks after every
 pass over the board. The original board needed 27 passes in Part 1,
@@ -631,7 +652,7 @@ resident at once. Compare every tile with a CPU reference, including
 the final partial block. The warning could link to this example and
 suggest a grid-stride loop.
 
-### 2. Benchmark cuGraph on a growing set of connections
+### Adding connections to a cuGraph network
 
 In Part 2 the [cuGraph implementation](day09.py) builds a symmetric
 edge list from the confirmed links, creates an `SGGraph`, calls
@@ -654,14 +675,16 @@ Run `uv run benchmarks.py --day 9` to reproduce the example and
 synthetic boards. The [timing samples](results/day09-l4.json) include
 the number of local passes in each round.
 
-## Day 10 feedback
+<a name="day-10-feedback"></a>
+
+## Day 10 · Robot routes and shared commands
 
 On the [five maps](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10),
 each of the 26 robots can reach just one shelter. The challenge in Part 2
 is finding the shortest sequence of commands that gets every robot in a
 region to its shelter at the same time.
 
-### 1. Show how to recover when a CuPy search queue fills up
+### What happens when a CuPy search queue fills up?
 
 The second region has 12 robots with 17 possible positions each.
 Even one bit for each of the 17¹² combinations would require **66 TiB**.
@@ -677,7 +700,7 @@ starts with space for 256 states and a corridor that needs 300 commands.
 It forces a retry with both storage formats and checks the answer again
 with the input already on the device. A second case has no solution.
 
-### 2. Measure how cuGraph BFS handles long, narrow paths
+### Searching long, narrow paths with cuGraph
 
 Part 1 took **133.837 ms** with cuGraph and **0.336 ms** with CuPy.
 Both include transfers. The cuGraph version also builds the graph and
@@ -703,7 +726,7 @@ Run `uv run benchmarks.py --day 10` on a CUDA 13 host. The
 The [raw samples](results/day10-l4.json) include both source positions
 at five path lengths, with three warm-ups and 11 timed searches per case.
 
-### 3. Measure how long cuOpt takes to rule out a shorter route
+### How long does cuOpt take to rule out a shorter route?
 
 In the first public region, cuOpt found a valid 21-step route in **1.07 seconds**.
 With 20 steps it reached the **60-second limit**. An [independent search](tests/test_day10.py)
@@ -737,7 +760,9 @@ full-input timing chart.
 
 </details>
 
-## Day 11 feedback
+<a name="day-11-feedback"></a>
+
+## Day 11 · Counting possible starting values
 
 The [original program](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-11)
 runs 165 instructions in order. Part 1 updates one value. Part 2 counts
@@ -745,7 +770,7 @@ all starting values that reach 2026, including negative IDs. Numba won
 both parts on one program. The synthetic runs batch independent programs
 to show how much parallel work changes the result.
 
-### 1. Include a signed 64-bit reduction in the CuPy warp examples
+### Summing large signed integers in CuPy
 
 Part 2 has **213,349,098,628,744** matches. The [CuPy kernel](day11.py)
 keeps 172 signed changes in the count and sums them with
@@ -762,7 +787,7 @@ uses that offset in the last lane and compares the result with Python
 integers. The small input also catches a conversion to floating point
 that loses the final unit.
 
-### 2. Benchmark repeated conditional updates in cuDF
+### Updating selected rows repeatedly in cuDF
 
 The Part 1 column implementations compute a candidate value and keep it
 where a condition on the old value is true. Each step needs the previous
@@ -784,7 +809,9 @@ Run `uv run benchmarks.py --day 11` on a CUDA 13 host. The
 [raw samples](results/day11-l4.json) include the public example, six
 synthetic batch sizes and a separate run with programs already on the L4.
 
-## Day 12 feedback
+<a name="day-12-feedback"></a>
+
+## Day 12 · Reusing routes through a maze
 
 The [maze](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-12) has
 6,131,066,257,801 cells per side, but only 36 room types. Numba needed
@@ -793,7 +820,7 @@ route sums to the L4 brought the total to **1.886 ms**. The two
 experiments below separate the weighted graph search from the arithmetic
 that remains once we know the routes.
 
-### 1. Benchmark repeated weighted searches in cuGraph
+### Repeating cuGraph searches as distances change
 
 Our [weighted graph check](day12_graph.py) needs the distances from
 three different sources to selected destinations at each of nine
@@ -822,7 +849,7 @@ per source in one call. Measure traversal and reordering separately. Include a c
 that needs only the selected targets and no predecessors. Check source
 identity, unreachable doors and integer distances above 2²⁴.
 
-### 2. Show how to combine indexed reads and sums in CuPy
+### Looking up and summing route lengths in CuPy
 
 The [route solver](day12.py) looks up the length of every child route
 and sums each row. At 32,768 synthetic tables, the indexed array in
