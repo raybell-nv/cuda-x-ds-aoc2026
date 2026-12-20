@@ -1,0 +1,396 @@
+{
+  "environment": {
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "gpu": "NVIDIA L4",
+    "python": "3.12.16",
+    "pyarrow": "26.0.1",
+    "numpy": "2.4.6",
+    "duckdb": "2.0.1",
+    "threads": 4,
+    "sirius_backend": "sirius_cuda13",
+    "sirius_version": "1290c3ea84",
+    "sirius_loader": "e6a43ebcde",
+    "sirius_status": {
+      "driver_found": true,
+      "cuda_driver_version": "13.0",
+      "backend": "sirius_cuda13",
+      "backend_loaded": true,
+      "gpu_execution": true,
+      "fallback_reason": null
+    },
+    "enable_duckdb_fallback": false
+  },
+  "seed": 2026,
+  "repeats": 11,
+  "results": [
+    {
+      "case": "example",
+      "rows": 21,
+      "answer": 186276,
+      "parquet_sha256": "9c8db4108190104940351b06f5b8870a8400832c24fef71ba434b4ef5aaf8a8a",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 1.479903,
+        "sirius_gpu": 13.185172
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          1651930,
+          1542898,
+          1668743,
+          1549378,
+          1403131,
+          1361508,
+          1523519,
+          1397540,
+          1479903,
+          1429649,
+          1419870
+        ],
+        "sirius_gpu": [
+          13399946,
+          13351768,
+          13247454,
+          12973634,
+          12808362,
+          13102941,
+          12919515,
+          13256555,
+          13246028,
+          12999850,
+          13185172
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 1000,
+      "answer": 6,
+      "parquet_sha256": "b8e6413bd4a154ee428807fe0c9df3042bd9d36870040bc0710aebc908867e28",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 1.541687,
+        "sirius_gpu": 12.732137
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          1603926,
+          1617241,
+          1536868,
+          1457115,
+          1587289,
+          1473124,
+          1571271,
+          1541687,
+          1614361,
+          1454926,
+          1390680
+        ],
+        "sirius_gpu": [
+          12935699,
+          12834005,
+          12916704,
+          12508976,
+          12732137,
+          12560409,
+          12697605,
+          12463544,
+          12800404,
+          12571363,
+          12778410
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 10000,
+      "answer": 6,
+      "parquet_sha256": "c27431179dda3b92b424023f328fd165cab39f7190cf506809ab6d5465fd6031",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 1.565152,
+        "sirius_gpu": 12.949676
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          1544199,
+          1697161,
+          1651742,
+          1505813,
+          1673244,
+          1565152,
+          1671555,
+          1575707,
+          1492740,
+          1516129,
+          1514444
+        ],
+        "sirius_gpu": [
+          13028568,
+          13039428,
+          12880499,
+          12921024,
+          13472562,
+          12955733,
+          12947899,
+          12949676,
+          12680809,
+          12866802,
+          13005500
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 100000,
+      "answer": 6,
+      "parquet_sha256": "322ec8323e0777256416b430d7facdb9d65bf96b823d0262821fdc62d92cddd9",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 2.462843,
+        "sirius_gpu": 12.700965
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          3247544,
+          2625071,
+          2389840,
+          2949072,
+          2242726,
+          2685313,
+          2462843,
+          2267552,
+          2249859,
+          2201831,
+          2788804
+        ],
+        "sirius_gpu": [
+          12772014,
+          12712464,
+          12724918,
+          12688062,
+          12406096,
+          12455410,
+          12700965,
+          12655751,
+          12732253,
+          12444379,
+          12739510
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 1000000,
+      "answer": 6,
+      "parquet_sha256": "4ab0eb650568231816bd29feeebf32a28ddc85f6c2e52f7f09cbcac57924269d",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 10.772044,
+        "sirius_gpu": 12.849847
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          15751419,
+          14542646,
+          14767626,
+          10396958,
+          10116885,
+          10382973,
+          10772044,
+          14724714,
+          10728334,
+          10988266,
+          10035553
+        ],
+        "sirius_gpu": [
+          12864943,
+          12849847,
+          13071323,
+          13155973,
+          12605018,
+          12555558,
+          13042333,
+          12971921,
+          12809332,
+          12466385,
+          12568068
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 3000000,
+      "answer": 6,
+      "parquet_sha256": "8dd68908a9e93b701f6d456648322a30833f6732de11d9037240c7123fa7a18a",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 20.318754,
+        "sirius_gpu": 13.043369
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          18841917,
+          21445492,
+          20476993,
+          16627564,
+          17257323,
+          16450731,
+          18012886,
+          20318754,
+          23480230,
+          25429570,
+          21471279
+        ],
+        "sirius_gpu": [
+          18997741,
+          15349635,
+          13109123,
+          12831681,
+          13014276,
+          13044347,
+          12702896,
+          12798331,
+          12664420,
+          13043369,
+          13107463
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 10000000,
+      "answer": 6,
+      "parquet_sha256": "947906f413863dfd830d2e2dcb5ffc43810dcc2809ea5409df6580232f74d2d4",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 46.494127,
+        "sirius_gpu": 19.186538
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          52215100,
+          51372833,
+          46336584,
+          46253362,
+          44171510,
+          46506502,
+          47536771,
+          45392542,
+          46494127,
+          52389614,
+          45280617
+        ],
+        "sirius_gpu": [
+          19792499,
+          19763462,
+          19798769,
+          19175177,
+          19235803,
+          18720646,
+          19067758,
+          18975548,
+          19230480,
+          18943653,
+          19186538
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 30000000,
+      "answer": 6,
+      "parquet_sha256": "17c6c68b1badad57adb748e5d0c8b176a5d185ee0b53d7b89dbf5f3f3a958130",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 127.583125,
+        "sirius_gpu": 41.182672
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          134404640,
+          120543866,
+          124461388,
+          128822162,
+          127583125,
+          125552026,
+          125885933,
+          131859131,
+          124833119,
+          128780718,
+          156585470
+        ],
+        "sirius_gpu": [
+          42401323,
+          40957348,
+          41163736,
+          41182672,
+          43877185,
+          41558895,
+          43645567,
+          40940112,
+          41146977,
+          41088230,
+          43110344
+        ]
+      }
+    },
+    {
+      "case": "synthetic",
+      "rows": 100000000,
+      "answer": 6,
+      "parquet_sha256": "3a364b51ba8b0e4a48630d0a7d4aad70e0b1f5147d6e2c8db55babb99a75e55a",
+      "verification": {
+        "sirius_gpu_probe_completions": 1
+      },
+      "median_ms": {
+        "duckdb_cpu": 404.032329,
+        "sirius_gpu": 116.043615
+      },
+      "samples_ns": {
+        "duckdb_cpu": [
+          401289781,
+          399057326,
+          407378221,
+          398932840,
+          408510776,
+          401687539,
+          401353595,
+          404032329,
+          412685924,
+          407385379,
+          451818970
+        ],
+        "sirius_gpu": [
+          116449887,
+          115699414,
+          116337247,
+          116080177,
+          116043615,
+          114629966,
+          115771567,
+          114585318,
+          115170614,
+          117008248,
+          116616771
+        ]
+      }
+    }
+  ]
+}

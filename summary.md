@@ -1,5 +1,13 @@
 # Advent of Code 2026 with CUDA-X for Data Science
 
+**When do CUDA-X libraries take over?** [The scaling
+study](README.md#where-cuda-x-libraries-take-over) grows each puzzle until
+the GPU wins. Parquet queries won first and by the most: the fastest GPU
+engine beat the fastest CPU engine by 26× on 100 million Day 1 IDs and
+33× on five million Day 4 symbols. Solvers built only from CuPy, cuDF and
+cuGraph calls beat four-thread Numba on 11 of 23 parts, by up to 9.42×
+on Day 5, Part 2. The rest stayed behind within the tested sizes.
+
 **Moving a data processing pipeline to the GPU?** [Compare the same Parquet
 queries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing)
 in pandas, cuDF, cudf.pandas, Polars and DuckDB with Sirius. The original

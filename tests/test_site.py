@@ -149,6 +149,25 @@ class TestSite(unittest.TestCase):
                 )
         self.assertEqual(published, expected)
 
+    def test_crossover_tables(self):
+        import sys
+
+        sys.path.insert(0, str(DOCS.parent))
+        import crossover
+
+        folder = DOCS.parent / "results/crossover"
+        tables = {
+            "solvers": crossover.analyse(folder),
+            "queries": crossover.pipeline(folder),
+        }
+        saved = json.loads((DOCS.parent / "results/crossover.json").read_text())
+        for key, rows in tables.items():
+            with self.subTest(table=key):
+                self.assertEqual(saved[key], json.loads(json.dumps(rows)))
+                section = self.page.html.split(f"<!-- Begin crossover {key} -->")[1]
+                section = section.split(f"<!-- End crossover {key} -->")[0]
+                self.assertEqual(section.strip(), crossover.html(rows, key))
+
     def test_allocator_controls(self):
         root = DOCS.parent / "results"
         main = json.loads((root / "data-processing-l4.json").read_text())

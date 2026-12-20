@@ -1,0 +1,3416 @@
+{
+  "solvers": [
+    {
+      "day": 1,
+      "part": 1,
+      "axis": "IDs",
+      "sizes": [
+        1000,
+        10000,
+        100000,
+        1000000,
+        3000000,
+        10000000,
+        30000000,
+        100000000
+      ],
+      "library_wins_from": 3000000,
+      "library_10x_from": null,
+      "largest": 100000000,
+      "speedup_at_largest": 1.63,
+      "resident_speedup_at_largest": 18.46,
+      "points": [
+        {
+          "size": 1000,
+          "cpu": {
+            "method": "numpy",
+            "us": 6.351
+          },
+          "library": {
+            "method": "cupy",
+            "us": 1048.885
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 939.089
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.035,
+            "cupy/numpy": 0.006
+          }
+        },
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "numpy",
+            "us": 19.93
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 1064.915
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 942.943
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.045,
+            "cupy/numpy": 0.019
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "numpy",
+            "us": 156.124
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 1121.187
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 955.446
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.138,
+            "cupy/numpy": 0.133
+          }
+        },
+        {
+          "size": 1000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 1489.586
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 1599.776
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 962.727
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.739,
+            "cupy/numpy": 0.487
+          }
+        },
+        {
+          "size": 3000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 4543.102
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 3141.286
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 962.178
+          },
+          "like_for_like": {
+            "cudf/pandas": 1.352,
+            "cupy/numpy": 0.62
+          }
+        },
+        {
+          "size": 10000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 19948.834
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 10556.839
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 1577.64
+          },
+          "like_for_like": {
+            "cudf/pandas": 1.972,
+            "cupy/numpy": 0.854
+          }
+        },
+        {
+          "size": 30000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 60176.577
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 30746.66
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 3708.638
+          },
+          "like_for_like": {
+            "cudf/pandas": 2.316,
+            "cupy/numpy": 0.882
+          }
+        },
+        {
+          "size": 100000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 198677.405
+          },
+          "library": {
+            "method": "cupy_packed",
+            "us": 121675.849
+          },
+          "resident": {
+            "method": "cupy_resident",
+            "us": 10761.967
+          },
+          "like_for_like": {
+            "cudf/pandas": 2.426,
+            "cupy/numpy": 0.882
+          }
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "part": 1,
+      "axis": "instructions",
+      "sizes": [
+        1000,
+        10000,
+        100000,
+        1000000,
+        3000000,
+        10000000,
+        30000000,
+        100000000
+      ],
+      "library_wins_from": 100000000,
+      "library_10x_from": null,
+      "largest": 100000000,
+      "speedup_at_largest": 1.36,
+      "resident_speedup_at_largest": 5.39,
+      "points": [
+        {
+          "size": 1000,
+          "cpu": {
+            "method": "numpy_pinned",
+            "us": 2.651
+          },
+          "library": {
+            "method": "cupy",
+            "us": 293.714
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 19.13
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2350.095
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.063,
+            "cupy/numpy": 0.009
+          }
+        },
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "numpy",
+            "us": 3.881
+          },
+          "library": {
+            "method": "cupy",
+            "us": 285.192
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 22.254
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2383.163
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.064,
+            "cupy/numpy": 0.014
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "numpy_pinned",
+            "us": 14.265
+          },
+          "library": {
+            "method": "cupy",
+            "us": 285.999
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 29.632
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2393.484
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.099,
+            "cupy/numpy": 0.05
+          }
+        },
+        {
+          "size": 1000000,
+          "cpu": {
+            "method": "numpy_pinned",
+            "us": 146.621
+          },
+          "library": {
+            "method": "cupy",
+            "us": 616.968
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 112.292
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2629.867
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.319,
+            "cupy/numpy": 0.24
+          }
+        },
+        {
+          "size": 3000000,
+          "cpu": {
+            "method": "numpy_pinned",
+            "us": 474.19
+          },
+          "library": {
+            "method": "cupy",
+            "us": 1064.121
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 268.323
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2976.351
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.672,
+            "cupy/numpy": 0.448
+          }
+        },
+        {
+          "size": 10000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 1566.749
+          },
+          "library": {
+            "method": "cupy",
+            "us": 3444.037
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 857.906
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 3096.834
+          },
+          "like_for_like": {
+            "cudf/pandas": 1.784,
+            "cupy/numpy": 0.455
+          }
+        },
+        {
+          "size": 30000000,
+          "cpu": {
+            "method": "numpy_pinned",
+            "us": 6818.836
+          },
+          "library": {
+            "method": "cupy",
+            "us": 9783.048
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 2525.181
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 4147.053
+          },
+          "like_for_like": {
+            "cudf/pandas": 3.822,
+            "cupy/numpy": 0.711
+          }
+        },
+        {
+          "size": 100000000,
+          "cpu": {
+            "method": "numpy",
+            "us": 44132.293
+          },
+          "library": {
+            "method": "cudf",
+            "us": 32549.731
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 8609.872
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 8193.47
+          },
+          "like_for_like": {
+            "cudf/pandas": 4.537,
+            "cupy/numpy": 1.333
+          }
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "part": 2,
+      "axis": "instructions",
+      "sizes": [
+        1000,
+        10000,
+        100000,
+        1000000,
+        3000000,
+        10000000,
+        30000000,
+        100000000
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 100000000,
+      "speedup_at_largest": 0.0,
+      "resident_speedup_at_largest": 0.0,
+      "points": [
+        {
+          "size": 1000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.487
+          },
+          "library": {
+            "method": "cupy",
+            "us": 243.089
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 19.185
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2226.222
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.123,
+            "cupy/numpy": 0.018
+          }
+        },
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.484
+          },
+          "library": {
+            "method": "cupy",
+            "us": 270.259
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 21.111
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2286.806
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.141,
+            "cupy/numpy": 0.019
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.454
+          },
+          "library": {
+            "method": "cupy",
+            "us": 281.641
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 29.497
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2296.606
+          },
+          "like_for_like": {
+            "cudf/pandas": 0.291,
+            "cupy/numpy": 0.036
+          }
+        },
+        {
+          "size": 1000000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.454
+          },
+          "library": {
+            "method": "cupy",
+            "us": 609.358
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 111.451
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2560.234
+          },
+          "like_for_like": {
+            "cudf/pandas": 1.267,
+            "cupy/numpy": 0.2
+          }
+        },
+        {
+          "size": 3000000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.458
+          },
+          "library": {
+            "method": "cupy",
+            "us": 1049.923
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 276.484
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 2856.213
+          },
+          "like_for_like": {
+            "cudf/pandas": 2.91,
+            "cupy/numpy": 0.37
+          }
+        },
+        {
+          "size": 10000000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.522
+          },
+          "library": {
+            "method": "cupy",
+            "us": 3465.717
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 875.924
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 3085.994
+          },
+          "like_for_like": {
+            "cudf/pandas": 6.859,
+            "cupy/numpy": 0.38
+          }
+        },
+        {
+          "size": 30000000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.543
+          },
+          "library": {
+            "method": "cupy",
+            "us": 10027.253
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 2571.914
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 4109.034
+          },
+          "like_for_like": {
+            "cudf/pandas": 10.115,
+            "cupy/numpy": 0.61
+          }
+        },
+        {
+          "size": 100000000,
+          "cpu": {
+            "method": "bytes",
+            "us": 0.508
+          },
+          "library": {
+            "method": "cupy",
+            "us": 30662.569
+          },
+          "custom": {
+            "method": "cupy_fused_pinned",
+            "us": 8567.452
+          },
+          "resident": {
+            "method": "cudf_resident",
+            "us": 7778.398
+          },
+          "like_for_like": {
+            "cudf/pandas": 14.451,
+            "cupy/numpy": 1.284
+          }
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "part": 1,
+      "axis": "grid side",
+      "sizes": [
+        32,
+        64,
+        128,
+        256,
+        512,
+        1024
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 1024,
+      "speedup_at_largest": 0.1,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 32,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 1.222
+          },
+          "library": {
+            "method": "cupy",
+            "us": 3415.008
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 16.363
+          },
+          "like_for_like": {
+            "cupy/numpy": 0.06
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 8.537
+          },
+          "library": {
+            "method": "cupy",
+            "us": 6983.423
+          },
+          "custom": {
+            "method": "cupy_device_pack",
+            "us": 19.385
+          },
+          "like_for_like": {
+            "cupy/numpy": 0.07
+          }
+        },
+        {
+          "size": 128,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 33.242
+          },
+          "library": {
+            "method": "cupy",
+            "us": 14139.202
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 26.35
+          },
+          "like_for_like": {
+            "cupy/numpy": 0.091
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 238.677
+          },
+          "library": {
+            "method": "cupy",
+            "us": 27851.347
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 33.251
+          },
+          "like_for_like": {
+            "cupy/numpy": 0.159
+          }
+        },
+        {
+          "size": 512,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 1490.129
+          },
+          "library": {
+            "method": "cupy",
+            "us": 56626.203
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 72.061
+          },
+          "like_for_like": {
+            "cupy/numpy": 0.399
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 11248.59
+          },
+          "library": {
+            "method": "cupy",
+            "us": 116355.73
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 317.039
+          },
+          "like_for_like": {
+            "cupy/numpy": 1.419
+          }
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "part": 2,
+      "axis": "grid side",
+      "sizes": [
+        32,
+        64,
+        128,
+        256
+      ],
+      "library_wins_from": 256,
+      "library_10x_from": null,
+      "largest": 256,
+      "speedup_at_largest": 1.39,
+      "resident_speedup_at_largest": 1.66,
+      "points": [
+        {
+          "size": 32,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 5.137
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 6786.239
+          },
+          "custom": {
+            "method": "cupy_device_pack",
+            "us": 22.001
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 8337.502
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_sparse",
+            "us": 111.031
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 6979.307
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 24.029
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 8422.264
+          }
+        },
+        {
+          "size": 128,
+          "cpu": {
+            "method": "numba_sparse_parallel",
+            "us": 1238.101
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 6818.48
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 34.328
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 6810.619
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_sparse_parallel",
+            "us": 11372.635
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8164.266
+          },
+          "custom": {
+            "method": "cupy_packed",
+            "us": 114.434
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 6855.375
+          }
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "part": 1,
+      "axis": "symbols",
+      "sizes": [
+        1000,
+        5000,
+        10000,
+        50000,
+        100000,
+        500000,
+        2000000,
+        5000000
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 5000000,
+      "speedup_at_largest": 0.91,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 1000,
+          "cpu": {
+            "method": "numba",
+            "us": 6.14
+          },
+          "library": {
+            "method": "cudf",
+            "us": 5904.322
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 23.109
+          }
+        },
+        {
+          "size": 5000,
+          "cpu": {
+            "method": "numba",
+            "us": 49.743
+          },
+          "library": {
+            "method": "cudf",
+            "us": 5824.53
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 40.291
+          }
+        },
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "numba",
+            "us": 111.16
+          },
+          "library": {
+            "method": "cudf",
+            "us": 5913.183
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 43.064
+          }
+        },
+        {
+          "size": 50000,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 491.243
+          },
+          "library": {
+            "method": "cudf",
+            "us": 5968.132
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 36.903
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 856.602
+          },
+          "library": {
+            "method": "cudf",
+            "us": 5910.973
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 51.003
+          }
+        },
+        {
+          "size": 500000,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 3797.02
+          },
+          "library": {
+            "method": "cudf",
+            "us": 6533.979
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 166.567
+          }
+        },
+        {
+          "size": 2000000,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 9717.935
+          },
+          "library": {
+            "method": "cudf",
+            "us": 10909.354
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 676.59
+          }
+        },
+        {
+          "size": 5000000,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 22916.858
+          },
+          "library": {
+            "method": "cudf",
+            "us": 25284.202
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1571.864
+          }
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "part": 2,
+      "axis": "symbols",
+      "sizes": [
+        1000,
+        5000,
+        10000,
+        50000,
+        100000,
+        500000,
+        2000000,
+        5000000
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 5000000,
+      "speedup_at_largest": 0.82,
+      "resident_speedup_at_largest": 0.85,
+      "points": [
+        {
+          "size": 1000,
+          "cpu": {
+            "method": "numba",
+            "us": 5.076
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3064.584
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 22.177
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 3040.028
+          }
+        },
+        {
+          "size": 5000,
+          "cpu": {
+            "method": "numba",
+            "us": 44.926
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3145.438
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 23.62
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 3084.724
+          }
+        },
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 70.746
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3179.035
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 25.382
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 3014.749
+          }
+        },
+        {
+          "size": 50000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 260.842
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3161.249
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 51.016
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 3050.881
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 786.081
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3138.952
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 78.653
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 4835.681
+          }
+        },
+        {
+          "size": 500000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 2647.97
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 3997.89
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 337.028
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 3782.119
+          }
+        },
+        {
+          "size": 2000000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 10958.616
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 11187.968
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1315.647
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 10860.878
+          }
+        },
+        {
+          "size": 5000000,
+          "cpu": {
+            "method": "numba_filtered",
+            "us": 32650.775
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 39817.915
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3367.908
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 38588.853
+          }
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "part": 1,
+      "axis": "keypads",
+      "sizes": [
+        4,
+        16,
+        64,
+        256,
+        1024,
+        4096,
+        16384,
+        65536,
+        262144
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 262144,
+      "speedup_at_largest": 0.88,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba",
+            "us": 5.655
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 10208.223
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 20.194
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba",
+            "us": 20.707
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 10638.216
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 20.327
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba",
+            "us": 93.695
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 10792.045
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 22.136
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 359.035
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 10884.015
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 38.694
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1099.74
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 11334.489
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 85.435
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 3174.802
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 11558.627
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 265.162
+          }
+        },
+        {
+          "size": 16384,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 11112.198
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 13221.336
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1030.621
+          }
+        },
+        {
+          "size": 65536,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 41610.935
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 44690.263
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 4079.638
+          }
+        },
+        {
+          "size": 262144,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 165507.315
+          },
+          "library": {
+            "method": "cudf",
+            "us": 188460.987
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 19062.711
+          }
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "part": 2,
+      "axis": "keypads",
+      "sizes": [
+        4,
+        16,
+        64,
+        256,
+        1024,
+        4096
+      ],
+      "library_wins_from": 64,
+      "library_10x_from": null,
+      "largest": 4096,
+      "speedup_at_largest": 9.42,
+      "resident_speedup_at_largest": 5.34,
+      "points": [
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1769.422
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 11865.039
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 152.096
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 4532.361
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 5142.723
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 13237.867
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 160.396
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 5479.895
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 16962.567
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 14094.868
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 170.904
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 6617.372
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 66764.612
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 18332.308
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 359.347
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 12888.422
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 269632.172
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 30233.794
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1047.293
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 47923.946
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1068550.503
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 113435.072
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 4357.674
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 200095.037
+          }
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "part": 1,
+      "axis": "grid side",
+      "sizes": [
+        9,
+        21,
+        81,
+        161,
+        321,
+        641
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 641,
+      "speedup_at_largest": 0.12,
+      "resident_speedup_at_largest": 0.13,
+      "points": [
+        {
+          "size": 9,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 3.202
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 6463.393
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 30.573
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 2744.11
+          }
+        },
+        {
+          "size": 21,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 5.786
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 5746.817
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 33.358
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 5089.76
+          }
+        },
+        {
+          "size": 81,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 68.822
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 19709.742
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 62.853
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 17305.114
+          }
+        },
+        {
+          "size": 161,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 300.218
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 34922.531
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 128.887
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 38297.915
+          }
+        },
+        {
+          "size": 321,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 1879.513
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 93047.729
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 409.83
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 66632.668
+          }
+        },
+        {
+          "size": 641,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 17597.856
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 152385.722
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1398.359
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 138088.317
+          }
+        }
+      ]
+    },
+    {
+      "day": 6,
+      "part": 2,
+      "axis": "grid side",
+      "sizes": [
+        9,
+        21,
+        81,
+        161,
+        321,
+        641
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 641,
+      "speedup_at_largest": 0.02,
+      "resident_speedup_at_largest": 0.02,
+      "points": [
+        {
+          "size": 9,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 6.346
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 9502.879
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 35.373
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 9931.658
+          }
+        },
+        {
+          "size": 21,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 10.58
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 21299.358
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 46.648
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 17799.943
+          }
+        },
+        {
+          "size": 81,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 80.227
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 67956.611
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 110.538
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 74907.444
+          }
+        },
+        {
+          "size": 161,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 340.344
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 159246.3
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 186.461
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 148407.057
+          }
+        },
+        {
+          "size": 321,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 2000.249
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 318845.138
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 500.048
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 300338.152
+          }
+        },
+        {
+          "size": 641,
+          "cpu": {
+            "method": "numba_walk",
+            "us": 10709.048
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 562073.406
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1700.993
+          },
+          "resident": {
+            "method": "cugraph_resident",
+            "us": 566726.082
+          }
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "part": 1,
+      "axis": "systems",
+      "sizes": [
+        4,
+        16,
+        64,
+        256,
+        1024
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 1024,
+      "speedup_at_largest": 0.1,
+      "resident_speedup_at_largest": 0.1,
+      "points": [
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba",
+            "us": 12.357
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 19067.601
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 33.068
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 19043.07
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba",
+            "us": 50.521
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 20865.046
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 42.445
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 21150.728
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 273.861
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 21625.707
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 67.158
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 21721.778
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1035.107
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 22575.927
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 180.641
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 21578.669
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 2372.149
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 24138.363
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 586.056
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 23312.453
+          }
+        }
+      ]
+    },
+    {
+      "day": 7,
+      "part": 2,
+      "axis": "systems",
+      "sizes": [
+        4,
+        16,
+        64,
+        256,
+        1024
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 1024,
+      "speedup_at_largest": 0.15,
+      "resident_speedup_at_largest": 0.16,
+      "points": [
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba",
+            "us": 82.83
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 45480.47
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 75.952
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 44602.41
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 330.178
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 48064.801
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 100.257
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 47419.16
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 946.095
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 48130.468
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 203.031
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 48387.332
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 2894.141
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 51729.933
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 655.844
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 51361.457
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 9481.405
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 63649.638
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3888.09
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 60818.526
+          }
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "part": 1,
+      "axis": "letters",
+      "sizes": [
+        128,
+        1024,
+        8192,
+        65536,
+        524288,
+        4194304,
+        33554432
+      ],
+      "library_wins_from": 4194304,
+      "library_10x_from": null,
+      "largest": 33554432,
+      "speedup_at_largest": 2.02,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 128,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 2.696
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 2906.338
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 19.006
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 4.636
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 2902.876
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 19.33
+          }
+        },
+        {
+          "size": 8192,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 19.698
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 2998.114
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 20.99
+          }
+        },
+        {
+          "size": 65536,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 129.733
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5728.476
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 49.548
+          }
+        },
+        {
+          "size": 524288,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 991.828
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5885.101
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 282.081
+          }
+        },
+        {
+          "size": 4194304,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 7741.989
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 7296.177
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 2168.377
+          }
+        },
+        {
+          "size": 33554432,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 79065.218
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 39124.095
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 18377.858
+          }
+        }
+      ]
+    },
+    {
+      "day": 8,
+      "part": 2,
+      "axis": "letters",
+      "sizes": [
+        128,
+        1024,
+        8192,
+        65536,
+        524288,
+        4194304,
+        33554432
+      ],
+      "library_wins_from": 33554432,
+      "library_10x_from": null,
+      "largest": 33554432,
+      "speedup_at_largest": 1.92,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 128,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 4.214
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8438.283
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 19.121
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 7.32
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8358.474
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 19.531
+          }
+        },
+        {
+          "size": 8192,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 23.734
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8262.006
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 20.923
+          }
+        },
+        {
+          "size": 65536,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 141.89
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8333.054
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 49.824
+          }
+        },
+        {
+          "size": 524288,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 974.542
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 8648.357
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 315.103
+          }
+        },
+        {
+          "size": 4194304,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 7586.09
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 9765.497
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 2410.325
+          }
+        },
+        {
+          "size": 33554432,
+          "cpu": {
+            "method": "numba_runs",
+            "us": 79510.435
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 41373.007
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 20245.139
+          }
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "part": 1,
+      "axis": "grid side",
+      "sizes": [
+        24,
+        48,
+        96,
+        192,
+        384,
+        768,
+        1536
+      ],
+      "library_wins_from": 768,
+      "library_10x_from": null,
+      "largest": 1536,
+      "speedup_at_largest": 6.24,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 24,
+          "cpu": {
+            "method": "numba",
+            "us": 94.264
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1655.876
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 89.921
+          }
+        },
+        {
+          "size": 48,
+          "cpu": {
+            "method": "numba",
+            "us": 376.433
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1718.198
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 88.896
+          }
+        },
+        {
+          "size": 96,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 572.797
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1714.468
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 91.623
+          }
+        },
+        {
+          "size": 192,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 835.613
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1741.224
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 97.76
+          }
+        },
+        {
+          "size": 384,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1626.288
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1749.556
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 143.506
+          }
+        },
+        {
+          "size": 768,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 4258.525
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 1837.228
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 284.603
+          }
+        },
+        {
+          "size": 1536,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 13244.809
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 2122.524
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 791.525
+          }
+        }
+      ]
+    },
+    {
+      "day": 9,
+      "part": 2,
+      "axis": "grid side",
+      "sizes": [
+        24,
+        48,
+        96,
+        192,
+        384,
+        768,
+        1536
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 1536,
+      "speedup_at_largest": 0.77,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 24,
+          "cpu": {
+            "method": "numba",
+            "us": 112.868
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 7243.226
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 326.364
+          }
+        },
+        {
+          "size": 48,
+          "cpu": {
+            "method": "numba",
+            "us": 475.517
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 13128.721
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 677.769
+          }
+        },
+        {
+          "size": 96,
+          "cpu": {
+            "method": "numba",
+            "us": 1838.114
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 26678.682
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1417.774
+          }
+        },
+        {
+          "size": 192,
+          "cpu": {
+            "method": "numba",
+            "us": 7349.697
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 50818.995
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3212.127
+          }
+        },
+        {
+          "size": 384,
+          "cpu": {
+            "method": "numba",
+            "us": 29496.477
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 97820.431
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 10809.136
+          }
+        },
+        {
+          "size": 768,
+          "cpu": {
+            "method": "numba",
+            "us": 118657.999
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 205673.414
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 58316.627
+          }
+        },
+        {
+          "size": 1536,
+          "cpu": {
+            "method": "numba",
+            "us": 481579.91
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 624764.944
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 396464.836
+          }
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "part": 1,
+      "axis": "regions",
+      "sizes": [
+        1,
+        4,
+        16,
+        64,
+        256,
+        1024,
+        4096,
+        16384
+      ],
+      "library_wins_from": 16384,
+      "library_10x_from": null,
+      "largest": 16384,
+      "speedup_at_largest": 1.17,
+      "resident_speedup_at_largest": 1.29,
+      "points": [
+        {
+          "size": 1,
+          "cpu": {
+            "method": "numba",
+            "us": 15.274
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 4734.788
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 77.738
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 4549.149
+          }
+        },
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba",
+            "us": 18.142
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5080.508
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 74.935
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 4911.402
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba",
+            "us": 26.249
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5296.169
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 82.375
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 5041.604
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba",
+            "us": 68.417
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5417.115
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 104.883
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 5071.892
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba",
+            "us": 259.338
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5312.722
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 184.531
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 5202.84
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba",
+            "us": 1145.252
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 5768.525
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 620.525
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 5353.95
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba",
+            "us": 5721.318
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 7737.893
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3300.683
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 7209.951
+          }
+        },
+        {
+          "size": 16384,
+          "cpu": {
+            "method": "numba",
+            "us": 41941.199
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 35855.06
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 31421.212
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 32444.001
+          }
+        }
+      ]
+    },
+    {
+      "day": 10,
+      "part": 2,
+      "axis": "regions",
+      "sizes": [
+        1,
+        4,
+        16,
+        64,
+        256,
+        1024,
+        4096,
+        16384
+      ],
+      "library_wins_from": 4096,
+      "library_10x_from": null,
+      "largest": 16384,
+      "speedup_at_largest": 1.66,
+      "resident_speedup_at_largest": 1.68,
+      "points": [
+        {
+          "size": 1,
+          "cpu": {
+            "method": "numba",
+            "us": 91.077
+          },
+          "library": {
+            "method": "cugraph",
+            "us": 47086.708
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 107.75
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 47329.105
+          }
+        },
+        {
+          "size": 4,
+          "cpu": {
+            "method": "numba",
+            "us": 68.1
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 42901.42
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 110.546
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 43288.27
+          }
+        },
+        {
+          "size": 16,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 581.56
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 55927.489
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 121.273
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 55023.92
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_bounded",
+            "us": 1813.132
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 57151.345
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 152.308
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 56877.109
+          }
+        },
+        {
+          "size": 256,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 5887.064
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 57469.39
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 236.895
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 57236.495
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 19517.456
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 58897.302
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 693.74
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 58651.243
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 72963.709
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 65002.499
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3217.192
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 63697.843
+          }
+        },
+        {
+          "size": 16384,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 302431.931
+          },
+          "library": {
+            "method": "cupy_lib",
+            "us": 182339.808
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 26570.582
+          },
+          "resident": {
+            "method": "cupy_lib_resident",
+            "us": 179495.057
+          }
+        }
+      ]
+    },
+    {
+      "day": 11,
+      "part": 1,
+      "axis": "programs",
+      "sizes": [
+        1,
+        8,
+        64,
+        512,
+        4096,
+        32768
+      ],
+      "library_wins_from": null,
+      "library_10x_from": null,
+      "largest": 32768,
+      "speedup_at_largest": 0.17,
+      "resident_speedup_at_largest": 0.31,
+      "points": [
+        {
+          "size": 1,
+          "cpu": {
+            "method": "numba",
+            "us": 1.611
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 18453.226
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 39.493
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18576.956
+          }
+        },
+        {
+          "size": 8,
+          "cpu": {
+            "method": "numba",
+            "us": 2.751
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 18611.41
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 41.68
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18614.186
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba",
+            "us": 16.628
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 18674.444
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 70.546
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18507.751
+          }
+        },
+        {
+          "size": 512,
+          "cpu": {
+            "method": "numba",
+            "us": 177.405
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 18926.191
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 327.556
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18980.376
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 921.216
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 20247.221
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1775.62
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18717.864
+          }
+        },
+        {
+          "size": 32768,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 5679.428
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 32779.952
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 14729.273
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 18559.013
+          }
+        }
+      ]
+    },
+    {
+      "day": 11,
+      "part": 2,
+      "axis": "programs",
+      "sizes": [
+        1,
+        8,
+        64,
+        512,
+        4096,
+        32768
+      ],
+      "library_wins_from": 32768,
+      "library_10x_from": null,
+      "largest": 32768,
+      "speedup_at_largest": 2.19,
+      "resident_speedup_at_largest": 4.18,
+      "points": [
+        {
+          "size": 1,
+          "cpu": {
+            "method": "numba",
+            "us": 6.384
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 13941.854
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 58.294
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 13978.157
+          }
+        },
+        {
+          "size": 8,
+          "cpu": {
+            "method": "numba",
+            "us": 38.145
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 13731.989
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 60.794
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 13527.169
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 346.439
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 13921.506
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 87.052
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 13773.468
+          }
+        },
+        {
+          "size": 512,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1551.553
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 13935.419
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 354.434
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 13590.901
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 8702.255
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 15090.879
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 1856.193
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 13877.993
+          }
+        },
+        {
+          "size": 32768,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 66091.149
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 30174.217
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 15113.062
+          },
+          "resident": {
+            "method": "cupy_columns_resident",
+            "us": 15799.825
+          }
+        }
+      ]
+    },
+    {
+      "day": 12,
+      "part": 1,
+      "axis": "tables",
+      "sizes": [
+        1,
+        8,
+        64,
+        512,
+        4096,
+        32768
+      ],
+      "library_wins_from": 64,
+      "library_10x_from": null,
+      "largest": 32768,
+      "speedup_at_largest": 2.76,
+      "resident_speedup_at_largest": null,
+      "points": [
+        {
+          "size": 1,
+          "cpu": {
+            "method": "numba",
+            "us": 60.002
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 1788.44
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 69.544
+          }
+        },
+        {
+          "size": 8,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 357.381
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 1813.008
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 76.198
+          }
+        },
+        {
+          "size": 64,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 1997.152
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 1901.903
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 125.879
+          }
+        },
+        {
+          "size": 512,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 10272.188
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 2365.741
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 532.38
+          }
+        },
+        {
+          "size": 4096,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 78238.449
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 28437.26
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 3597.768
+          }
+        },
+        {
+          "size": 32768,
+          "cpu": {
+            "method": "numba_parallel",
+            "us": 615538.798
+          },
+          "library": {
+            "method": "cupy_columns",
+            "us": 222861.958
+          },
+          "custom": {
+            "method": "cupy",
+            "us": 29443.755
+          }
+        }
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "day": 1,
+      "part": 1,
+      "axis": "IDs, 100 keys",
+      "sizes": [
+        100000,
+        1000000,
+        10000000,
+        100000000
+      ],
+      "library_wins_from": 10000000,
+      "library_10x_from": null,
+      "largest": 100000000,
+      "speedup_at_largest": 3.52,
+      "points": [
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 2327.123
+          },
+          "library": {
+            "method": "cudf",
+            "us": 9117.09
+          }
+        },
+        {
+          "size": 1000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 10505.633
+          },
+          "library": {
+            "method": "cudf",
+            "us": 12505.815
+          }
+        },
+        {
+          "size": 10000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 45338.347
+          },
+          "library": {
+            "method": "sirius",
+            "us": 18249.5
+          }
+        },
+        {
+          "size": 100000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 408231.084
+          },
+          "library": {
+            "method": "sirius",
+            "us": 116074.082
+          }
+        }
+      ]
+    },
+    {
+      "day": 1,
+      "part": 1,
+      "axis": "IDs, many keys",
+      "sizes": [
+        1000000,
+        10000000,
+        100000000
+      ],
+      "library_wins_from": 1000000,
+      "library_10x_from": 10000000,
+      "largest": 100000000,
+      "speedup_at_largest": 25.93,
+      "points": [
+        {
+          "size": 1000000,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 22959.549
+          },
+          "library": {
+            "method": "sirius",
+            "us": 14234.803
+          }
+        },
+        {
+          "size": 10000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 307303.518
+          },
+          "library": {
+            "method": "sirius",
+            "us": 23625.327
+          }
+        },
+        {
+          "size": 100000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 3458249.794
+          },
+          "library": {
+            "method": "polars_gpu",
+            "us": 133376.439
+          }
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "part": 1,
+      "axis": "symbols",
+      "sizes": [
+        10000,
+        50000,
+        100000,
+        500000,
+        2000000,
+        5000000
+      ],
+      "library_wins_from": 50000,
+      "library_10x_from": 500000,
+      "largest": 5000000,
+      "speedup_at_largest": 33.06,
+      "points": [
+        {
+          "size": 10000,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 8488.882
+          },
+          "library": {
+            "method": "sirius",
+            "us": 18644.158
+          }
+        },
+        {
+          "size": 50000,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 38002.298
+          },
+          "library": {
+            "method": "sirius",
+            "us": 19866.735
+          }
+        },
+        {
+          "size": 100000,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 65821.87
+          },
+          "library": {
+            "method": "sirius",
+            "us": 19934.484
+          }
+        },
+        {
+          "size": 500000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 397954.966
+          },
+          "library": {
+            "method": "sirius",
+            "us": 25605.879
+          }
+        },
+        {
+          "size": 2000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 1482970.197
+          },
+          "library": {
+            "method": "sirius",
+            "us": 48909.849
+          }
+        },
+        {
+          "size": 5000000,
+          "cpu": {
+            "method": "duckdb",
+            "us": 3780051.481
+          },
+          "library": {
+            "method": "sirius",
+            "us": 114345.976
+          }
+        }
+      ]
+    },
+    {
+      "day": 5,
+      "part": 1,
+      "axis": "keypads",
+      "sizes": [
+        10,
+        100,
+        1024,
+        10240,
+        40960
+      ],
+      "library_wins_from": 1024,
+      "library_10x_from": null,
+      "largest": 40960,
+      "speedup_at_largest": 7.45,
+      "points": [
+        {
+          "size": 10,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 1496.016
+          },
+          "library": {
+            "method": "cudf",
+            "us": 3571.5
+          }
+        },
+        {
+          "size": 100,
+          "cpu": {
+            "method": "duckdb",
+            "us": 3775.66
+          },
+          "library": {
+            "method": "cudf",
+            "us": 4296.742
+          }
+        },
+        {
+          "size": 1024,
+          "cpu": {
+            "method": "polars_cpu",
+            "us": 28582.205
+          },
+          "library": {
+            "method": "cudf",
+            "us": 8785.679
+          }
+        },
+        {
+          "size": 10240,
+          "cpu": {
+            "method": "duckdb",
+            "us": 130281.374
+          },
+          "library": {
+            "method": "sirius",
+            "us": 23407.123
+          }
+        },
+        {
+          "size": 40960,
+          "cpu": {
+            "method": "duckdb",
+            "us": 517735.151
+          },
+          "library": {
+            "method": "sirius",
+            "us": 69470.481
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -629,6 +629,7 @@
     </header>
     <nav class="sections" aria-label="Report sections">
       <a href="#top" aria-current="location"><span class="wide">Overview</span><span class="narrow">Top</span></a>
+      <a href="#crossover"><span class="wide">Scaling</span><span class="narrow">Scale</span></a>
       <a href="#day-01">Day 1</a>
       <a href="#day-02"><span class="day-prefix">Day </span>2</a>
       <a href="#day-03"><span class="day-prefix">Day </span>3</a>
@@ -646,6 +647,64 @@
       <a href="#run">Run<span class="wide"> benchmarks</span></a>
     </nav>
     <main>
+      <section id="crossover" aria-labelledby="crossover-title">
+        <h2 id="crossover-title">When do CUDA-X libraries take over?</h2>
+        <p><strong>Parquet query pipelines win first and by the most.</strong> On the same files,
+        the fastest GPU engine beat the fastest CPU engine by up to <strong>33×</strong>, and stayed ahead
+        from one million Day 1 IDs and 50,000 Day 4 symbols. <strong>Puzzle solvers built only from
+        library calls</strong> (CuPy array functions, cuDF and cuGraph, with no hand-written CUDA) beat the
+        fastest CPU method, usually four-thread Numba, on 11 of 23 parts by 1.17–9.42×. Each row gives the
+        smallest tested size from which the GPU stays ahead at every larger size. GPU times include the upload.</p>
+        <h3>Parquet queries · fastest GPU engine against the fastest CPU engine</h3>
+        <!-- Begin crossover queries -->
+<table aria-label="GPU query engines against the fastest CPU engine">
+  <thead><tr><th scope="col">Puzzle</th><th scope="col">Size axis</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">At the largest size</th><th scope="col">Speedup</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, 100 keys</td><td data-label="GPU wins from">10,000,000</td><td data-label="10× from">not reached</td><td data-label="At 100,000,000">100,000,000: DuckDB 408.23 ms → DuckDB with Sirius 116.07 ms</td><td data-label="Speedup"><b>3.52×</b></td></tr>
+    <tr><th scope="row"><a href="#day-01">Day 1</a></th><td>IDs, many keys</td><td data-label="GPU wins from">1,000,000</td><td data-label="10× from">10,000,000</td><td data-label="At 100,000,000">100,000,000: DuckDB 3,458.25 ms → Polars GPU 133.38 ms</td><td data-label="Speedup"><b>25.93×</b></td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a></th><td>symbols</td><td data-label="GPU wins from">50,000</td><td data-label="10× from">500,000</td><td data-label="At 5,000,000">5,000,000: DuckDB 3,780.05 ms → DuckDB with Sirius 114.35 ms</td><td data-label="Speedup"><b>33.06×</b></td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a></th><td>keypads</td><td data-label="GPU wins from">1,024</td><td data-label="10× from">not reached</td><td data-label="At 40,960">40,960: DuckDB 517.74 ms → DuckDB with Sirius 69.47 ms</td><td data-label="Speedup"><b>7.45×</b></td></tr>
+  </tbody>
+</table>
+<!-- End crossover queries -->
+        <h3>Puzzle solvers · library code against the fastest CPU method, including Numba</h3>
+        <!-- Begin crossover solvers -->
+<table aria-label="Library solvers against the fastest CPU method">
+  <thead><tr><th scope="col">Puzzle</th><th scope="col">Size axis</th><th scope="col">GPU wins from</th><th scope="col">10× from</th><th scope="col">At the largest size</th><th scope="col">Speedup</th><th scope="col">Input already on GPU</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="#day-01">Day 1</a>, Part 1</th><td>IDs</td><td data-label="GPU wins from">3,000,000</td><td data-label="10× from">not reached</td><td data-label="At 100,000,000">100,000,000: NumPy 198.68 ms → CuPy, packed upload 121.68 ms</td><td data-label="Speedup"><b>1.63×</b></td><td data-label="Input already on GPU">18.46×</td></tr>
+    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 1</th><td>instructions</td><td data-label="GPU wins from">100,000,000</td><td data-label="10× from">not reached</td><td data-label="At 100,000,000">100,000,000: NumPy 44.13 ms → cuDF 32.55 ms</td><td data-label="Speedup"><b>1.36×</b></td><td data-label="Input already on GPU">5.39×</td></tr>
+    <tr><th scope="row"><a href="#day-02">Day 2</a>, Part 2</th><td>instructions</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 100,000,000">100,000,000: Python byte search 0.00 ms → CuPy 30.66 ms</td><td data-label="Speedup"><b>0.00×</b></td><td data-label="Input already on GPU">0.00×</td></tr>
+    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 1,024">1,024: Numba, sparse 11.25 ms → CuPy 116.36 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-03">Day 3</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">256</td><td data-label="10× from">not reached</td><td data-label="At 256">256: Numba, sparse, 4 threads 11.37 ms → CuPy 8.16 ms</td><td data-label="Speedup"><b>1.39×</b></td><td data-label="Input already on GPU">1.66×</td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 1</th><td>symbols</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 5,000,000">5,000,000: Numba, 4 threads 22.92 ms → cuDF 25.28 ms</td><td data-label="Speedup"><b>0.91×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-04">Day 4</a>, Part 2</th><td>symbols</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 5,000,000">5,000,000: Numba, filtered 32.65 ms → CuPy 39.82 ms</td><td data-label="Speedup"><b>0.82×</b></td><td data-label="Input already on GPU">0.85×</td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 1</th><td>keypads</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 262,144">262,144: Numba, 4 threads 165.51 ms → cuDF 188.46 ms</td><td data-label="Speedup"><b>0.88×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-05">Day 5</a>, Part 2</th><td>keypads</td><td data-label="GPU wins from">64</td><td data-label="10× from">not reached</td><td data-label="At 4,096">4,096: Numba, 4 threads 1,068.55 ms → CuPy 113.44 ms</td><td data-label="Speedup"><b>9.42×</b></td><td data-label="Input already on GPU">5.34×</td></tr>
+    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 641">641: Numba walk 17.60 ms → cuGraph 152.39 ms</td><td data-label="Speedup"><b>0.12×</b></td><td data-label="Input already on GPU">0.13×</td></tr>
+    <tr><th scope="row"><a href="#day-06">Day 6</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 641">641: Numba walk 10.71 ms → cuGraph 562.07 ms</td><td data-label="Speedup"><b>0.02×</b></td><td data-label="Input already on GPU">0.02×</td></tr>
+    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 1</th><td>systems</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 1,024">1,024: Numba, 4 threads 2.37 ms → CuPy 24.14 ms</td><td data-label="Speedup"><b>0.10×</b></td><td data-label="Input already on GPU">0.10×</td></tr>
+    <tr><th scope="row"><a href="#day-07">Day 7</a>, Part 2</th><td>systems</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 1,024">1,024: Numba, 4 threads 9.48 ms → CuPy 63.65 ms</td><td data-label="Speedup"><b>0.15×</b></td><td data-label="Input already on GPU">0.16×</td></tr>
+    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 1</th><td>letters</td><td data-label="GPU wins from">4,194,304</td><td data-label="10× from">not reached</td><td data-label="At 33,554,432">33,554,432: Numba runs 79.07 ms → CuPy 39.12 ms</td><td data-label="Speedup"><b>2.02×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-08">Day 8</a>, Part 2</th><td>letters</td><td data-label="GPU wins from">33,554,432</td><td data-label="10× from">not reached</td><td data-label="At 33,554,432">33,554,432: Numba runs 79.51 ms → CuPy 41.37 ms</td><td data-label="Speedup"><b>1.92×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 1</th><td>grid side</td><td data-label="GPU wins from">768</td><td data-label="10× from">not reached</td><td data-label="At 1,536">1,536: Numba, 4 threads 13.24 ms → CuPy 2.12 ms</td><td data-label="Speedup"><b>6.24×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-09">Day 9</a>, Part 2</th><td>grid side</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 1,536">1,536: Numba 481.58 ms → CuPy 624.76 ms</td><td data-label="Speedup"><b>0.77×</b></td><td data-label="Input already on GPU">–</td></tr>
+    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 1</th><td>regions</td><td data-label="GPU wins from">16,384</td><td data-label="10× from">not reached</td><td data-label="At 16,384">16,384: Numba 41.94 ms → CuPy 35.86 ms</td><td data-label="Speedup"><b>1.17×</b></td><td data-label="Input already on GPU">1.29×</td></tr>
+    <tr><th scope="row"><a href="#day-10">Day 10</a>, Part 2</th><td>regions</td><td data-label="GPU wins from">4,096</td><td data-label="10× from">not reached</td><td data-label="At 16,384">16,384: Numba, 4 threads 302.43 ms → CuPy 182.34 ms</td><td data-label="Speedup"><b>1.66×</b></td><td data-label="Input already on GPU">1.68×</td></tr>
+    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 1</th><td>programs</td><td data-label="GPU wins from">not reached</td><td data-label="10× from">not reached</td><td data-label="At 32,768">32,768: Numba, 4 threads 5.68 ms → CuPy columns 32.78 ms</td><td data-label="Speedup"><b>0.17×</b></td><td data-label="Input already on GPU">0.31×</td></tr>
+    <tr><th scope="row"><a href="#day-11">Day 11</a>, Part 2</th><td>programs</td><td data-label="GPU wins from">32,768</td><td data-label="10× from">not reached</td><td data-label="At 32,768">32,768: Numba, 4 threads 66.09 ms → CuPy columns 30.17 ms</td><td data-label="Speedup"><b>2.19×</b></td><td data-label="Input already on GPU">4.18×</td></tr>
+    <tr><th scope="row"><a href="#day-12">Day 12</a></th><td>tables</td><td data-label="GPU wins from">64</td><td data-label="10× from">not reached</td><td data-label="At 32,768">32,768: Numba, 4 threads 615.54 ms → CuPy columns 222.86 ms</td><td data-label="Speedup"><b>2.76×</b></td><td data-label="Input already on GPU">–</td></tr>
+  </tbody>
+</table>
+<!-- End crossover solvers -->
+        <p>The last column starts with the input already in GPU memory, as in a GPU pipeline. Library
+        methods pay a fixed cost of 2–25 ms per solve from many small launches, and a CPU solver that skips
+        work, such as Day 6's four-path walk, stays ahead at every size. Hand-written kernels remain faster
+        still and are compared in each day's section. Measured December 19, 2026 on NVIDIA L4 instances
+        with four-vCPU Intel Xeon hosts. <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/crossover.json">Crossover data</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results/crossover">Raw samples</a></p>
+      </section>
+
       <section id="overview" aria-labelledby="overview-title">
         <div class="overview-links">
           <h2 id="overview-title">All 12 days at a glance</h2>

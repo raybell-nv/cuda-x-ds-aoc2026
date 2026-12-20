@@ -1,16 +1,110 @@
 # cuda-x-ds-aoc2026
 
-How large does an Advent of Code input have to be before a GPU beats a CPU?
+How large does an Advent of Code input have to be before CUDA-X data
+science libraries beat a CPU?
+
+**Parquet query pipelines win first and by the most.** Reading the same
+files, the fastest GPU engine beat the fastest CPU engine by **26–33×**
+at the largest sizes tested: 100 million IDs with one million keys for
+Day 1, and five million barcode symbols for Day 4. The GPU took the lead
+from one million IDs and 50,000 symbols.
+
+**Puzzle solvers built only from library calls win on 11 of 23 parts**
+within the tested sizes, by 1.17–9.42×. These use CuPy array functions,
+cuDF and cuGraph, with no hand-written CUDA. They are compared with the
+fastest CPU method, usually four-thread Numba. The biggest win was Day 5,
+Part 2 (9.42× at 4,096 keypads). With the input already in GPU memory, as
+in a GPU pipeline, Day 1 reached 18.46× and Day 11, Part 2 reached 4.18×.
+Where a CPU solver avoids work entirely, such as Day 2's early-exit byte
+search or Day 6's four-path walk, no library path caught up.
+
+[Where CUDA-X libraries take over](#where-cuda-x-libraries-take-over) ·
+[Scaling chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#crossover) ·
+[Original inputs](#original-inputs) ·
+[Compare data processing libraries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
+[Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
+[Data processing feedback](feedback.md#data-processing-feedback)
+
+## Where CUDA-X libraries take over
+
+[Crossover data](results/crossover.json) · [Raw samples](results/crossover/) · [Analysis script](crossover.py)
+
+Each row gives the smallest tested size from which the GPU stays ahead at
+every larger size, the size from which it stays at least 10× ahead, and
+the medians at the largest size. GPU times include uploading the input
+and returning the answer. The last solver column starts with the input
+already in GPU memory. Rows that never win show where the GPU stops
+being worth it for that puzzle.
+
+**Parquet queries.** Fastest GPU engine (cuDF, cudf.pandas, Polars GPU or
+DuckDB with Sirius) against the fastest CPU engine (pandas, Polars or DuckDB).
+
+| Day | Part | Size axis | Library wins from | 10× from | Largest size | CPU → library at largest | Speedup |
+| --- | ---: | --- | ---: | ---: | ---: | --- | ---: |
+| 1 | 1 | IDs, 100 keys | 10,000,000 | not reached | 100,000,000 | duckdb 408.23 ms → sirius 116.07 ms | 3.52× |
+| 1 | 1 | IDs, many keys | 1,000,000 | 10,000,000 | 100,000,000 | duckdb 3,458.25 ms → polars_gpu 133.38 ms | 25.93× |
+| 4 | 1 | symbols | 50,000 | 500,000 | 5,000,000 | duckdb 3,780.05 ms → sirius 114.35 ms | 33.06× |
+| 5 | 1 | keypads | 1,024 | not reached | 40,960 | duckdb 517.74 ms → sirius 69.47 ms | 7.45× |
+
+**Puzzle solvers.** Fastest GPU method built only from CUDA-X library
+calls against the fastest CPU method, including Numba.
+
+| Day | Part | Size axis | Library wins from | 10× from | Largest size | CPU → library at largest | Speedup | Input already on GPU |
+| --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| 1 | 1 | IDs | 3,000,000 | not reached | 100,000,000 | numpy 198.68 ms → cupy_packed 121.68 ms | 1.63× | 18.46× |
+| 2 | 1 | instructions | 100,000,000 | not reached | 100,000,000 | numpy 44.13 ms → cudf 32.55 ms | 1.36× | 5.39× |
+| 2 | 2 | instructions | not reached | not reached | 100,000,000 | bytes 0.00 ms → cupy 30.66 ms | 0.00× | 0.00× |
+| 3 | 1 | grid side | not reached | not reached | 1,024 | numba_sparse 11.25 ms → cupy 116.36 ms | 0.10× | – |
+| 3 | 2 | grid side | 256 | not reached | 256 | numba_sparse_parallel 11.37 ms → cupy_lib 8.16 ms | 1.39× | 1.66× |
+| 4 | 1 | symbols | not reached | not reached | 5,000,000 | numba_parallel 22.92 ms → cudf 25.28 ms | 0.91× | – |
+| 4 | 2 | symbols | not reached | not reached | 5,000,000 | numba_filtered 32.65 ms → cupy_lib 39.82 ms | 0.82× | 0.85× |
+| 5 | 1 | keypads | not reached | not reached | 262,144 | numba_parallel 165.51 ms → cudf 188.46 ms | 0.88× | – |
+| 5 | 2 | keypads | 64 | not reached | 4,096 | numba_parallel 1,068.55 ms → cupy_lib 113.44 ms | 9.42× | 5.34× |
+| 6 | 1 | grid side | not reached | not reached | 641 | numba_walk 17.60 ms → cugraph 152.39 ms | 0.12× | 0.13× |
+| 6 | 2 | grid side | not reached | not reached | 641 | numba_walk 10.71 ms → cugraph 562.07 ms | 0.02× | 0.02× |
+| 7 | 1 | systems | not reached | not reached | 1,024 | numba_parallel 2.37 ms → cupy_lib 24.14 ms | 0.10× | 0.10× |
+| 7 | 2 | systems | not reached | not reached | 1,024 | numba_parallel 9.48 ms → cupy_lib 63.65 ms | 0.15× | 0.16× |
+| 8 | 1 | letters | 4,194,304 | not reached | 33,554,432 | numba_runs 79.07 ms → cupy_lib 39.12 ms | 2.02× | – |
+| 8 | 2 | letters | 33,554,432 | not reached | 33,554,432 | numba_runs 79.51 ms → cupy_lib 41.37 ms | 1.92× | – |
+| 9 | 1 | grid side | 768 | not reached | 1,536 | numba_parallel 13.24 ms → cupy_lib 2.12 ms | 6.24× | – |
+| 9 | 2 | grid side | not reached | not reached | 1,536 | numba 481.58 ms → cupy_lib 624.76 ms | 0.77× | – |
+| 10 | 1 | regions | 16,384 | not reached | 16,384 | numba 41.94 ms → cupy_lib 35.86 ms | 1.17× | 1.29× |
+| 10 | 2 | regions | 4,096 | not reached | 16,384 | numba_parallel 302.43 ms → cupy_lib 182.34 ms | 1.66× | 1.68× |
+| 11 | 1 | programs | not reached | not reached | 32,768 | numba_parallel 5.68 ms → cupy_columns 32.78 ms | 0.17× | 0.31× |
+| 11 | 2 | programs | 32,768 | not reached | 32,768 | numba_parallel 66.09 ms → cupy_columns 30.17 ms | 2.19× | 4.18× |
+| 12 | 1 | tables | 64 | not reached | 32,768 | numba_parallel 615.54 ms → cupy_columns 222.86 ms | 2.76× | – |
+
+- The December 19 runs used four NVIDIA L4 instances of the same type as
+  the original results (Intel Xeon @ 2.20 GHz, four vCPUs), one day per
+  process. The query sweep ran on its own instance.
+- Library methods use only CuPy array functions, cuDF, pylibcugraph and
+  cupyx.scipy in the timed path. Hand-written kernels (`cupy`,
+  `cupy_fused`, `cupy_packed` on Day 3) are timed alongside them but
+  excluded from these tables. They remain the fastest GPU option on
+  most days.
+- cuDF and cuGraph allocate from an RMM device pool
+  ([gpu_pool.py](gpu_pool.py)). Day 2 uses the default allocator because
+  its CUDA graph captures cannot allocate from the pool.
+- Library methods pay a fixed cost of 2–25 ms per solve from dozens of
+  small launches and host synchronizations. Day 4, Day 5 Part 1, Day 7,
+  Day 9 Part 2 and Day 11 Part 1 stay behind within the tested sizes,
+  although the gap narrows as the inputs grow.
+- Day 4 (2 and 5 million symbols) and Day 10 (4,096 and 16,384 regions)
+  added their largest sizes in a second run on the same instance.
+
+Rebuild the tables from the raw reports with `uv run crossover.py`.
+Regenerate the reports on a CUDA 13 machine with
+`uv run benchmarks.py --output results/crossover` and
+`uv run data_processing.py --output results/crossover/data-processing-l4.json`.
+
+## Original inputs
 
 On the original inputs, the Intel Xeon won 14 of 23 timed parts and the
 NVIDIA L4 won 9. The [12-day chart](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#overview)
 shows the speedup and time saved for each part, including GPU transfers.
 The largest GPU speedup came on Day 3 (53.68×), while Day 10 saved the
-most time per solve (34.69 ms).
-
-[Compare data processing libraries](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
-[Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
-[Data processing feedback](feedback.md#data-processing-feedback)
+most time per solve (34.69 ms). Every one of those GPU wins used a custom
+CUDA kernel.
 
 | Day | Puzzle | Benchmarks |
 | --- | --- | --- |
@@ -245,7 +339,7 @@ uv run benchmarks.py
 [The runner](benchmarks.py) sets up one Python environment, loads the DuckDB
 Sirius extension, checks the answers and saves fifteen reports to
 `inputs/recheck/`. It leaves the [published results](results/) untouched.
-To include your own inputs, save a waypoint sequence in `inputs/day02.txt`,
+The repository includes the puzzle inputs. To use your own, save a waypoint sequence in `inputs/day02.txt`,
 a grid in `inputs/day03.txt`, one barcode per line in `inputs/day04.txt`,
 the keypad buttons in `inputs/day05.txt`, the wiring list in
 `inputs/day06.txt`, the location instructions in `inputs/day07.txt`, the
@@ -276,7 +370,7 @@ The [Day 1 input](inputs/day01.txt) contains all 1,993 IDs used for the puzzle
 benchmarks. To check the example and this file on CPU, run
 `uv run --python 3.12 day01.py --input inputs/day01.txt --sizes`.
 To try a different input, save one ID per line in `inputs/local.txt` and change
-the `--input` path. Git ignores all other files in `inputs/`.
+the `--input` path. Git ignores files in `inputs/` other than `dayNN.txt`.
 Use `--sizes 10000 1000000` to select synthetic sizes.
 
 ### Loading IDs onto the GPU
