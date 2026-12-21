@@ -3,6 +3,39 @@
 These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.
 
+**December 21 · CuPy graph capture and small inputs**
+
+On nine L4s we tested prepared inputs and measured where GPU solves first
+stayed faster than the CPU. The new findings concern CuPy 14.3.0 and custom
+CUDA kernels. The latest cuDF, cuVS and cuOpt recommendations follow below.
+
+- **CuPy maintainers could add a capture test for concatenating small arrays.**
+  On Day 5, `cp.concatenate` on one device array per button entered
+  `_concatenate_single_kernel` and attempted to copy pointer metadata from
+  the host during capture. CuPy rejected the transfer. Writing each result
+  into a slice of a fixed device array let us capture and replay the graph.
+  Try varying the number of arrays and checking that replay reads changed
+  values. Document which paths need a host transfer. The
+  [working example](prepared_gpu.py) still took [1,548 µs](results/prepared/day05.json)
+  for the full array solve versus 15.4 µs for the custom keypad kernel.
+- **CuPy maintainers could isolate a crash at the end of capture.**
+  The Day 1 histogram experiment exited with signal 11 at `end_capture()`.
+  We did not isolate the responsible operation. A useful next test would
+  capture indexed addition, repeated argmax and sorting separately in fresh
+  processes. The [successful Day 1 run](results/prepared/day01.json) used
+  a custom histogram kernel. It does not establish a cause for the crash.
+- **Include host answer latency in CUDA graph examples.** Compare a captured
+  device-to-host copy with a kernel writing a mapped output buffer. On Day 12,
+  the same route kernel took [38.77 µs with a copy and 31.43 µs with mapped output](results/prepared/day12.json).
+  Both start from prepared routes. Sweep output size and include synchronization.
+  The [replay tests](tests/test_prepared_gpu.py) also change inputs between calls.
+- **Measure when pinned input buffers pay off.** The [upload benchmark](nearby.py)
+  times the CPU copy into pinned memory, graph launch, computation and answer return.
+  For [Day 10](results/nearby/day10.json), the first sustained win moved from
+  256 to 64 regions. The kernel also changed to a shared-memory search.
+  To separate those effects, compare both transfer paths with the same kernel.
+  [All crossover measurements](nearby.md) include cases where upload erased the gain.
+
 **December 20 · What to test next**
 
 The [L4 tuning pass](vroom.md) improved library implementations on nine of

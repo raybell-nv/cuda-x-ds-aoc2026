@@ -773,7 +773,10 @@
         </div>
         <p>Each part shows the lowest median GPU time, including transfers. Day 12 includes route preparation.
         The <a href="#feedback">December 20 tuning pass</a> improved library paths on nine days.
-        The fastest full solutions stayed the same. All 163 tests passed on the L4.</p>
+        The fastest full solutions stayed the same in that run. All 163 tests passed on the L4.</p>
+        <p><strong>December 21 update</strong> · With upload included, the GPU now wins at
+        <a href="#small-inputs">64 regions on Day 10</a>, down from 256.
+        See the <a href="#feedback">CuPy capture findings and suggested tests</a>.</p>
         <table aria-label="Fastest GPU methods and median times on the original inputs">
           <thead>
             <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">GPU · Part 1</th><th scope="col">GPU · Part 2</th></tr>
@@ -863,6 +866,28 @@
         <p>A speedup of 2× means the GPU took half as long. A value of 0.5× means it took twice as long.</p>
         <p>The minimum is the smallest input we tested where the GPU was faster and stayed faster
         at all larger sizes. The 10× column applies the same rule to a tenfold speedup.</p>
+        <h3 id="small-inputs">How much earlier can custom CuPy kernels win?</h3>
+        <p>On December 21 we tested nine puzzle days on NVIDIA L4 GPUs. We copied inputs
+        into reusable pinned buffers and recorded the upload and computation in a CUDA graph.
+        The GPU wrote answers directly into memory the CPU could read. The times below
+        include staging, upload and returning the answer. We excluded setup and compilation.</p>
+        <table aria-label="First sustained GPU wins including upload on December 21">
+          <thead><tr><th scope="col">Puzzle</th><th scope="col">Previous minimum</th><th scope="col">New minimum</th><th scope="col">CPU → GPU at new minimum</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Day 8, Part 1</th><td>16,384 letters</td><td>8,192 letters</td><td>20.48 → 18.14 µs</td></tr>
+            <tr><th scope="row">Day 8, Part 2</th><td>8,192 letters</td><td>8,192 letters</td><td>24.89 → 19.86 µs</td></tr>
+            <tr><th scope="row">Day 10, Part 1</th><td>256 regions</td><td>64 regions</td><td>72.04 → 60.84 µs</td></tr>
+            <tr><th scope="row">Day 11, Part 2</th><td>16 programs</td><td>10 programs</td><td>45.24 → 41.06 µs</td></tr>
+            <tr><th scope="row">Day 12, route sums</th><td>2 tables</td><td>1 table</td><td>61.48 → 38.66 µs</td></tr>
+          </tbody>
+        </table>
+        <p>Day 8 grows a single password. Days 10–12 use independent synthetic workloads.
+        Day 12 excludes maze preparation. For a single larger grid, Day 6 first stayed ahead
+        at 81 × 81 in Part 1 and 113 × 113 in Part 2, including upload.</p>
+        <p>Each minimum required a win in all three runs and at every larger tested size.
+        With the input already on the GPU, Day 10 crossed at 24 regions.
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/nearby.md">All 14 parts and raw samples</a> ·
+        <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/prepared.md">Prepared inputs and setup costs</a></p>
         <h3>Puzzle solvers</h3>
         <p>We used CuPy for arrays, cuDF for tables and cuGraph for networks of connected points.
         We compared each solution with the fastest CPU method we tested.
@@ -6496,6 +6521,38 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <h2 id="feedback-title">Notes for library maintainers</h2>
 <p>These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.</p>
+<p><strong>December 21 · CuPy graph capture and small inputs</strong></p>
+<p>On nine L4s we tested prepared inputs and measured where GPU solves first
+stayed faster than the CPU. The new findings concern CuPy 14.3.0 and custom
+CUDA kernels. The latest cuDF, cuVS and cuOpt recommendations follow below.</p>
+<ul>
+<li><strong>CuPy maintainers could add a capture test for concatenating small arrays.</strong>
+On Day 5, <code>cp.concatenate</code> on one device array per button entered
+<code>_concatenate_single_kernel</code> and attempted to copy pointer metadata from
+the host during capture. CuPy rejected the transfer. Writing each result
+into a slice of a fixed device array let us capture and replay the graph.
+Try varying the number of arrays and checking that replay reads changed
+values. Document which paths need a host transfer. The
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/prepared_gpu.py">working example</a> still took <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/prepared/day05.json">1,548 µs</a>
+for the full array solve versus 15.4 µs for the custom keypad kernel.</li>
+<li><strong>CuPy maintainers could isolate a crash at the end of capture.</strong>
+The Day 1 histogram experiment exited with signal 11 at <code>end_capture()</code>.
+We did not isolate the responsible operation. A useful next test would
+capture indexed addition, repeated argmax and sorting separately in fresh
+processes. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/prepared/day01.json">successful Day 1 run</a> used
+a custom histogram kernel. It does not establish a cause for the crash.</li>
+<li><strong>Include host answer latency in CUDA graph examples.</strong> Compare a captured
+device-to-host copy with a kernel writing a mapped output buffer. On Day 12,
+the same route kernel took <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/prepared/day12.json">38.77 µs with a copy and 31.43 µs with mapped output</a>.
+Both start from prepared routes. Sweep output size and include synchronization.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_prepared_gpu.py">replay tests</a> also change inputs between calls.</li>
+<li><strong>Measure when pinned input buffers pay off.</strong> The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/nearby.py">upload benchmark</a>
+times the CPU copy into pinned memory, graph launch, computation and answer return.
+For <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/nearby/day10.json">Day 10</a>, the first sustained win moved from
+256 to 64 regions. The kernel also changed to a shared-memory search.
+To separate those effects, compare both transfer paths with the same kernel.
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/nearby.md">All crossover measurements</a> include cases where upload erased the gain.</li>
+</ul>
 <p><strong>December 20 · What to test next</strong></p>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/vroom.md">L4 tuning pass</a> improved library implementations on nine of
 twelve days. The fastest complete GPU solution for each puzzle part stayed
