@@ -47,10 +47,10 @@ def rarest(ids):
     return sorted(key for key, _ in last[-3:])
 
 
-class CuvsMinThree:
+class CuvsMinK:
     """Bind cuvs/selection/select_k.h from the 26.12 wheel without a compiler."""
 
-    def __init__(self, scores):
+    def __init__(self, scores, k):
         import cupy as cp
         import libcuvs
         from cuvs.common import Resources
@@ -68,13 +68,15 @@ class CuvsMinThree:
         ]
         self.lib.cuvsSelectK.restype = ct.c_int
         self.lib.cuvsGetLastErrorText.restype = ct.c_char_p
-        self.indices = cp.empty((1, 3), dtype=cp.int64)
-        values = cp.empty((1, 3), dtype=cp.float32)
+        if scores.ndim != 2 or not 1 <= k <= scores.shape[1] or scores.dtype != cp.float32:
+            raise ValueError("Expected a float32 matrix with at least k columns")
+        self.indices = cp.empty((len(scores), k), dtype=cp.int64)
+        values = cp.empty((len(scores), k), dtype=cp.float32)
         # The C function borrows DLManagedTensor pointers. Keep their owning
         # capsules alive across calls, including the preallocated value output.
         self.capsules = [
             array.__dlpack__(stream=stream.ptr)
-            for array in (scores.reshape(1, -1), values, self.indices)
+            for array in (scores, values, self.indices)
         ]
         pointer = ct.pythonapi.PyCapsule_GetPointer
         pointer.argtypes = [ct.py_object, ct.c_char_p]
@@ -84,7 +86,15 @@ class CuvsMinThree:
     def positions(self):
         if self.lib.cuvsSelectK(self.handle.get_c_obj(), *self.tensors) != 1:
             raise RuntimeError(self.lib.cuvsGetLastErrorText())
-        return self.indices[0]
+        return self.indices
+
+
+class CuvsMinThree(CuvsMinK):
+    def __init__(self, scores):
+        super().__init__(scores.reshape(1, -1), 3)
+
+    def positions(self):
+        return super().positions()[0]
 
 
 def frame_select(series, smallest):

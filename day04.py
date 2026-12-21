@@ -352,7 +352,7 @@ def cudf_solve(symbols, offsets):
     return conflict_solve(symbols, offsets)
 
 
-def conflict_solve(symbols, offsets, *, use_cudf=True):
+def conflict_solve(symbols, offsets, *, use_cudf=True, select=None):
     """A conflict at distance d rules out every period dividing d."""
     import cupy as cp
 
@@ -391,7 +391,10 @@ def conflict_solve(symbols, offsets, *, use_cudf=True):
         [sum(1 << d for d in range(p, width, p)) for p in range(1, width + 1)],
         dtype=cp.int32,
     )
-    return rows + int(cp.argmax((codes[:, None] & masks) == 0, axis=1).sum())
+    valid = (codes[:, None] & masks) == 0
+    if select is not None:
+        return select(valid)
+    return rows + int(cp.argmax(valid, axis=1).sum())
 
 
 def grouped_solve(symbols, offsets):

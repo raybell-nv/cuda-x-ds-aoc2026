@@ -9,7 +9,12 @@ at the largest sizes tested: 100 million IDs with one million keys for
 Day 1, and five million barcode symbols for Day 4. The GPU took the lead
 from one million IDs and 50,000 symbols.
 
-**December 21 cuDF update.** [Days 4 and 5, Part 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cudf-update)
+**cuVS on Day 1.** With upload included, counting 999,976 synthetic 32-bit IDs
+and selecting the three rarest took 0.902 ms with CuPy and cuVS, 1.079 ms with
+CuPy alone and 1.362 ms with single-thread Numba.
+[Full solves and selection benchmarks](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection)
+
+**cuDF experiments.** [Days 4 and 5, Part 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cudf-update)
 also beat the CPU at scale in a follow-up run, bringing the combined count to
 13 of 23 parts across runs. At five million symbols, Day 4 took 7.34 ms with
 cuDF and CuPy or 6.08 ms with CuPy alone, versus 22.90 ms for Numba.

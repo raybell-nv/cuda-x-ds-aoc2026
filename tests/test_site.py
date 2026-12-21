@@ -205,6 +205,15 @@ class TestSite(unittest.TestCase):
         section = self.page.html.split('<article id="day-01-selection"')[1].split(
             "</article>"
         )[0]
+        full, section = section.split("<p><strong>Selection alone</strong></p>")
+        expected = []
+        for part, size in ((1, 1_000_000), (2, 999_976)):
+            sweep = json.loads((DOCS.parent / f"results/cuvs-{part}.json").read_text())
+            row, = [r for r in sweep["results"] if r["size"] == size]
+            times = {k: median(v) / 1e6 for k, v in row["samples_ns"].items()}
+            best = min(times["min32"], times["partition32"])
+            expected.extend(f"{v:.3f}" for v in (times["numba32"], best, times["cuvs32"]))
+        self.assertEqual(re.findall(r"<td>([\d.]+)</td>", full), expected)
         rows = report["results"]
         self.assertCountEqual(
             [(row["part"], row["keys"]) for row in rows],

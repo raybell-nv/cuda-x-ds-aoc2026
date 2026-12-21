@@ -1,0 +1,144 @@
+{
+  "case": 4,
+  "gpu": "NVIDIA L4",
+  "cupy": "14.3.0",
+  "cuvs": "26.12.0",
+  "pool": {
+    "memory_resource": "PoolMemoryResource",
+    "pool_bytes": 11727863808
+  },
+  "results": [
+    {
+      "size": 40,
+      "rows": 6,
+      "width": 10,
+      "batch_error": "RAFT failure at file=/__w/cuvs/cuvs/c/src/selection/select_k.cpp line=40 function=cuvsSelectK(cuvsResources_t, DLManagedTensor*, DLManagedTensor*, DLManagedTensor*)::<lambda()>: cuvsSelectK only supports a single row (batch_size == 1)",
+      "samples_ns": {
+        "cpu": [
+          8145,
+          6917,
+          6858,
+          7021,
+          7053,
+          6514,
+          6475,
+          6448,
+          6442,
+          6217,
+          14087
+        ],
+        "parallel": [
+          458407,
+          118440,
+          137398,
+          139084,
+          153535,
+          138072,
+          152488,
+          105139,
+          130149,
+          131339,
+          116077
+        ],
+        "cupy": [
+          2254898,
+          2512402,
+          2122291,
+          1997525,
+          1823116,
+          1825270,
+          1781317,
+          1727403,
+          1818633,
+          1809150,
+          1809958
+        ],
+        "cuvs": [
+          2527841,
+          2421611,
+          2487719,
+          2466020,
+          2261825,
+          2040881,
+          2011923,
+          2053751,
+          2500083,
+          1997086,
+          1989046
+        ]
+      },
+      "median_us": {
+        "cpu": 6.858,
+        "parallel": 137.398,
+        "cupy": 1823.116,
+        "cuvs": 2261.825
+      }
+    },
+    {
+      "size": 20000,
+      "rows": 3994,
+      "width": 8,
+      "batch_error": "RAFT failure at file=/__w/cuvs/cuvs/c/src/selection/select_k.cpp line=40 function=cuvsSelectK(cuvsResources_t, DLManagedTensor*, DLManagedTensor*, DLManagedTensor*)::<lambda()>: cuvsSelectK only supports a single row (batch_size == 1)",
+      "samples_ns": {
+        "cpu": [
+          276279,
+          277050,
+          266173,
+          265054,
+          268741,
+          275177,
+          277398,
+          262079,
+          275041,
+          266241,
+          281095
+        ],
+        "parallel": [
+          326310,
+          285649,
+          261809,
+          323258,
+          318516,
+          213321,
+          318212,
+          234542,
+          302675,
+          275644,
+          248793
+        ],
+        "cupy": [
+          2358382,
+          2066530,
+          2333721,
+          2051970,
+          2201777,
+          2160590,
+          2165524,
+          2175575,
+          2227266,
+          2008480,
+          2086996
+        ],
+        "cuvs": [
+          87370288,
+          85895692,
+          85995840,
+          86454351,
+          87210116,
+          85169497,
+          85989386,
+          85266054,
+          86780309,
+          86284401,
+          108988042
+        ]
+      },
+      "median_us": {
+        "cpu": 275.041,
+        "parallel": 285.649,
+        "cupy": 2165.524,
+        "cuvs": 86284.401
+      }
+    }
+  ]
+}

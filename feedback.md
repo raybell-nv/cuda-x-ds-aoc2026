@@ -296,6 +296,35 @@ an unsupported plan should return a clear error and leave the connection usable.
 
 ### Selecting from existing scores with cuVS
 
+**Day 1 · Include counting and transfers.** The [full solver comparison](cuvs_sweep.py)
+uses CuPy to increment a reusable int32 histogram and cuVS to select three minima.
+Part 1 negates counts. Part 2 assigns infinity to absent IDs. Both check the
+three winning IDs and their product against the expected results on every solve.
+Input ranges are known before timing. Counts up to 2²⁴ fit exactly in float32.
+
+With 32-bit host input, [Part 1](results/cuvs-1.json) at one million IDs took
+1.048 ms and [Part 2](results/cuvs-2.json) at 999,976 IDs took 0.902 ms.
+The fastest matched CuPy alternatives took 1.101 and 1.079 ms.
+At roughly ten million IDs, the 32-bit CuPy alternatives edged ahead.
+With 64-bit IDs already on the device, Part 2 at 999,976 IDs took 0.299 ms
+with cuVS versus 0.647 ms with CuPy partition. Measure transfer and selection
+separately before attributing gains from narrower inputs to cuVS.
+
+Run `uv run cuvs_sweep.py 1` or substitute 2 or 4. The reports contain 11 timed
+solves per method after three warmups, rotating method order. The 32 suffix
+means both processors start from preconverted int32 arrays. Unsuffixed methods
+start from int64 host arrays. Resident timings skip upload. Synthetic Part 1
+uses three frequent IDs. Part 2 repeats three IDs once, twice and three times
+and every other ID ten times. Each size uses one distribution and seed.
+
+**Day 4 · Support many short rows in the C API.** On cuVS 26.12,
+`cuvsSelectK` rejected a matrix of period scores with
+`only supports a single row (batch_size == 1)`.
+Calling once per barcode and combining results took [86.28 ms for the full solve](results/cuvs-4.json)
+versus 2.17 ms using CuPy argmax. A useful regression case would select one
+minimum per row for 3,994 short barcodes in one call. Document the batch
+constraint alongside the C signature and show a supported batched alternative.
+
 The [Day 1 experiment](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-01-selection)
 uses cuVS to select three IDs from a frequency table. On one million
 resident counts, cuVS took **226 µs**, compared with **836 µs** for CuPy
