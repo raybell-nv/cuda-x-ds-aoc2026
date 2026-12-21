@@ -1,0 +1,10 @@
+test_histogram_counts_fresh_ids_and_breaks_ties (test_prepared_gpu.TestPreparedGpu.test_histogram_counts_fresh_ids_and_breaks_ties) ... ok
+test_mapped_waypoints_with_changed_ranks (test_prepared_gpu.TestPreparedGpu.test_mapped_waypoints_with_changed_ranks) ... ok
+test_replay_recomputes_from_changed_input (test_prepared_gpu.TestPreparedGpu.test_replay_recomputes_from_changed_input) ... ok
+test_shared_room_distances_match_cpu (test_prepared_gpu.TestPreparedGpu.test_shared_room_distances_match_cpu) ... ok
+test_warp_equations_match_cpu (test_prepared_gpu.TestPreparedGpu.test_warp_equations_match_cpu) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.563s
+
+OK

@@ -25,6 +25,12 @@ search or Day 6's four-path walk, no library path caught up.
 [Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
 [Data processing feedback](feedback.md#data-processing-feedback)
 
+[December 21 prepared-input tuning](prepared.md): nine L4 instances, one per
+day with a CPU win. Reusable buffers, CUDA graphs and mapped outputs improved
+GPU paths on seven days. The prepared Day 12 route solve beat the CPU; the
+other targeted original inputs still favored the CPU. These paths include
+custom CUDA compiled through CuPy, with setup costs reported separately.
+
 [December 20 L4 tuning](vroom.md): all twelve days audited, with GPU library
 improvements on nine days. Day 11 improved by 4.15× and 1.50× on the puzzle
 input; Day 12's largest batch improved by 2.46×. The report includes raw samples,

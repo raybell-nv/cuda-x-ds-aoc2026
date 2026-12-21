@@ -1,0 +1,35 @@
+{
+  "date_local": "2026-12-21",
+  "baseline_commit": "f39595d155fe46fccd151e15d387e63e9000b01d",
+  "instances": [
+    "aoc26-tune-day01",
+    "aoc26-tune-day02",
+    "aoc26-tune-day05",
+    "aoc26-tune-day06",
+    "aoc26-tune-day07",
+    "aoc26-tune-day08",
+    "aoc26-tune-day10",
+    "aoc26-tune-day11",
+    "aoc26-tune-day12"
+  ],
+  "instance_type": "g2-standard-4:nvidia-l4:1",
+  "quoted_compute_usd_per_hour_each": 0.845421,
+  "quoted_compute_usd_per_hour_total": 7.608789,
+  "state": "All nine RUNNING; user explicitly requested leaving them running",
+  "new_gpu_tests_passed": 5,
+  "days_with_at_least_10pct_gpu_gain": [
+    1,
+    2,
+    5,
+    8,
+    10,
+    11,
+    12
+  ],
+  "gpu_winning_prepared_case": "Day 12 route sums only",
+  "notes": [
+    "Day 1 previous_gpu is cuDF, not the fastest previous CuPy implementation.",
+    "Custom CUDA compiled via CuPy is included and labeled.",
+    "All preprocessing excluded from solve timings is reported separately."
+  ]
+}

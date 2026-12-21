@@ -1,0 +1,132 @@
+{
+  "1": {
+    "1": {
+      "method": "cupy_histogram_mapped_graph",
+      "cpu_us": 12.344,
+      "gpu_us": 18.074,
+      "previous_gpu_us": 5646.915,
+      "gpu_gain": 312.4330530043156,
+      "cpu_over_gpu": 0.6829700121721809
+    }
+  },
+  "2": {
+    "1": {
+      "method": "previous_gpu",
+      "cpu_us": 3.939,
+      "gpu_us": 11.868,
+      "previous_gpu_us": 11.868,
+      "gpu_gain": 1,
+      "cpu_over_gpu": 0.33190091001011124
+    },
+    "2": {
+      "method": "cupy_waypoints_mapped_graph",
+      "cpu_us": 1.683,
+      "gpu_us": 14.329,
+      "previous_gpu_us": 20.311,
+      "gpu_gain": 1.417475050596692,
+      "cpu_over_gpu": 0.11745411403447553
+    }
+  },
+  "5": {
+    "1": {
+      "method": "cupy_keypad_mapped_graph",
+      "cpu_us": 2.572,
+      "gpu_us": 15.438,
+      "previous_gpu_us": 21.912,
+      "gpu_gain": 1.4193548387096773,
+      "cpu_over_gpu": 0.1666018914367146
+    }
+  },
+  "6": {
+    "1": {
+      "method": "previous_gpu",
+      "cpu_us": 4.295,
+      "gpu_us": 28.774,
+      "previous_gpu_us": 28.774,
+      "gpu_gain": 1,
+      "cpu_over_gpu": 0.1492666991033572
+    },
+    "2": {
+      "method": "previous_gpu",
+      "cpu_us": 12.263,
+      "gpu_us": 31.379,
+      "previous_gpu_us": 31.379,
+      "gpu_gain": 1,
+      "cpu_over_gpu": 0.39080276618120396
+    }
+  },
+  "7": {
+    "1": {
+      "method": "previous_gpu",
+      "cpu_us": 3.801,
+      "gpu_us": 36.2,
+      "previous_gpu_us": 36.2,
+      "gpu_gain": 1,
+      "cpu_over_gpu": 0.105
+    },
+    "2": {
+      "method": "previous_gpu",
+      "cpu_us": 13.231,
+      "gpu_us": 86.862,
+      "previous_gpu_us": 86.862,
+      "gpu_gain": 1,
+      "cpu_over_gpu": 0.15232207409454077
+    }
+  },
+  "8": {
+    "1": {
+      "method": "cupy_letters_mapped_graph",
+      "cpu_us": 3.368,
+      "gpu_us": 12.623,
+      "previous_gpu_us": 20.423,
+      "gpu_gain": 1.6179196704428425,
+      "cpu_over_gpu": 0.26681454487839656
+    },
+    "2": {
+      "method": "cupy_letters_mapped_graph",
+      "cpu_us": 4.124,
+      "gpu_us": 13.308,
+      "previous_gpu_us": 20.491,
+      "gpu_gain": 1.5397505259993989,
+      "cpu_over_gpu": 0.3098887886985272
+    }
+  },
+  "10": {
+    "1": {
+      "method": "cupy_shared_rooms_mapped_graph",
+      "cpu_us": 67.876,
+      "gpu_us": 161.926,
+      "previous_gpu_us": 299.274,
+      "gpu_gain": 1.8482146165532405,
+      "cpu_over_gpu": 0.41917913120808276
+    }
+  },
+  "11": {
+    "1": {
+      "method": "cupy_program_mapped_graph",
+      "cpu_us": 2.264,
+      "gpu_us": 18.676,
+      "previous_gpu_us": 44.227,
+      "gpu_gain": 2.368119511672735,
+      "cpu_over_gpu": 0.12122510173484687
+    },
+    "2": {
+      "method": "cupy_program_mapped_graph",
+      "cpu_us": 28.458,
+      "gpu_us": 77.414,
+      "previous_gpu_us": 115.346,
+      "gpu_gain": 1.4899888908982872,
+      "cpu_over_gpu": 0.3676079262148965
+    }
+  },
+  "12": {
+    "1": {
+      "method": "cupy_route_mapped_graph",
+      "cpu_us": 57.5,
+      "gpu_us": 31.425,
+      "previous_gpu_us": 60.872,
+      "gpu_gain": 1.9370564836913284,
+      "cpu_over_gpu": 1.8297533810660302
+    }
+  }
+}
