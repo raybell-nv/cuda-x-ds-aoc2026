@@ -25,6 +25,10 @@ search or Day 6's four-path walk, no library path caught up.
 [Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
 [Data processing feedback](feedback.md#data-processing-feedback)
 
+[Small-input crossover measurements](nearby.md) show where custom CuPy kernels
+beat the CPU. Including upload, Day 10 Part 1 crossed at 64 synthetic regions
+instead of 256, and Day 8 Part 1 crossed at 8,192 letters instead of 16,384.
+
 [December 21 prepared-input tuning](prepared.md): nine L4 instances, one per
 day with a CPU win. Reusable buffers, CUDA graphs and mapped outputs improved
 GPU paths on seven days. The prepared Day 12 route solve beat the CPU; the
