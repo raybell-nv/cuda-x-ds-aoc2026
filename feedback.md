@@ -3,7 +3,7 @@
 These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.
 
-**December 21 · cuDF distinct keys and index costs**
+**cuDF distinct keys and index costs**
 
 - **Day 5 · Measure the cost of preserving the index.** The next button
   press reads the keypad and display columns only. Setting
@@ -29,15 +29,15 @@ could help explain the results. Each section links to code or measurements.
 [Reproduce the comparison](cudf_sweep.py) with `uv run cudf_sweep.py 4`
 or select day 1 or 5. Each L4 run alternated method order and checked every
 answer against the CPU. Medians cover 11 warm solves after three warmups,
-from parsed host input through returned answer. The reports label the previous
+from parsed host input through returned answer. The reports label the baseline
 solver `old`, the experimental variant `candidate`, and the adopted Day 5
 variant `ignore_index`. Day 4 also records `cupy_unique`.
 
-**December 21 · CuPy graph capture and small inputs**
+**CuPy graph capture and small inputs**
 
 On nine L4s we tested prepared inputs and measured where GPU solves first
 stayed faster than the CPU. The new findings concern CuPy 14.3.0 and custom
-CUDA kernels. The December 20 notes cover cuVS and cuOpt.
+CUDA kernels. The library tuning notes below also cover cuVS and cuOpt.
 
 - **CuPy maintainers could add a capture test for concatenating small arrays.**
   On Day 5, `cp.concatenate` on one device array per button entered
@@ -66,7 +66,7 @@ CUDA kernels. The December 20 notes cover cuVS and cuOpt.
   To separate those effects, compare both transfer paths with the same kernel.
   [All crossover measurements](nearby.md) include cases where upload erased the gain.
 
-**December 20 · What to test next**
+**Library tuning experiments and suggested tests**
 
 The [L4 tuning pass](vroom.md) improved library implementations on nine of
 twelve days. The fastest complete GPU solution for each puzzle part stayed

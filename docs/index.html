@@ -772,11 +772,9 @@
           <a href="#data-processing">Parquet benchmarks ↓</a>
         </div>
         <p>Each part shows the lowest median GPU time, including transfers. Day 12 includes route preparation.
-        The <a href="#feedback">December 20 tuning pass</a> improved library paths on nine days.
-        The fastest full solutions stayed the same in that run. All 163 tests passed on the L4.</p>
-        <p><strong>December 21 update</strong> · <a href="#cudf-update">cuDF results for Days 4 and 5</a>. With upload included, the GPU now wins at
-        <a href="#small-inputs">64 regions on Day 10</a>, down from 256.
-        See the <a href="#feedback">CuPy capture findings and suggested tests</a>.</p>
+        For larger inputs, see <a href="#cudf-update">cuDF results for Days 4 and 5</a>
+        and how <a href="#small-inputs">capturing uploads in a CUDA graph</a> lowered the Day 10
+        crossover from 256 to 64 regions.</p>
         <table aria-label="Fastest GPU methods and median times on the original inputs">
           <thead>
             <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">GPU · Part 1</th><th scope="col">GPU · Part 2</th></tr>
@@ -861,36 +859,35 @@
       <section id="crossover" aria-labelledby="crossover-title">
         <h2 id="crossover-title">How large does the input need to be for CUDA-X libraries to beat the CPU?</h2>
         <p>Using library functions alone, the GPU was faster on Day 5, Part 2, starting at <strong>64 keypads</strong>.
-        On Day 1, Part 1, it took <strong>3 million IDs</strong>. In the December 19 sweep, on 12 of the 23 parts,
-        the CPU stayed ahead at every size we tested. The daily charts also include custom CUDA functions, so the GPU can pull ahead earlier there.</p>
+        On Day 1, Part 1, it took <strong>3 million IDs</strong>. In the baseline comparison, the CPU stayed ahead at every tested size on 12 of 23 parts. The daily charts also include custom CUDA functions, so the GPU can pull ahead earlier there.</p>
         <p>A speedup of 2× means the GPU took half as long. A value of 0.5× means it took twice as long.</p>
         <p>The minimum is the smallest input we tested where the GPU was faster and stayed faster
         at all larger sizes. The 10× column applies the same rule to a tenfold speedup.</p>
-        <h3 id="cudf-update">Where did cuDF beat the CPU on December 21?</h3>
-        <p>Two more Part 1 solvers beat the CPU on larger inputs using library calls alone.
+        <h3 id="cudf-update">Where does cuDF beat the CPU?</h3>
+        <p>The optimized Part 1 solvers for Days 4 and 5 beat the CPU on larger inputs using library calls alone.
         Both use CuPy and cuDF. These L4 measurements include upload and returning the answer.
         The smaller original puzzles still favored Numba.</p>
-        <table aria-label="December 21 library solves on larger inputs in milliseconds">
-          <thead><tr><th scope="col">Input</th><th scope="col">Fastest CPU</th><th scope="col">Previous GPU</th><th scope="col">Updated GPU</th><th scope="col">Speedup over CPU</th></tr></thead>
+        <table aria-label="cuDF and CuPy solves on larger inputs in milliseconds">
+          <thead><tr><th scope="col">Input</th><th scope="col">Fastest CPU</th><th scope="col">Baseline GPU</th><th scope="col">Optimized GPU</th><th scope="col">Speedup over CPU</th></tr></thead>
           <tbody>
             <tr><th scope="row">Day 4 · 5 million symbols</th><td>22.90 ms</td><td>21.86 ms</td><td>7.34 ms</td><td>3.12×</td></tr>
             <tr><th scope="row">Day 5 · 65,536 keypads</th><td>41.62 ms</td><td>39.82 ms</td><td>35.56 ms</td><td>1.17×</td></tr>
           </tbody>
         </table>
-        <p>Day 4 now checks distances between conflicting colors. The cuDF version first
+        <p>The optimized Day 4 solver checks distances between conflicting colors. The cuDF version first
         stayed ahead at 700,000 symbols, by just 1.5% there. CuPy alone crossed at 600,000
         and took 6.08 ms at five million. Day 5 skips copying an unused index.
         Both Day 5 versions first stayed ahead at 65,536 keypads in this run.</p>
         <p>These are medians of 11 solves on one input per size.
         <a href="#feedback">See the cuDF experiments and raw timings</a>.
-        The historical tables below retain their original samples.</p>
+        The library tables below use the baseline solvers.</p>
         <h3 id="small-inputs">How much earlier can custom CuPy kernels win?</h3>
-        <p>On December 21 we tested nine puzzle days on NVIDIA L4 GPUs. We copied inputs
+        <p>We tested nine puzzle days on NVIDIA L4 GPUs. We copied inputs
         into reusable pinned buffers and recorded the upload and computation in a CUDA graph.
         The GPU wrote answers directly into memory the CPU could read. The times below
         include staging, upload and returning the answer. We excluded setup and compilation.</p>
-        <table aria-label="First sustained GPU wins including upload on December 21">
-          <thead><tr><th scope="col">Puzzle</th><th scope="col">Previous minimum</th><th scope="col">New minimum</th><th scope="col">CPU → GPU at new minimum</th></tr></thead>
+        <table aria-label="First sustained GPU wins including upload">
+          <thead><tr><th scope="col">Puzzle</th><th scope="col">Standard upload</th><th scope="col">Captured upload</th><th scope="col">CPU → GPU at captured upload minimum</th></tr></thead>
           <tbody>
             <tr><th scope="row">Day 8, Part 1</th><td>16,384 letters</td><td>8,192 letters</td><td>20.48 → 18.14 µs</td></tr>
             <tr><th scope="row">Day 8, Part 2</th><td>8,192 letters</td><td>8,192 letters</td><td>24.89 → 19.86 µs</td></tr>
@@ -955,7 +952,7 @@
   </tbody>
 </table>
 <!-- End crossover queries -->
-        <p class="sources">December 19, 2026 · NVIDIA L4 · Intel Xeon (4 vCPUs) · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/crossover.json">Crossover data</a> ·
+        <p class="sources">NVIDIA L4 · Intel Xeon (4 vCPUs) · <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/crossover.json">Crossover data</a> ·
         <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/tree/main/results/crossover">Raw samples</a></p>
       </section>
 
@@ -6539,7 +6536,7 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <h2 id="feedback-title">Notes for library maintainers</h2>
 <p>These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.</p>
-<p><strong>December 21 · cuDF distinct keys and index costs</strong></p>
+<p><strong>cuDF distinct keys and index costs</strong></p>
 <ul>
 <li><strong>Day 5 · Measure the cost of preserving the index.</strong> The next button
 press reads the keypad and display columns only. Setting
@@ -6565,13 +6562,13 @@ and both 100-key datasets. We kept the original default.</li>
 <p><a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/cudf_sweep.py">Reproduce the comparison</a> with <code>uv run cudf_sweep.py 4</code>
 or select day 1 or 5. Each L4 run alternated method order and checked every
 answer against the CPU. Medians cover 11 warm solves after three warmups,
-from parsed host input through returned answer. The reports label the previous
+from parsed host input through returned answer. The reports label the baseline
 solver <code>old</code>, the experimental variant <code>candidate</code>, and the adopted Day 5
 variant <code>ignore_index</code>. Day 4 also records <code>cupy_unique</code>.</p>
-<p><strong>December 21 · CuPy graph capture and small inputs</strong></p>
+<p><strong>CuPy graph capture and small inputs</strong></p>
 <p>On nine L4s we tested prepared inputs and measured where GPU solves first
 stayed faster than the CPU. The new findings concern CuPy 14.3.0 and custom
-CUDA kernels. The December 20 notes cover cuVS and cuOpt.</p>
+CUDA kernels. The library tuning notes below also cover cuVS and cuOpt.</p>
 <ul>
 <li><strong>CuPy maintainers could add a capture test for concatenating small arrays.</strong>
 On Day 5, <code>cp.concatenate</code> on one device array per button entered
@@ -6600,7 +6597,7 @@ For <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/n
 To separate those effects, compare both transfer paths with the same kernel.
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/nearby.md">All crossover measurements</a> include cases where upload erased the gain.</li>
 </ul>
-<p><strong>December 20 · What to test next</strong></p>
+<p><strong>Library tuning experiments and suggested tests</strong></p>
 <p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/vroom.md">L4 tuning pass</a> improved library implementations on nine of
 twelve days. The fastest complete GPU solution for each puzzle part stayed
 the same. All <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/all-gpu-validation.log">163 tests passed</a>.</p>
@@ -7498,7 +7495,7 @@ include graph sizes and timings, the synchronized profile and all six batch size
         run <code>uv run day01_selection.py</code>. Its script environment includes cuVS 26.12.0.</p>
         <details>
           <summary>Hardware and software versions</summary>
-        <p>December 18, 2026 · Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
+        <p>Intel Xeon at 2.20 GHz · NVIDIA L4 · CUDA 13 · Python 3.12.16</p>
         <p>NumPy 2.4.6 · SciPy 1.18.1 · Numba 0.64.0 · pandas 3.0.6 · CuPy 14.3.0 · cuDF 26.12.00 · pylibcugraph 26.12.0 · Polars 2.1.0 ·
         cudf-polars 26.12.0 · DuckDB 2.0.1 · Sirius 1290c3ea84 · Backend <code>sirius_cuda13</code> · PyArrow 26.0.1</p>
         </details>
