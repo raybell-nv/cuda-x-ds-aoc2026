@@ -119,6 +119,16 @@ class TestBarcodes(unittest.TestCase):
             self.assertEqual(day04.fft_solve(data), expected)
 
     @unittest.skipUnless(os.getenv("DAY04_TEST_GPU") == "1", "requires CUDA")
+    def test_conflict_distances(self):
+        # Repeated conflicts at one distance must set only one bit.
+        for text in ("rbrbrbrb\n???\nr??b\nb", random_rows(list(range(1, 31)) * 10),
+                     "r" + "?" * 29 + "b", "???\nrrr\nbbb"):
+            args = day04.parse(text)
+            expected = sum(map(shortest, text.splitlines()))
+            for use_cudf in (False, True):
+                self.assertEqual(day04.conflict_solve(*args, use_cudf=use_cudf), expected)
+
+    @unittest.skipUnless(os.getenv("DAY04_TEST_GPU") == "1", "requires CUDA")
     def test_gpu_alternatives(self):
         import cupy as cp
 

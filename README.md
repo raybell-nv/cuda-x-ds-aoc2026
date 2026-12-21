@@ -9,7 +9,14 @@ at the largest sizes tested: 100 million IDs with one million keys for
 Day 1, and five million barcode symbols for Day 4. The GPU took the lead
 from one million IDs and 50,000 symbols.
 
-**Puzzle solvers built only from library calls win on 11 of 23 parts**
+**December 21 cuDF update.** [Days 4 and 5, Part 1](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#cudf-update)
+also beat the CPU at scale in a follow-up run, bringing the combined count to
+13 of 23 parts across runs. At five million symbols, Day 4 took 7.34 ms with
+cuDF and CuPy or 6.08 ms with CuPy alone, versus 22.90 ms for Numba.
+Day 5 took 35.56 ms at 65,536 keypads versus 41.62 ms for Numba.
+[Methods and results](feedback.md) · [Samples](results/cudf/)
+
+**In the December 19 sweep, library calls won on 11 of 23 parts**
 within the tested sizes, by 1.17–9.42×. These use CuPy array functions,
 cuDF and cuGraph, with no hand-written CUDA. They are compared with the
 fastest CPU method, usually four-thread Numba. The biggest win was Day 5,

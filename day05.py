@@ -396,7 +396,8 @@ def cupy_pairs(row, x):
 def cudf_pairs(row, x):
     import cudf
 
-    frame = cudf.DataFrame({"row": row, "x": x}).drop_duplicates()
+    # Subsequent presses use the keypad column and never read the old index.
+    frame = cudf.DataFrame({"row": row, "x": x}).drop_duplicates(ignore_index=True)
     return frame["row"].values, frame["x"].values
 
 

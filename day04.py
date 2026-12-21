@@ -349,6 +349,52 @@ class GpuSolver:
 
 
 def cudf_solve(symbols, offsets):
+    return conflict_solve(symbols, offsets)
+
+
+def conflict_solve(symbols, offsets, *, use_cudf=True):
+    """A conflict at distance d rules out every period dividing d."""
+    import cupy as cp
+
+    width = int(np.diff(offsets).max())
+    rows = len(offsets) - 1
+    if width > 30 or rows * width >= 2**31:
+        return grouped_solve(symbols, offsets)
+    data = cp.asarray(symbols)
+    starts = cp.asarray(offsets)
+    known = cp.flatnonzero(data != UNKNOWN).astype(cp.int32)
+    if width == 1 or not known.size:
+        return rows
+    row = cp.searchsorted(starts[1:], known, side="right").astype(cp.int32)
+    d = cp.arange(1, width, dtype=cp.int32)
+    pos = known[:, None] + d
+    other = data[cp.minimum(pos, len(data) - 1)]
+    bad = (
+        (pos < starts[row + 1, None])
+        & (other != UNKNOWN)
+        & (other != data[known, None])
+    )
+    i, j = cp.nonzero(bad)
+    if not i.size:
+        return rows
+    # Distinct distances per row. Each contributes one bit exactly once.
+    keys = row[i] * width + j.astype(cp.int32) + 1
+    if use_cudf:
+        import cudf
+
+        unique = cudf.Series(keys).unique().values
+    else:
+        unique = cp.unique(keys)
+    codes = cp.zeros(rows, cp.int32)
+    cp.add.at(codes, unique // width, cp.int32(1) << (unique % width))
+    masks = cp.asarray(
+        [sum(1 << d for d in range(p, width, p)) for p in range(1, width + 1)],
+        dtype=cp.int32,
+    )
+    return rows + int(cp.argmax((codes[:, None] & masks) == 0, axis=1).sum())
+
+
+def grouped_solve(symbols, offsets):
     """Part 1: reject periods whose slots contain conflicting known colors."""
     import cudf
     import cupy as cp
@@ -401,8 +447,9 @@ def benchmark(symbols, offsets, expected, args, part):
             methods["cupy_lib"] = lambda: library_period(symbols)
             methods["cupy_lib_resident"] = lambda: library_period(device_symbols)
         elif np.diff(offsets).max() <= 16:
-            # Limit the group-by expansion to short barcodes.
+            # Bound the number of candidate distances per known symbol.
             methods["cudf"] = lambda: cudf_solve(symbols, offsets)
+            methods["cupy_lib"] = lambda: conflict_solve(symbols, offsets, use_cudf=False)
 
     samples = {key: [] for key in methods}
     order = list(methods)

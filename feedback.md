@@ -3,11 +3,41 @@
 These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.
 
+**December 21 · cuDF distinct keys and index costs**
+
+- **Day 5 · Measure the cost of preserving the index.** The next button
+  press reads the keypad and display columns only. Setting
+  `drop_duplicates(ignore_index=True)` in [the solver](day05.py) reduced
+  the [65,536-keypad median](results/cudf/day05.json) from 39.82 to 35.56 ms.
+  At 262,144 keypads it reduced 161.65 to 153.09 ms. Packing both columns
+  into a single key took 209.19 ms there. Benchmark both index modes across
+  duplicate fractions and profile the index gather separately from hashing.
+  A documented fast path for discarding the index would help callers.
+- **Day 4 · Compare distinct integer keys with CuPy.** Two different known
+  colors at distance d rule out every period dividing d. The [new solver](day04.py)
+  deduplicates (barcode, distance) keys before adding one bit per distance.
+  At [five million symbols](results/cudf/day04.json), the former group-by
+  took 21.86 ms, the new algorithm with `cudf.Series.unique()` took 7.34 ms
+  and the same algorithm with `cupy.unique()` took 6.08 ms. These are full
+  solves. To identify the source of the gap, time Series construction, distinct
+  and conversion back to a CuPy array separately on the same int32 keys.
+- **Day 1 · Vary cardinality in top-k benchmarks.** Unsorted cuDF counts
+  followed by CuPy partition took [35.59 versus 37.08 ms](results/cudf/day01.json)
+  at ten million IDs with one million keys. It was slower on the puzzle input
+  and both 100-key datasets. We kept the original default.
+
+[Reproduce the comparison](cudf_sweep.py) with `uv run cudf_sweep.py 4`
+or select day 1 or 5. Each L4 run alternated method order and checked every
+answer against the CPU. Medians cover 11 warm solves after three warmups,
+from parsed host input through returned answer. The reports label the previous
+solver `old`, the experimental variant `candidate`, and the adopted Day 5
+variant `ignore_index`. Day 4 also records `cupy_unique`.
+
 **December 21 · CuPy graph capture and small inputs**
 
 On nine L4s we tested prepared inputs and measured where GPU solves first
 stayed faster than the CPU. The new findings concern CuPy 14.3.0 and custom
-CUDA kernels. The latest cuDF, cuVS and cuOpt recommendations follow below.
+CUDA kernels. The December 20 notes cover cuVS and cuOpt.
 
 - **CuPy maintainers could add a capture test for concatenating small arrays.**
   On Day 5, `cp.concatenate` on one device array per button entered
