@@ -9,6 +9,11 @@ at the largest sizes tested: 100 million IDs with one million keys for
 Day 1, and five million barcode symbols for Day 4. The GPU took the lead
 from one million IDs and 50,000 symbols.
 
+**cuOpt on Days 7 and 10.** [Independent checks](cuopt_check.py) recovered
+both Day 7 coordinates and verified a 30-command route in Day 10’s first
+region. CPU presolve resolved every check. Numba was faster.
+[Timings and solver feedback](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#day-10-cuopt)
+
 **cuVS on Day 1.** With upload included, counting 999,976 synthetic 32-bit IDs
 and selecting the three rarest took 0.902 ms with CuPy and cuVS, 1.079 ms with
 CuPy alone and 1.362 ms with single-thread Numba.

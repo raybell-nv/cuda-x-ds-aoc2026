@@ -855,6 +855,29 @@ at five path lengths, with three warm-ups and 11 timed searches per case.
 
 ### How long does cuOpt take to rule out a shorter route?
 
+On the first region of the original Day 10 input, cuOpt ruled out exactly
+29 commands in **513 ms** and found a valid 30-command sequence in **1.89 s**.
+Numba found the minimum in **3.37 ms**. We used that minimum to pick the
+two lengths to check. Ruling out one length alone does not prove that
+every shorter sequence fails. Each cuOpt median covers model creation and
+solving over three warm trials. We replayed the returned commands outside
+the timer. [Day 10 timings and presolve logs](results/cuopt-day10.json)
+
+**Report when CPU presolve finishes the job.** The thread budget listed
+a GPU worker, but PaPILO resolved every Day 10 check during presolve.
+On [Day 7](results/cuopt-day07.json), PSLP also solved both linear programs
+in presolve. A structured result field identifying the phase that finished
+the solve would help benchmark authors distinguish GPU execution from
+CPU preprocessing.
+
+For Day 7, cuOpt found weights that cancel every coordinate except the
+target. Applying them to the two columns of offsets gave both coordinates.
+We checked the weights with exact fractions outside timing. Across seven
+warm trials, model construction, solving and coordinate recovery took
+3.04 ms and 3.53 ms versus 12.24 µs and 36.06 µs for Numba.
+Run [the checker](cuopt_check.py) with `uv run cuopt_check.py 7` or
+`uv run cuopt_check.py 10` in the repository with the original inputs.
+
 On the first public region, the paired model proved 20 commands infeasible
 in **52.5 ms** and found a replay-verified 21-command route in **65.3 ms**.
 These medians include model creation over seven warm trials. The pair model

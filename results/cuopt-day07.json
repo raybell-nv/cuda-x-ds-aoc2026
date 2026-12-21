@@ -1,0 +1,77 @@
+{
+  "day": 7,
+  "cuopt": "26.10.1",
+  "results": [
+    {
+      "target": "SHOVEL",
+      "rows": 153,
+      "labels": 153,
+      "answer": [
+        15512.0,
+        14274.0
+      ],
+      "samples_ns": {
+        "numba": [
+          16171,
+          12239,
+          21203,
+          10553,
+          12739,
+          9577,
+          9712
+        ],
+        "cuopt": [
+          3387680,
+          3089137,
+          3040513,
+          3070199,
+          2883954,
+          2916765,
+          3021673
+        ]
+      },
+      "median_us": {
+        "numba": 12.239,
+        "cuopt": 3040.513
+      }
+    },
+    {
+      "target": "X",
+      "rows": 674,
+      "labels": 776,
+      "answer": [
+        12187.0,
+        14041.0
+      ],
+      "samples_ns": {
+        "numba": [
+          47007,
+          35990,
+          44158,
+          44906,
+          36061,
+          35686,
+          35172
+        ],
+        "cuopt": [
+          3532634,
+          3460689,
+          3603457,
+          3486975,
+          3525893,
+          3655157,
+          3501738
+        ]
+      },
+      "median_us": {
+        "numba": 36.061,
+        "cuopt": 3525.893
+      }
+    }
+  ],
+  "log_counts": [
+    "16 PSLP Presolved problem: 0 constraints, 0 variables, 0 non-zeros",
+    "     16 Presolve completely solved the problem",
+    "     16 Status: Optimal  Objective: 0.000000"
+  ]
+}

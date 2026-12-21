@@ -1,0 +1,99 @@
+{
+  "day": 10,
+  "cuopt": "26.10.1",
+  "results": [
+    {
+      "numba_ns": 3316153,
+      "steps": 30,
+      "checks": [
+        {
+          "constraints": 13240,
+          "binary": 116,
+          "continuous": 40569,
+          "nonzeros": 122519,
+          "steps": 29,
+          "termination": "Infeasible",
+          "model_ns": 166274757,
+          "solve_ns": 333502719,
+          "total_ns": 499777476
+        },
+        {
+          "constraints": 16016,
+          "binary": 120,
+          "continuous": 50158,
+          "nonzeros": 151314,
+          "steps": 30,
+          "termination": "Optimal",
+          "model_ns": 195387254,
+          "solve_ns": 1801418943,
+          "total_ns": 1996806197,
+          "commands": "RRRRRRLLLLDDRRRRDDDDLLDRRRDRRR"
+        }
+      ]
+    },
+    {
+      "numba_ns": 3367076,
+      "steps": 30,
+      "checks": [
+        {
+          "constraints": 13240,
+          "binary": 116,
+          "continuous": 40569,
+          "nonzeros": 122519,
+          "steps": 29,
+          "termination": "Infeasible",
+          "model_ns": 181781720,
+          "solve_ns": 370995083,
+          "total_ns": 552776803
+        },
+        {
+          "constraints": 16016,
+          "binary": 120,
+          "continuous": 50158,
+          "nonzeros": 151314,
+          "steps": 30,
+          "termination": "Optimal",
+          "model_ns": 221762145,
+          "solve_ns": 1667181503,
+          "total_ns": 1888943648,
+          "commands": "RRRRRRLLLLDDRRRRDDDDLLDRRRDRRR"
+        }
+      ]
+    },
+    {
+      "numba_ns": 3429825,
+      "steps": 30,
+      "checks": [
+        {
+          "constraints": 13240,
+          "binary": 116,
+          "continuous": 40569,
+          "nonzeros": 122519,
+          "steps": 29,
+          "termination": "Infeasible",
+          "model_ns": 171947055,
+          "solve_ns": 341482879,
+          "total_ns": 513429934
+        },
+        {
+          "constraints": 16016,
+          "binary": 120,
+          "continuous": 50158,
+          "nonzeros": 151314,
+          "steps": 30,
+          "termination": "Optimal",
+          "model_ns": 194511847,
+          "solve_ns": 1597529615,
+          "total_ns": 1792041462,
+          "commands": "RRRRRRLLLLDDRRRRDDDDLLDRRRDRRR"
+        }
+      ]
+    }
+  ],
+  "log_counts": [
+    "4 Optimal solution found during presolve.",
+    "      8 Papilo thread budget: 2 presolve + 1 CPUFJ + 1 GPUFJ + 0 structural within 4 threads",
+    "      4 Presolve status: found an infeasible problem",
+    "      4 Presolved problem: 0 constraints, 0 variables (0 integer), 0 nonzeros"
+  ]
+}
