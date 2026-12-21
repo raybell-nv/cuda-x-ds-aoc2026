@@ -142,14 +142,47 @@ and GPU kernel times alongside the end-to-end result so users can see
 which costs dominate. Dask first favored the GPU at 10M and the Ray actor
 at 1M among the sizes tested.
 
-**Other GPU SQL paths to test.** Day 1 needs grouping, counting and top-N.
+**Day 4 · Presto Native with Velox and cuDF.** At two million
+symbols, single-node execution took **255 ms on GPU versus 3,273 ms on CPU**
+(12.83×). The GPU plan converted just one output row back to Velox.
+The distributed plan converted all 11,600,964 join rows back to Velox
+before the next stage. Track rows crossing that boundary alongside kernel
+time when investigating the 5.33× gap between GPU plans. On the original
+input the single-node sample ranges overlap, so the small median difference
+does not establish a reliable win.
+
+| Day 4 symbols | Single-node plan | Distributed plan |
+| --- | ---: | ---: |
+| 20,000 original | 226.97 → 216.89 | 206.17 → 280.95 |
+| 100,000 | 316.61 → 186.65 | 327.03 → 311.31 |
+| 500,000 | 938.36 → 203.46 | 1,199.67 → 476.72 |
+| 2,000,000 | 3,273.27 → 255.07 | 5,516.99 → 1,358.43 |
+
+Each cell shows CPU → GPU in milliseconds on one four-vCPU L4 host.
+The [operator summaries](results/presto-day04.json) confirm cuDF ran
+both sides of the hash join, all three groupings and the final sum.
+The [benchmark](README.md#day-4-with-presto-native-and-velox) includes
+planning, Parquet reads and the local HTTP round trip. DuckDB with
+Sirius took 50.31 ms on the same two-million-symbol files in a separate
+embedded query benchmark.
+
+**Presto and Velox maintainers · Test the default aggregation plan.**
+With the pinned Java coordinator and GPU nightly worker, the Day 4 plan
+referenced a missing generated hash field. Disabling
+`optimize_hash_generation` exposed a second failure. Even
+`SELECT min(barcode) FROM hive.default.symbols20000` raised
+`scalar type has no children`. Setting `partial_aggregation_strategy=NEVER`
+let us run the full query on both backends. Include this integer minimum
+and the [join query](barcode_query.py) in coordinator and worker
+compatibility tests. Check the partial and final aggregation types
+before dispatching a plan.
+
+**Other GPU SQL paths.** The
+[Gluten GPU image](https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md)
+provides build dependencies. We found no runnable Gluten JAR in it.
+The Velox timings above come from Presto Native. For Day 1,
 [Starburst Enterprise Torin](https://docs.starburst.io/latest/admin/gpu-acceleration.html)
-supports all three. Check operator placement with `EXPLAIN ANALYZE` on a
-GPU worker reading a Hive or Iceberg Parquet table. The
-[experimental Velox backend in Gluten](https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md)
-can replace operators with cuDF. [Presto Native](https://github.com/prestodb/presto/blob/master/presto-native-tests/src/test/java/com/facebook/presto/nativetests/cudf/TestCudfTpchQueries.java)
-has cuDF-enabled integration tests. These three stacks were not deployed
-for this comparison.
+supports grouping, counting and top-N. We have no Starburst measurements.
 
 **cuDF and RMM · Record the allocator in benchmark output.** In a
 [second run](results/allocator-l4.json) on byte-identical Parquet files,

@@ -6722,14 +6722,68 @@ medians were within 0.01 ms. Include planning, file discovery, task launch
 and GPU kernel times alongside the end-to-end result so users can see
 which costs dominate. Dask first favored the GPU at 10M and the Ray actor
 at 1M among the sizes tested.</p>
-<p><strong>Other GPU SQL paths to test.</strong> Day 1 needs grouping, counting and top-N.
+<p><strong>Day 4 · Presto Native with Velox and cuDF.</strong> At two million
+symbols, single-node execution took <strong>255 ms on GPU versus 3,273 ms on CPU</strong>
+(12.83×). The GPU plan converted just one output row back to Velox.
+The distributed plan converted all 11,600,964 join rows back to Velox
+before the next stage. Track rows crossing that boundary alongside kernel
+time when investigating the 5.33× gap between GPU plans. On the original
+input the single-node sample ranges overlap, so the small median difference
+does not establish a reliable win.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Day 4 symbols</th>
+<th style="text-align:right" scope="col">Single-node plan</th>
+<th style="text-align:right" scope="col">Distributed plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20,000 original</td>
+<td style="text-align:right">226.97 → 216.89</td>
+<td style="text-align:right">206.17 → 280.95</td>
+</tr>
+<tr>
+<td>100,000</td>
+<td style="text-align:right">316.61 → 186.65</td>
+<td style="text-align:right">327.03 → 311.31</td>
+</tr>
+<tr>
+<td>500,000</td>
+<td style="text-align:right">938.36 → 203.46</td>
+<td style="text-align:right">1,199.67 → 476.72</td>
+</tr>
+<tr>
+<td>2,000,000</td>
+<td style="text-align:right">3,273.27 → 255.07</td>
+<td style="text-align:right">5,516.99 → 1,358.43</td>
+</tr>
+</tbody>
+</table>
+<p>Each cell shows CPU → GPU in milliseconds on one four-vCPU L4 host.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/presto-day04.json">operator summaries</a> confirm cuDF ran
+both sides of the hash join, all three groupings and the final sum.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#day-4-with-presto-native-and-velox">benchmark</a> includes
+planning, Parquet reads and the local HTTP round trip. DuckDB with
+Sirius took 50.31 ms on the same two-million-symbol files in a separate
+embedded query benchmark.</p>
+<p><strong>Presto and Velox maintainers · Test the default aggregation plan.</strong>
+With the pinned Java coordinator and GPU nightly worker, the Day 4 plan
+referenced a missing generated hash field. Disabling
+<code>optimize_hash_generation</code> exposed a second failure. Even
+<code>SELECT min(barcode) FROM hive.default.symbols20000</code> raised
+<code>scalar type has no children</code>. Setting <code>partial_aggregation_strategy=NEVER</code>
+let us run the full query on both backends. Include this integer minimum
+and the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/barcode_query.py">join query</a> in coordinator and worker
+compatibility tests. Check the partial and final aggregation types
+before dispatching a plan.</p>
+<p><strong>Other GPU SQL paths.</strong> The
+<a href="https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md">Gluten GPU image</a>
+provides build dependencies. We found no runnable Gluten JAR in it.
+The Velox timings above come from Presto Native. For Day 1,
 <a href="https://docs.starburst.io/latest/admin/gpu-acceleration.html">Starburst Enterprise Torin</a>
-supports all three. Check operator placement with <code>EXPLAIN ANALYZE</code> on a
-GPU worker reading a Hive or Iceberg Parquet table. The
-<a href="https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md">experimental Velox backend in Gluten</a>
-can replace operators with cuDF. <a href="https://github.com/prestodb/presto/blob/master/presto-native-tests/src/test/java/com/facebook/presto/nativetests/cudf/TestCudfTpchQueries.java">Presto Native</a>
-has cuDF-enabled integration tests. These three stacks were not deployed
-for this comparison.</p>
+supports grouping, counting and top-N. We have no Starburst measurements.</p>
 <p><strong>cuDF and RMM · Record the allocator in benchmark output.</strong> In a
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/allocator-l4.json">second run</a> on byte-identical Parquet files,
 the 10.24 million Day 5 candidate rows exposed a difference in defaults.

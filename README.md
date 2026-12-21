@@ -229,6 +229,32 @@ synthetic cases run without private inputs. Use `--quick --repeats 3`
 for a small check or `--engines pandas cudf cudf_pandas` to select a subset.
 It writes to `inputs/recheck/data-processing-l4.json` by default.
 
+### Day 4 with Presto Native and Velox
+
+[Raw samples and operators](results/presto-day04.json) · [Query client](presto_day04.py) · [Docker configuration](presto_day04.sh)
+
+Run `bash presto_day04.sh` on an otherwise idle Linux GPU host with Docker,
+NVIDIA Container Toolkit, curl and uv. Use a fresh checkout with port 18080
+available. The script creates a local `native/` directory, runs a Java
+coordinator and a single GPU-capable Velox worker, then stops its containers.
+It pins the image digests for Presto 0.300 and Presto Native GPU nightly.
+The worker advertises the coordinator's full version string for discovery.
+
+Both plans use one host. The distributed plan exchanges intermediate
+results between stages. The single-node plan sets
+`single_node_execution_enabled=true`. Both use
+`optimize_hash_generation=false` and `partial_aggregation_strategy=NEVER`.
+The worker restarts with cuDF enabled or disabled. Inspect the operator
+summaries in each JSON line for the operator name, input rows and output
+rows from the last trial.
+
+The client registers two external Hive tables per size and checks each
+answer against the Day 4 CPU solver. Each sample times SQL submission
+through receipt of the scalar over local HTTP. This includes planning,
+Parquet reads, the join and all reductions. Startup, file preparation,
+table registration, two warmups and operator inspection are outside
+the five timed trials. Compare the medians within each plan.
+
 ### Day 1 with Spark, Dask and Ray
 
 [Raw timings and Spark plans](results/distributed-l4.json) · [Benchmark](distributed_query.py)
