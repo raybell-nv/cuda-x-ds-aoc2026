@@ -167,6 +167,25 @@ method to the CPU library below it. Values above 1× favor the GPU.
 Read the [feedback on GitHub Pages](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#feedback).
 See [how to update the page](#share-html-with-github-pages) after changing the chart or Markdown.
 
+### Does KvikIO speed up Day 1 Part 1?
+
+Only at 10 million synthetic IDs with `KVIKIO_COMPAT_MODE=ON` on the
+Brev GCP L4 (g2-standard-4, ext4). Reading 40 MB of fixed-width text and
+returning the answer took 11.04 ms versus 13.68 ms with a reused pinned
+buffer. A repeat measured 10.22 versus 12.49 ms. The original 1,993 IDs,
+100K and 1M all took longer with KvikIO. Default settings lost at every
+size, reaching 196.53 ms versus 13.31 ms on the 40 MB file. We did not
+verify hardware GPUDirect Storage activity.
+
+Run `uv run day01_kvikio.py inputs/day01.txt` with and without the
+environment variable. Save day01-kvikio.json between runs. Both readers
+use the same CuPy decode, histogram and selection. Each median covers
+31 randomized trials after three warm-ups, from file open to product
+with warm files and reusable buffers. The separate uint16 trials assume
+preconverted files. Conversion alone took 329–390 ms at 10M.
+
+[Default](results/day01-kvikio.json) · [Compatibility mode](results/day01-kvikio-compat.json) · [Repeat](results/day01-kvikio-repeat.json)
+
 ## Choosing a CPU baseline
 
 For a library migration, keep the algorithm and data format fixed. Compare
