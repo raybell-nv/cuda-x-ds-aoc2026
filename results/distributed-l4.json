@@ -1,0 +1,458 @@
+[
+  {
+    "engine": "spark",
+    "gpu": false,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 361.407636,
+        "runs": [
+          491.072664,
+          355.463441,
+          328.512385,
+          361.407636,
+          414.838274
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 277.688171,
+        "runs": [
+          295.857231,
+          277.690486,
+          245.571004,
+          277.688171,
+          249.626951
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 245.201689,
+        "runs": [
+          254.275631,
+          245.201689,
+          242.682729,
+          286.608434,
+          232.323815
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 367.149065,
+        "runs": [
+          519.564403,
+          349.437016,
+          451.757912,
+          324.330389,
+          367.149065
+        ]
+      }
+    ],
+    "plans": [
+      "TakeOrderedAndProject(limit=3, orderBy=[count#4L DESC NULLS LAST], output=[id#0L,count#4L])\n+- *(2) HashAggregate(keys=[id#0L], functions=[count(1)], output=[id#0L, count#4L])\n   +- Exchange hashpartitioning(id#0L, 4), ENSURE_REQUIREMENTS, [plan_id=25]\n      +- *(1) HashAggregate(keys=[id#0L], functions=[partial_count(1)], output=[id#0L, count#9L])\n         +- *(1) ColumnarToRow\n            +- FileScan parquet [id#0L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "TakeOrderedAndProject(limit=3, orderBy=[count#74L DESC NULLS LAST], output=[id#70L,count#74L])\n+- *(2) HashAggregate(keys=[id#70L], functions=[count(1)], output=[id#70L, count#74L])\n   +- Exchange hashpartitioning(id#70L, 4), ENSURE_REQUIREMENTS, [plan_id=291]\n      +- *(1) HashAggregate(keys=[id#70L], functions=[partial_count(1)], output=[id#70L, count#79L])\n         +- *(1) ColumnarToRow\n            +- FileScan parquet [id#70L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "TakeOrderedAndProject(limit=3, orderBy=[count#144L DESC NULLS LAST], output=[id#140L,count#144L])\n+- *(2) HashAggregate(keys=[id#140L], functions=[count(1)], output=[id#140L, count#144L])\n   +- Exchange hashpartitioning(id#140L, 4), ENSURE_REQUIREMENTS, [plan_id=557]\n      +- *(1) HashAggregate(keys=[id#140L], functions=[partial_count(1)], output=[id#140L, count#149L])\n         +- *(1) ColumnarToRow\n            +- FileScan parquet [id#140L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "TakeOrderedAndProject(limit=3, orderBy=[count#214L DESC NULLS LAST], output=[id#210L,count#214L])\n+- *(2) HashAggregate(keys=[id#210L], functions=[count(1)], output=[id#210L, count#214L])\n   +- Exchange hashpartitioning(id#210L, 4), ENSURE_REQUIREMENTS, [plan_id=823]\n      +- *(1) HashAggregate(keys=[id#210L], functions=[partial_count(1)], output=[id#210L, count#219L])\n         +- *(1) ColumnarToRow\n            +- FileScan parquet [id#210L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n"
+    ]
+  },
+  {
+    "engine": "spark",
+    "gpu": true,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 550.396305,
+        "runs": [
+          550.396305,
+          573.080854,
+          559.170513,
+          476.721223,
+          418.011075
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 354.638349,
+        "runs": [
+          386.923041,
+          391.743398,
+          337.94632,
+          354.638349,
+          325.687795
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 291.44468,
+        "runs": [
+          291.44468,
+          312.823767,
+          291.361203,
+          273.764613,
+          344.295139
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 367.144219,
+        "runs": [
+          369.737325,
+          369.575819,
+          363.826487,
+          367.144219,
+          354.502462
+        ]
+      }
+    ],
+    "plans": [
+      "GpuColumnarToRow false, [loreId=16]\n+- GpuTopN(limit=3, orderBy=[count#4L DESC NULLS LAST], output=[id#0L,count#4L], offset=0)\n   +- GpuShuffleCoalesce 1073741824, [loreId=14]\n      +- GpuColumnarExchange gpusinglepartitioning$(), ENSURE_REQUIREMENTS, [plan_id=42], [loreId=13]\n         +- GpuTopN(limit=3, orderBy=[count#4L DESC NULLS LAST], output=[id#0L,count#4L], offset=0)\n            +- GpuHashAggregate (keys=[id#0L], functions=[gpucount(1, false)], output=[id#0L, count#4L]) [loreId=11]\n               +- GpuShuffleCoalesce 1073741824, [loreId=10]\n                  +- GpuColumnarExchange gpuhashpartitioning(id#0L, 4, Murmur3Mode), ENSURE_REQUIREMENTS, [plan_id=23], [loreId=9]\n                     +- GpuHashAggregate (keys=[id#0L], functions=[partial_gpucount(1, false)], output=[id#0L, count#9L]) [loreId=8]\n                        +- GpuFileGpuScan parquet [id#0L] Batched: true, DataFilters: [], Eager_IO_Prefetch: false, Format: Parquet, Location: InMemoryFileIndex[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "GpuColumnarToRow false, [loreId=16]\n+- GpuTopN(limit=3, orderBy=[count#109L DESC NULLS LAST], output=[id#105L,count#109L], offset=0)\n   +- GpuShuffleCoalesce 1073741824, [loreId=14]\n      +- GpuColumnarExchange gpusinglepartitioning$(), ENSURE_REQUIREMENTS, [plan_id=455], [loreId=13]\n         +- GpuTopN(limit=3, orderBy=[count#109L DESC NULLS LAST], output=[id#105L,count#109L], offset=0)\n            +- GpuHashAggregate (keys=[id#105L], functions=[gpucount(1, false)], output=[id#105L, count#109L]) [loreId=11]\n               +- GpuShuffleCoalesce 1073741824, [loreId=10]\n                  +- GpuColumnarExchange gpuhashpartitioning(id#105L, 4, Murmur3Mode), ENSURE_REQUIREMENTS, [plan_id=436], [loreId=9]\n                     +- GpuHashAggregate (keys=[id#105L], functions=[partial_gpucount(1, false)], output=[id#105L, count#114L]) [loreId=8]\n                        +- GpuFileGpuScan parquet [id#105L] Batched: true, DataFilters: [], Eager_IO_Prefetch: false, Format: Parquet, Location: InMemoryFileIndex[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "GpuColumnarToRow false, [loreId=16]\n+- GpuTopN(limit=3, orderBy=[count#214L DESC NULLS LAST], output=[id#210L,count#214L], offset=0)\n   +- GpuShuffleCoalesce 1073741824, [loreId=14]\n      +- GpuColumnarExchange gpusinglepartitioning$(), ENSURE_REQUIREMENTS, [plan_id=868], [loreId=13]\n         +- GpuTopN(limit=3, orderBy=[count#214L DESC NULLS LAST], output=[id#210L,count#214L], offset=0)\n            +- GpuHashAggregate (keys=[id#210L], functions=[gpucount(1, false)], output=[id#210L, count#214L]) [loreId=11]\n               +- GpuShuffleCoalesce 1073741824, [loreId=10]\n                  +- GpuColumnarExchange gpuhashpartitioning(id#210L, 4, Murmur3Mode), ENSURE_REQUIREMENTS, [plan_id=849], [loreId=9]\n                     +- GpuHashAggregate (keys=[id#210L], functions=[partial_gpucount(1, false)], output=[id#210L, count#219L]) [loreId=8]\n                        +- GpuFileGpuScan parquet [id#210L] Batched: true, DataFilters: [], Eager_IO_Prefetch: false, Format: Parquet, Location: InMemoryFileIndex[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n",
+      "GpuColumnarToRow false, [loreId=16]\n+- GpuTopN(limit=3, orderBy=[count#319L DESC NULLS LAST], output=[id#315L,count#319L], offset=0)\n   +- GpuShuffleCoalesce 1073741824, [loreId=14]\n      +- GpuColumnarExchange gpusinglepartitioning$(), ENSURE_REQUIREMENTS, [plan_id=1281], [loreId=13]\n         +- GpuTopN(limit=3, orderBy=[count#319L DESC NULLS LAST], output=[id#315L,count#319L], offset=0)\n            +- GpuHashAggregate (keys=[id#315L], functions=[gpucount(1, false)], output=[id#315L, count#319L]) [loreId=11]\n               +- GpuShuffleCoalesce 1073741824, [loreId=10]\n                  +- GpuColumnarExchange gpuhashpartitioning(id#315L, 4, Murmur3Mode), ENSURE_REQUIREMENTS, [plan_id=1262], [loreId=9]\n                     +- GpuHashAggregate (keys=[id#315L], functions=[partial_gpucount(1, false)], output=[id#315L, count#324L]) [loreId=8]\n                        +- GpuFileGpuScan parquet [id#315L] Batched: true, DataFilters: [], Eager_IO_Prefetch: false, Format: Parquet, Location: InMemoryFileIndex[file:ids.parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint>\n"
+    ]
+  },
+  {
+    "engine": "dask",
+    "gpu": false,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 9.504046,
+        "runs": [
+          9.990558,
+          9.504046,
+          9.493418,
+          9.412681,
+          9.663128
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 11.345132,
+        "runs": [
+          10.971355,
+          10.87414,
+          11.345132,
+          12.493601,
+          11.878828
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 22.712601,
+        "runs": [
+          21.62062,
+          22.712601,
+          22.651431,
+          24.083299,
+          27.908982
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 151.208476,
+        "runs": [
+          147.58023,
+          157.460155,
+          152.245192,
+          145.513328,
+          151.208476
+        ]
+      }
+    ]
+  },
+  {
+    "engine": "dask",
+    "gpu": true,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 26.645832,
+        "runs": [
+          27.93769,
+          26.561858,
+          23.789364,
+          26.645832,
+          27.226024
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 27.740468,
+        "runs": [
+          27.740468,
+          30.061352,
+          28.181147,
+          23.992273,
+          25.408004
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 29.875916,
+        "runs": [
+          29.525451,
+          31.5878,
+          31.795284,
+          29.816915,
+          29.875916
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 47.83218,
+        "runs": [
+          45.28984,
+          50.279942,
+          47.83218,
+          45.811948,
+          50.33288
+        ]
+      }
+    ]
+  },
+  {
+    "engine": "ray",
+    "gpu": false,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 2.995795,
+        "runs": [
+          3.448852,
+          3.552149,
+          2.96607,
+          2.995795,
+          2.902407
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 4.180315,
+        "runs": [
+          4.189545,
+          4.180315,
+          4.072545,
+          5.209736,
+          4.093761
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 16.404792,
+        "runs": [
+          17.073697,
+          15.609682,
+          15.724808,
+          16.404792,
+          16.934712
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 128.349969,
+        "runs": [
+          128.349969,
+          123.900726,
+          133.396477,
+          129.143852,
+          126.708063
+        ]
+      }
+    ]
+  },
+  {
+    "engine": "ray",
+    "gpu": true,
+    "samples_ms": [
+      {
+        "rows": 1993,
+        "sha256": "5ae418bb9c7660aaec9eace0148614d5bda72a6535666ff6de9a14079837ec2d",
+        "answer": [
+          203,
+          764,
+          818
+        ],
+        "median": 9.758045,
+        "runs": [
+          9.758045,
+          11.026775,
+          9.247422,
+          11.181753,
+          9.627948
+        ]
+      },
+      {
+        "rows": 100000,
+        "sha256": "396153ed4e0b9552dca53bc127f1757f7fcccdf9f6bc3c70a105f1dab244ed0b",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 10.883215,
+        "runs": [
+          10.006697,
+          10.642181,
+          10.883215,
+          11.620727,
+          12.486329
+        ]
+      },
+      {
+        "rows": 1000000,
+        "sha256": "d8cb910e8e4969bd755ebc647bf3d046c88f8ed7450f32c3857fda6836dce547",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 14.379735,
+        "runs": [
+          14.379735,
+          15.695583,
+          14.735563,
+          13.645606,
+          13.541072
+        ]
+      },
+      {
+        "rows": 10000000,
+        "sha256": "77c6ecccfbbb0a8f1a3862781e327bbece74ac516b7eecb2ff5a91d6bc632ab7",
+        "answer": [
+          1,
+          2,
+          3
+        ],
+        "median": 28.208449,
+        "runs": [
+          28.46956,
+          27.515452,
+          26.97363,
+          28.208449,
+          30.447717
+        ]
+      }
+    ]
+  }
+]

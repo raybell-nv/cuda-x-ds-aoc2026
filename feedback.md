@@ -114,6 +114,43 @@ CPU finished first at 15.06 ms. These are warm Parquet queries on one L4
 and a four-vCPU Xeon host. The [comparison](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing)
 shows both times for each pair, including the original inputs.
 
+**When does GPU execution pay off for Day 1?** Each cell shows CPU → GPU
+in milliseconds for counting IDs and returning the top three. The original
+file has 500 distinct IDs. The synthetic files have 100, so compare the
+synthetic columns to isolate growth in row count.
+
+| Execution path | 1,993 original | 100K | 1M | 10M |
+| --- | ---: | ---: | ---: | ---: |
+| Spark SQL → RAPIDS | 361.41 → 550.40 | 277.69 → 354.64 | 245.20 → 291.44 | 367.15 → 367.14 |
+| Dask → Dask-cuDF | 9.50 → 26.65 | 11.35 → 27.74 | 22.71 → 29.88 | 151.21 → 47.83 |
+| Ray actor, pandas → cuDF | 3.00 → 9.76 | 4.18 → 10.88 | 16.40 → 14.38 | 128.35 → 28.21 |
+| DuckDB → Sirius | 1.62 → 13.39 | 2.38 → 13.56 | — | 45.18 → 19.52 |
+| Polars → Polars GPU | 1.30 → 22.55 | 2.72 → 22.49 | — | 66.66 → 38.52 |
+
+The [single-host runs](results/distributed-l4.json) use five warm trials on
+one L4 with four vCPUs. Ray times a call to one persistent pandas or cuDF
+actor. Dask uses a local scheduler. Spark runs locally with four threads.
+The [Polars and DuckDB runs](results/data-processing-l4.json) used 11 trials
+on a separate L4 host and skipped 1M. File hashes match at shared sizes.
+All times include Parquet reads and returning the answer. See the
+[commands](README.md#day-1-with-spark-dask-and-ray).
+
+**Spark RAPIDS · Show where the time goes in short queries.** All four
+plans show GPU scans, hash aggregation and top-N. At 10M the CPU and GPU
+medians were within 0.01 ms. Include planning, file discovery, task launch
+and GPU kernel times alongside the end-to-end result so users can see
+which costs dominate. Dask first favored the GPU at 10M and the Ray actor
+at 1M among the sizes tested.
+
+**Other GPU SQL paths to test.** Day 1 needs grouping, counting and top-N.
+[Starburst Enterprise Torin](https://docs.starburst.io/latest/admin/gpu-acceleration.html)
+supports all three. Check operator placement with `EXPLAIN ANALYZE` on a
+GPU worker reading a Hive or Iceberg Parquet table. The
+[experimental Velox backend in Gluten](https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md)
+can replace operators with cuDF. [Presto Native](https://github.com/prestodb/presto/blob/master/presto-native-tests/src/test/java/com/facebook/presto/nativetests/cudf/TestCudfTpchQueries.java)
+has cuDF-enabled integration tests. These three stacks were not deployed
+for this comparison.
+
 **cuDF and RMM · Record the allocator in benchmark output.** In a
 [second run](results/allocator-l4.json) on byte-identical Parquet files,
 the 10.24 million Day 5 candidate rows exposed a difference in defaults.

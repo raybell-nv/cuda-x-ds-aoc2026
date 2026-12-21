@@ -6657,6 +6657,79 @@ million synthetic Day 4 symbols, cuDF gained the most over its counterpart
 CPU finished first at 15.06 ms. These are warm Parquet queries on one L4
 and a four-vCPU Xeon host. The <a href="#data-processing">comparison</a>
 shows both times for each pair, including the original inputs.</p>
+<p><strong>When does GPU execution pay off for Day 1?</strong> Each cell shows CPU → GPU
+in milliseconds for counting IDs and returning the top three. The original
+file has 500 distinct IDs. The synthetic files have 100, so compare the
+synthetic columns to isolate growth in row count.</p>
+<table>
+<thead>
+<tr>
+<th scope="col">Execution path</th>
+<th style="text-align:right" scope="col">1,993 original</th>
+<th style="text-align:right" scope="col">100K</th>
+<th style="text-align:right" scope="col">1M</th>
+<th style="text-align:right" scope="col">10M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spark SQL → RAPIDS</td>
+<td style="text-align:right">361.41 → 550.40</td>
+<td style="text-align:right">277.69 → 354.64</td>
+<td style="text-align:right">245.20 → 291.44</td>
+<td style="text-align:right">367.15 → 367.14</td>
+</tr>
+<tr>
+<td>Dask → Dask-cuDF</td>
+<td style="text-align:right">9.50 → 26.65</td>
+<td style="text-align:right">11.35 → 27.74</td>
+<td style="text-align:right">22.71 → 29.88</td>
+<td style="text-align:right">151.21 → 47.83</td>
+</tr>
+<tr>
+<td>Ray actor, pandas → cuDF</td>
+<td style="text-align:right">3.00 → 9.76</td>
+<td style="text-align:right">4.18 → 10.88</td>
+<td style="text-align:right">16.40 → 14.38</td>
+<td style="text-align:right">128.35 → 28.21</td>
+</tr>
+<tr>
+<td>DuckDB → Sirius</td>
+<td style="text-align:right">1.62 → 13.39</td>
+<td style="text-align:right">2.38 → 13.56</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">45.18 → 19.52</td>
+</tr>
+<tr>
+<td>Polars → Polars GPU</td>
+<td style="text-align:right">1.30 → 22.55</td>
+<td style="text-align:right">2.72 → 22.49</td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">66.66 → 38.52</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/distributed-l4.json">single-host runs</a> use five warm trials on
+one L4 with four vCPUs. Ray times a call to one persistent pandas or cuDF
+actor. Dask uses a local scheduler. Spark runs locally with four threads.
+The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/data-processing-l4.json">Polars and DuckDB runs</a> used 11 trials
+on a separate L4 host and skipped 1M. File hashes match at shared sizes.
+All times include Parquet reads and returning the answer. See the
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/README.md#day-1-with-spark-dask-and-ray">commands</a>.</p>
+<p><strong>Spark RAPIDS · Show where the time goes in short queries.</strong> All four
+plans show GPU scans, hash aggregation and top-N. At 10M the CPU and GPU
+medians were within 0.01 ms. Include planning, file discovery, task launch
+and GPU kernel times alongside the end-to-end result so users can see
+which costs dominate. Dask first favored the GPU at 10M and the Ray actor
+at 1M among the sizes tested.</p>
+<p><strong>Other GPU SQL paths to test.</strong> Day 1 needs grouping, counting and top-N.
+<a href="https://docs.starburst.io/latest/admin/gpu-acceleration.html">Starburst Enterprise Torin</a>
+supports all three. Check operator placement with <code>EXPLAIN ANALYZE</code> on a
+GPU worker reading a Hive or Iceberg Parquet table. The
+<a href="https://github.com/apache/gluten/blob/main/docs/backends/velox/get-started/VeloxGPU.md">experimental Velox backend in Gluten</a>
+can replace operators with cuDF. <a href="https://github.com/prestodb/presto/blob/master/presto-native-tests/src/test/java/com/facebook/presto/nativetests/cudf/TestCudfTpchQueries.java">Presto Native</a>
+has cuDF-enabled integration tests. These three stacks were not deployed
+for this comparison.</p>
 <p><strong>cuDF and RMM · Record the allocator in benchmark output.</strong> In a
 <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/allocator-l4.json">second run</a> on byte-identical Parquet files,
 the 10.24 million Day 5 candidate rows exposed a difference in defaults.

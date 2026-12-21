@@ -191,7 +191,7 @@ return of the result, after warm-up.
 [Interactive results](https://raybell-nv.github.io/cuda-x-ds-aoc2026/#data-processing) ·
 [Benchmark](data_processing.py) · [Raw samples](results/data-processing-l4.json)
 
-The December 19 follow-up compares seven execution paths on the same
+The Parquet benchmark compares seven execution paths on the same
 uncompressed Parquet files. Each cell below shows **CPU → GPU** medians
 in milliseconds for a large synthetic case. Both cuDF columns use the
 same pandas CPU baseline. The query engines use four CPU threads.
@@ -228,6 +228,34 @@ and `inputs/day05.txt`. The Part 1 examples for Days 4 and 5 and the
 synthetic cases run without private inputs. Use `--quick --repeats 3`
 for a small check or `--engines pandas cudf cudf_pandas` to select a subset.
 It writes to `inputs/recheck/data-processing-l4.json` by default.
+
+### Day 1 with Spark, Dask and Ray
+
+[Raw timings and Spark plans](results/distributed-l4.json) · [Benchmark](distributed_query.py)
+
+Run on a four-vCPU CUDA 13 Linux host with one L4. The Spark RAPIDS
+Accelerator JAR is separate from the Python environment.
+
+```sh
+export RAPIDS_JAR="$PWD/rapids-4-spark_2.12-26.10.2.jar"
+curl -fL "https://repo.maven.apache.org/maven2/com/nvidia/rapids-4-spark_2.12/26.10.2/${RAPIDS_JAR##*/}" -o "$RAPIDS_JAR"
+for engine in spark dask ray; do
+  uv run distributed_query.py "$engine"
+  uv run distributed_query.py "$engine" --gpu
+done
+```
+
+Each query reads one uncompressed Parquet file, counts IDs and returns
+the three most frequent IDs to Python. File creation, worker startup and
+two warmups are outside the five timed trials. Each result is checked
+against NumPy. The synthetic cases have 100 distinct IDs.
+
+Spark uses four local threads and four shuffle partitions with adaptive
+execution disabled. The GPU run checks for GPU hash aggregation in each
+physical plan. Dask uses its local scheduler and reduces to one partition.
+Ray uses one persistent actor running pandas or cuDF, including the remote
+call and return. This measures single-host latency. Ray Data and multi-node
+scaling are outside this comparison.
 
 Each engine runs in its own process. After two warm-ups, 11 timed runs
 include the scan, query construction, computation and return to Python.
