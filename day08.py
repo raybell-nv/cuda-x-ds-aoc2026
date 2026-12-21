@@ -271,12 +271,20 @@ PREFIX = 1 << 14
 
 def before(xp, n):
     """Letters appended by the first n - 1 steps. n(n - 1) fits in 64 unsigned bits."""
+    if xp is not np:
+        from gpu_ops import kernels
+
+        return kernels().before(n)
     u = n.astype(xp.uint64)
     return (u * (u - xp.uint64(1)) >> xp.uint64(1)).astype(xp.int64)
 
 
 def blocks(xp, q):
     """Vectorized locate: one-based block of each zero-based q after the seed."""
+    if xp is not np:
+        from gpu_ops import kernels
+
+        return kernels().blocks(q)
     n = (xp.sqrt(2.0 * q + 0.25) + 0.5).astype(xp.int64)
     # The estimate can round across a block boundary above 2**53.
     offset = q - before(xp, n)

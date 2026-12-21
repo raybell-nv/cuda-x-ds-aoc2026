@@ -1,0 +1,7 @@
+............................................................................./home/ubuntu/vroom/env/lib/python3.12/site-packages/cupyx/_scatter.py:54: DeprecationWarning: `ndarray.scatter_add` is deprecated. Please use `cupy.add.at` instead.
+  a.scatter_add(slices, value)
+......................................................................................
+----------------------------------------------------------------------
+Ran 163 tests in 130.293s
+
+OK

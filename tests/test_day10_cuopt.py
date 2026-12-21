@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,31 @@ import day10_cuopt
 
 
 class TestBroadcastModel(unittest.TestCase):
+    def test_pair_flows_against_command_enumeration(self):
+        for text in (
+            "#@S#",
+            "#@S#@.S#",
+            "#@S.#@.S#",
+            "#@S#@.S#@..S#",
+            "#########\n#@.#@...#\n#.S#...S#\n#########",
+        ):
+            p = day10.parse(text)
+            for steps in range(1, 5):
+                feasible = any(
+                    day10_cuopt.replay(p, "".join(command))
+                    for command in product("RDLU", repeat=steps)
+                )
+                with self.subTest(text=text, steps=steps):
+                    a, rhs, binary = day10_cuopt.formulation(p, steps, pairwise=True)
+                    n = a.shape[1]
+                    sol = milp(
+                        np.zeros(n),
+                        integrality=np.arange(n) < binary,
+                        bounds=Bounds(0, 1),
+                        constraints=LinearConstraint(a, rhs, rhs),
+                    )
+                    self.assertEqual(sol.status, 0 if feasible else 2)
+
     def test_small_regions(self):
         # At two steps a wall holds robot 1 still as robot 2 finishes.
         # Identical starts in equal corridors cannot reach distinct targets.

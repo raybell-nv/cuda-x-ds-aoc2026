@@ -1,0 +1,13 @@
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 4.378s
+
+OK
+example 1 {'baseline': 1715.263, 'candidate': 530.326} 3.2343558490437956
+example 2 {'baseline': 4101.562, 'candidate': 3252.673} 1.2609819677539058
+input 1 {'baseline': 20751.947, 'candidate': 5004.705} 4.146487555210547
+input 2 {'baseline': 26179.105, 'candidate': 17436.188} 1.501423648334143
+synthetic_512 1 {'baseline': 8572.11, 'candidate': 2386.701} 3.591614534036731
+synthetic_512 2 {'baseline': 11076.733, 'candidate': 8062.291} 1.3738939713289933
+synthetic_32768 1 {'baseline': 22773.412, 'candidate': 16425.629} 1.3864560072554908
+synthetic_32768 2 {'baseline': 28107.92, 'candidate': 24736.66} 1.136285982020208

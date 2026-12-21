@@ -366,9 +366,10 @@ def cudf_solve(symbols, offsets):
     i, j = cp.nonzero(cp.arange(1, width)[None, :] < length[:, None])
     if not i.size:
         return rows
-    slot = (known[i] - starts[row[i]]) % (j + 1)
+    from gpu_ops import kernels
+
     # Encode (row, period - 1, slot) as a single integer group key.
-    key = (row[i] * width + j) * width + slot
+    key = kernels().barcode_key(row[i], width, j, known[i], starts[row[i]])
     frame = cudf.DataFrame({"key": key, "color": data[known[i]]})
     bounds = frame.groupby("key", sort=False)["color"].agg(["min", "max"])
     conflict = bounds["min"].values != bounds["max"].values

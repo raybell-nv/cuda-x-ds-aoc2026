@@ -39,7 +39,14 @@ def encode(program):
 def distance(ranks, xp=np):
     """Count crossings of red. Equal colors require another full lap."""
     x = xp.asarray(ranks)
-    wraps = int(xp.count_nonzero(x[1:] <= x[:-1]))
+    # Fused reductions remove launches for small arrays; keep CuPy's CUB path
+    # for larger inputs, where it is substantially faster than fusion.
+    if xp is np or len(x) > 4096:
+        wraps = int(xp.count_nonzero(x[1:] <= x[:-1]))
+    else:
+        from gpu_ops import kernels
+
+        wraps = int(kernels().crossings(x[1:], x[:-1])) if len(x) > 1 else 0
     # The endpoints are available on the host even when x is on the GPU.
     return int(ranks[-1]) + 6 * (wraps + int(ranks[0] == 0))
 
@@ -54,7 +61,12 @@ def rearranged_distance(ranks, xp=np):
     x = xp.asarray(ranks)
     # Unsigned subtraction maps red to 255 and the other colors to 0..4.
     # If all instructions are red, the last step contributes a full lap.
-    last = min(5, int((x - xp.uint8(1)).min())) + 1
+    if xp is np or len(x) > 4096:
+        last = min(5, int((x - xp.uint8(1)).min())) + 1
+    else:
+        from gpu_ops import kernels
+
+        last = min(5, int(kernels().last_color(x))) + 1
     return 6 * (ranks.size - 1) + last
 
 

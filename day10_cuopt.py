@@ -13,7 +13,9 @@
 
 import argparse
 import json
+from collections import deque
 from importlib.metadata import version
+from itertools import combinations
 from pathlib import Path
 from time import perf_counter_ns
 
@@ -23,14 +25,50 @@ from scipy.sparse import coo_matrix
 import day10
 
 
-def formulation(p, steps):
+def pair_systems(p):
+    """Synchronized robot pairs strengthen the continuous-flow relaxation.
+
+    This constructs transitions, not a joint search over all robots. Charge
+    construction to the reported model time as well as reporting solve time.
+    """
+    for i, j in combinations(range(len(p.robots)), 2):
+        rooms = []
+        for k in (i, j):
+            base, start, goal, _ = p.robots[k]
+            end = p.robots[k + 1, 0] if k + 1 < len(p.robots) else len(p.moves)
+            rooms.append((p.moves[base:end] - base, start - base, goal - base))
+        (a, start_a, goal_a), (b, start_b, goal_b) = rooms
+        moves = (a[:, None, :] * len(b) + b[None, :, :]).reshape(-1, 4)
+        yield moves, start_a * len(b) + start_b, goal_a * len(b) + goal_b
+
+
+def directed_distances(moves, origin, reverse=False):
+    edges = [[] for _ in moves]
+    for cell, targets in enumerate(moves):
+        for target in targets:
+            edges[target if reverse else cell].append(cell if reverse else target)
+    distances = np.full(len(moves), len(moves) + 1, dtype=np.int32)
+    distances[origin] = 0
+    queue = deque([origin])
+    while queue:
+        cell = queue.popleft()
+        for target in edges[cell]:
+            if distances[target] > distances[cell] + 1:
+                distances[target] = distances[cell] + 1
+                queue.append(target)
+    return distances
+
+
+def formulation(p, steps, *, pairwise=False):
     """Continuous unit flow for each robot, linked by four binary choices per step."""
     if len(p.regions) != 1 or steps < 1:
         raise ValueError("Expected one region and a positive step count")
-    to_goal = day10.distances(p.moves, p.robots)
-    reverse = p.robots.copy()
-    reverse[:, 2] = reverse[:, 1]
-    from_start = day10.distances(p.moves, reverse)
+    systems = []
+    for i, (base, start, goal, _) in enumerate(p.robots):
+        end = p.robots[i + 1, 0] if i + 1 < len(p.robots) else len(p.moves)
+        systems.append((p.moves[base:end] - base, start - base, goal - base))
+    if pairwise and len(systems) > 1:
+        systems = list(pair_systems(p))
     binary = 4 * steps
     rhs = [1.0] * steps
     rows, cols, data = [], [], []
@@ -43,23 +81,24 @@ def formulation(p, steps):
     for k in range(binary):
         put(k // 4, k, 1)
     total = binary
-    for i, (base, start, goal, _) in enumerate(p.robots):
+    for moves, start, goal in systems:
+        from_start = directed_distances(moves, start)
+        to_goal = directed_distances(moves, goal, reverse=True)
         # Each robot must use exactly the same direction, even for a blocked move.
         links = len(rhs)
         rhs.extend([0.0] * binary)
         for k in range(binary):
             put(links + k, k, -1)
-        end = p.robots[i + 1, 0] if i + 1 < len(p.robots) else len(p.moves)
         nodes = {}
         for t in range(steps + 1):
-            for cell in range(base, end):
+            for cell in range(len(moves)):
                 if from_start[cell] <= t and to_goal[cell] <= steps - t:
                     nodes[t, cell] = len(rhs)
                     rhs.append(1.0 if t == 0 else -1.0 if t == steps else 0.0)
         for (t, cell), row in nodes.items():
             if t == steps:
                 continue
-            for d, target in enumerate(p.moves[cell]):
+            for d, target in enumerate(moves[cell]):
                 dest = nodes.get((t + 1, target))
                 if dest is not None:
                     put(row, total, 1)
@@ -77,10 +116,10 @@ def replay(p, command):
     return np.array_equal(cells, p.robots[:, 2])
 
 
-def model_for(p, steps):
+def model_for(p, steps, *, pairwise=False):
     from cuopt import linear_programming as lp
 
-    a, rhs, binary = formulation(p, steps)
+    a, rhs, binary = formulation(p, steps, pairwise=pairwise)
     size = a.shape[1]
     types = np.full(size, "C", dtype="U1")
     types[:binary] = "I"
@@ -100,17 +139,25 @@ def model_for(p, steps):
     }
 
 
-def check(p, steps, limit, optimum):
+def check(p, steps, limit, optimum, *, pairwise=False):
     from cuopt import linear_programming as lp
 
-    model, result = model_for(p, steps)
+    build_start = perf_counter_ns()
+    model, result = model_for(p, steps, pairwise=pairwise)
+    build_ns = perf_counter_ns() - build_start
     settings = lp.SolverSettings()
     settings.set_parameter("time_limit", limit)
     start = perf_counter_ns()
     sol = lp.Solve(model, settings)
     elapsed = perf_counter_ns() - start
     reason = sol.get_termination_reason()
-    result.update(steps=steps, termination=reason, solve_ns=elapsed)
+    result.update(
+        steps=steps,
+        termination=reason,
+        model_ns=build_ns,
+        solve_ns=elapsed,
+        total_ns=build_ns + elapsed,
+    )
     if reason == "Optimal":
         y = np.asarray(sol.get_primal_solution()[: 4 * steps]).reshape(-1, 4)
         choice = y.argmax(axis=1)
@@ -132,6 +179,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--time-limit", type=int, default=60)
+    parser.add_argument(
+        "--pairwise",
+        action="store_true",
+        help="Strengthen the model with synchronized robot pairs",
+    )
     args = parser.parse_args()
     if args.time_limit <= 0:
         parser.error("Expected a positive time limit")
@@ -151,8 +203,9 @@ def main():
         },
         "reference_minimum": optimum,
         "time_limit_s": args.time_limit,
+        "formulation": "pairs" if args.pairwise else "individual",
         "results": [
-            check(p, steps, args.time_limit, optimum)
+            check(p, steps, args.time_limit, optimum, pairwise=args.pairwise)
             for steps in (optimum - 1, optimum)
         ],
     }

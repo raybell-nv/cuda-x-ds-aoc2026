@@ -677,7 +677,7 @@
         </div>
         <div class="overview-links">
           <h2 id="overview-title">Original puzzle inputs</h2>
-          <a href="#fastest">Fastest methods by day ↓</a>
+          <a href="#fastest">Fastest GPU solutions by day ↓</a>
         </div>
         <p>The CPU was faster on <strong>14 of 23 puzzle parts</strong>. The GPU was faster
         on the other <strong>9</strong>, each time using CuPy to run a custom CUDA kernel (a function written for the GPU).
@@ -760,87 +760,87 @@
           See <a href="#comparisons">how we choose CPU baselines</a>.</p>
         </details>
         <div class="overview-links">
-          <h2 id="fastest">Fastest methods by day</h2>
+          <h2 id="fastest">Fastest GPU solutions by day</h2>
           <a href="#data-processing">Parquet benchmarks ↓</a>
         </div>
-        <p>Numba compiles Python functions into machine code. CuPy runs array operations
-        and custom CUDA functions on the GPU. Times are in microseconds (µs).
-        There are 1,000 microseconds in a millisecond.</p>
-        <table aria-label="Fastest methods and median times on the original inputs">
+        <p>Each part shows the lowest median GPU time, including transfers. Day 12 includes route preparation.
+        The <a href="#feedback">December 20 tuning pass</a> improved library paths on nine days.
+        The fastest full solutions stayed the same. All 163 tests passed on the L4.</p>
+        <table aria-label="Fastest GPU methods and median times on the original inputs">
           <thead>
-            <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">Fastest · Part 1</th><th scope="col">Fastest · Part 2</th></tr>
+            <tr><th scope="col">Original input</th><th scope="col">Problem</th><th scope="col">GPU · Part 1</th><th scope="col">GPU · Part 2</th></tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row"><a href="#day-01">Day 1</a><span class="context">1,993 IDs</span></th>
               <td>Multiply the three most common IDs in the list. Repeat with the three rarest.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-01-arrays">NumPy</a><span class="time">10.745 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-01-part-2">Custom CuPy kernel</a><span class="time">11.842 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-01-arrays">CuPy</a><span class="time">1,205.674 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-01-part-2">Custom CuPy kernel</a><span class="time">11.842 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-02">Day 2</a><span class="context">994 instructions</span></th>
               <td>Measure how far an object travels between waypoints. Two consecutive targets with the same label are six steps apart.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-02-part-1">NumPy</a><span class="time">2.685 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-02-part-2">Python byte search</a><span class="time">0.499 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-02-part-1">Custom CuPy kernel</a><span class="time">20.199 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-02-part-2">Custom CuPy kernel</a><span class="time">20.278 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-03">Day 3</a><span class="context">141 × 141 grid</span></th>
               <td>Count squares with four marked corners. Start with grid-aligned squares, then include every rotation.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-03-times">Custom CuPy</a><span class="time">27.588 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-03-times">Custom CuPy</a><span class="time">35.857 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-03-times">Custom CuPy kernel</a><span class="time">27.588 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-03-times">Custom CuPy kernel</a><span class="time">35.857 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-04">Day 4</a><span class="context">20,000 symbols</span></th>
               <td>Find the shortest repeating pattern that fits the known colors. Solve each row separately, then join the rows and solve once.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-04-times">Custom CuPy</a><span class="time">47.274 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-04-times">Custom CuPy</a><span class="time">36.748 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-04-times">Custom CuPy kernel</a><span class="time">47.274 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-04-times">Custom CuPy kernel</a><span class="time">36.748 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-05">Day 5</a><span class="context">1 keypad</span></th>
               <td>Sum the distinct numbers reachable from zero. First limit the number of button presses, then limit the display to four digits.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-05-times">Numba</a><span class="time">1.854 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-05-times">Custom CuPy</a><span class="time">153.411 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-05-times">Custom CuPy kernel</a><span class="time">19.371 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-05-times">Custom CuPy kernel</a><span class="time">153.411 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-06">Day 6</a><span class="context">41 × 41 grid</span></th>
               <td>Find the center of a square grid from a list of connections. Use three known positions to locate a fourth point.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-06-times">Numba</a><span class="time">15.882 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-06-times">Numba</a><span class="time">22.270 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-06-times">Custom CuPy kernel</a><span class="time">48.772 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-06-times">Custom CuPy kernel</a><span class="time">68.396 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-07">Day 7</a><span class="context">827 instructions</span></th>
               <td>Find two target points from a list of coordinates, offsets and midpoints. Work out which instructions each target needs.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-07-times">Numba</a><span class="time">4.100 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-07-times">Numba</a><span class="time">15.415 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-07-times">Custom CuPy kernel</a><span class="time">38.612 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-07-times">Custom CuPy kernel</a><span class="time">98.356 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-08">Day 8</a><span class="context">16 letters</span></th>
               <td>Grow a string by appending reversed slices. Read a short section, then read another 100 trillion positions later.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-08-times">Numba</a><span class="time">2.750 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-08-times">Numba</a><span class="time">2.916 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-08-times">Custom CuPy kernel</a><span class="time">18.217 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-08-times">Custom CuPy kernel</a><span class="time">20.995 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-09">Day 9</a><span class="context">140 × 140 tiles</span></th>
               <td>Repair damaged circuit traces using neighboring tiles. Then connect every trace in a single loop.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-09-times">CuPy</a><span class="time">126.418 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-09-times">CuPy</a><span class="time">783.406 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-09-times">Custom CuPy kernel</a><span class="time">126.418 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-09-times">Custom CuPy kernel</a><span class="time">783.406 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-10">Day 10</a><span class="context">26 robots in 5 regions</span></th>
               <td>Guide robots to shelters. First move one robot at a time, then broadcast each direction to the whole region.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-10-times">Numba</a><span class="time">69.535 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-10-times">CuPy</a><span class="time">3,888.335 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-10-times">Custom CuPy kernel</a><span class="time">336.047 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-10-times">Custom CuPy kernel</a><span class="time">3,888.335 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-11">Day 11</a><span class="context">165 instructions</span></th>
               <td>Run a program starting at 2026. Then count the starting values that make it return 2026.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-11-times">Numba</a><span class="time">1.815 µs</span></td>
-              <td data-label="Fastest · Part 2"><a href="#day-11-times">Numba</a><span class="time">38.043 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-11-times">Custom CuPy kernel</a><span class="time">40.967 µs</span></td>
+              <td data-label="GPU · Part 2"><a href="#day-11-times">Custom CuPy kernel</a><span class="time">101.016 µs</span></td>
             </tr>
             <tr>
               <th scope="row"><a href="#day-12">Day 12</a><span class="context">36 room types</span></th>
               <td>Find the shortest walk from the left edge to the right edge of a maze after eight recursive expansions.</td>
-              <td data-label="Fastest · Part 1"><a href="#day-12-times">Numba</a><span class="time">1,820.781 µs</span></td>
+              <td data-label="GPU · Part 1"><a href="#day-12-times">Custom CuPy kernel</a><span class="time">1,885.733 µs</span></td>
               <td data-label="Part 2">Calendar finale</td>
             </tr>
           </tbody>
@@ -6488,6 +6488,40 @@ The Sirius comparison covers Parquet only. An earlier test of a native in-memory
 <h2 id="feedback-title">Notes for library maintainers</h2>
 <p>These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.</p>
+<p><strong>December 20 · What to test next</strong></p>
+<p>The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/vroom.md">L4 tuning pass</a> improved library implementations on nine of
+twelve days. The fastest complete GPU solution for each puzzle part stayed
+the same. All <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/all-gpu-validation.log">163 tests passed</a>.</p>
+<ul>
+<li><strong>CuPy — show which reduction backend fusion selects.</strong> Fusing Day 11’s
+conditional updates <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-2/day11-both-parts.json">cut Part 1 from 20.75 to 5.00 ms</a>.
+On 100 million bytes, fusing Day 2’s comparison and reduction
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-1/sweep-01-02-03-12.json">increased time from 28.64 to 116.01 ms</a>.
+Compare fused reduction, fused elementwise output plus a separate reduction,
+and standard CuPy across sizes and strides. Record launches and temporary
+bytes. Our <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-1/sweep-02-03-accepted.json">small-array cutoff</a>
+is specific to this workload and L4.</li>
+<li><strong>cuDF — measure how many rows reach the join.</strong> Filtering unknown colors
+before joining five million symbols <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-1/cudf-known-colors-final.json">cut read-to-answer time from 88.54 to
+55.99 ms</a>. At 20,000
+symbols the extra work erased the gain. Vary the unknown fraction at fixed
+size and track join output rows, peak memory and grouping time. Include
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_barcode_query.py">all-unknown barcodes</a>, which still contribute one.</li>
+<li><strong>cuVS — document stream capture support.</strong> A warmed <code>cuvsSelectK</code> call
+during CuPy capture on a nonblocking stream with an RMM pool surfaced
+<code>cudaErrorStreamCaptureInvalidated</code>. Test pooled and asynchronous allocators
+and report the first failing operation. The cause remains open. Benchmark
+<a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-2/selection-probe.json">selection and counting separately</a>.
+Selecting three IDs from a million counts took 219 µs. Counting ten million
+IDs with cuDF and selecting with cuVS took 17.48 ms.</li>
+<li><strong>cuGraph — isolate graph construction and traversal.</strong> Explicit CSR
+construction <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/sweep-2/day06-csr.json">didn’t help Day 6</a>.
+Measure graph creation, frontier expansion and output ordering separately.
+Test stopping when all four requested distances are known.</li>
+<li><strong>cuOpt — benchmark both robot formulations.</strong> Track model creation,
+presolve, search and timeouts separately. The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/day10_cuopt.py">paired model</a>
+resolved both cases during CPU presolve. See the <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/vroom/instance-3/cuopt-repeated.json">repeated trials</a>.</li>
+</ul>
 <details class="topic">
 <summary><h3 id="data-processing-feedback">Parquet queries, memory use and CPU comparisons</h3></summary>
 <p><strong>Keep the CPU library and the query visible beside each speedup.</strong> With
@@ -7201,7 +7235,13 @@ distance against its offset from the source in both directions.</p>
 The <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/results/day10-l4.json">raw samples</a> include both source positions
 at five path lengths, with three warm-ups and 11 timed searches per case.</p>
 <h4 id="day-10-cuopt">How long does cuOpt take to rule out a shorter route?</h4>
-<p>In the first public region, cuOpt found a valid 21-step route in <strong>1.07 seconds</strong>.
+<p>On the first public region, the paired model proved 20 commands infeasible
+in <strong>52.5 ms</strong> and found a replay-verified 21-command route in <strong>65.3 ms</strong>.
+These medians include model creation over seven warm trials. The pair model
+succeeded every time. At 21 commands the individual model succeeded three
+times and hit the five-second limit four times. A timeout leaves feasibility
+unresolved. Run <code>uv run vroom_cuopt.py --output repeated.json</code> to compare them.</p>
+<p>In the original single-call test, cuOpt found a valid 21-step route in <strong>1.07 seconds</strong>.
 With 20 steps it reached the <strong>60-second limit</strong>. An <a href="https://github.com/raybell-nv/cuda-x-ds-aoc2026/blob/main/tests/test_day10.py">independent search</a>
 proved that 21 is the minimum.</p>
 <p><strong>Add both cases to the <a href="https://github.com/NVIDIA/cuopt">cuOpt MIP benchmarks</a>.</strong>

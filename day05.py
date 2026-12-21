@@ -343,8 +343,10 @@ def press_ids(x, kid, tables):
     """Press key kid[i] on display x[i] for flat int64 arrays."""
     import cupy as cp
 
+    from gpu_ops import kernels
+
     mul, add, div, digit, base, old, new = tables
-    y = (x * mul[kid] + add[kid]) // div[kid]
+    y = kernels().arithmetic(x, mul[kid], add[kid], div[kid])
     # Only digit keys need the per-digit loop. Compact them first.
     i = cp.flatnonzero(digit[kid])
     if i.size:
@@ -354,14 +356,8 @@ def press_ids(x, kid, tables):
         place = 1
         # Decimal never needs more digits than octal.
         for step in range(-(-int(x.max()).bit_length() // 3) or 1):
-            q = x // base
-            d = x - q * base
-            hit = d == old
             # A zero display still shows one digit, which [0->b] replaces.
-            if step:
-                hit &= x > 0
-            z += cp.where(hit, new, d) * place
-            x = q
+            x, z = kernels().digit_step(x, z, base, old, new, place, bool(step))
             place *= 10
         y[i] = z
     return y

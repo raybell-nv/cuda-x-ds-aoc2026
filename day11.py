@@ -263,6 +263,22 @@ class Gpu:
         import cupy as cp
 
         self.cp = cp
+
+        # Let CuPy fuse the column expressions; no hand-written CUDA is needed.
+        @cp.fuse()
+        def column_step(x, s, b, test, h):
+            return cp.where((test == 0) | ((x < h) == (test < 0)), s * x + b, x)
+
+        self.column_step = column_step
+
+        @cp.fuse()
+        def event_step(position, weight, limit, flip, sign, shift):
+            below = position < limit
+            apply = below != flip
+            return (cp.where(apply, sign * position + shift, position),
+                    cp.where(apply, sign * weight, weight), weight * below)
+
+        self.event_step = event_step
         self.codes = cp.empty(batch.shape, dtype=cp.int64)
         self.out = cp.empty(len(batch), dtype=cp.int64)
         self.staged = False
@@ -309,8 +325,7 @@ class Gpu:
                 x = (s * x + b).where(mask, x)
             return x.to_numpy()
         for s, b, test, h in columns:
-            mask = (test == 0) | ((x < h) == (test < 0))
-            x = cp.where(mask, s * x + b, x)
+            x = self.column_step(x, s, b, test, h)
         return x.get()
 
     def column_count(self):
@@ -349,12 +364,7 @@ class Gpu:
         # position is below the maximum and nothing is flipped.
         limit = cp.where(test == 0, cp.iinfo(dtype).max, h)
         flip = test > 0
-        # Each operation costs a launch and often an allocation, so the
-        # loop writes into buffers sized for the final slot count.
-        below = cp.empty(ev.shape[1:], bool)
-        apply = cp.empty_like(below)
-        product = cp.empty(ev.shape[1:], dtype)
-        moved = cp.empty_like(ev)
+        # Fuse the event transforms while keeping the persistent event table.
         left = cp.empty(ev.shape[2], dtype)
         live = 2
         for k in range(len(s)):
@@ -363,13 +373,11 @@ class Gpu:
                 events *= s[k]
                 events += offset[:, k]
                 continue
-            cp.less(events[0], limit[k], out=below[:live])
-            cp.multiply(events[1], below[:live], out=product[:live])
-            cp.sum(product[:live], axis=0, out=left)
-            cp.multiply(events, s[k], out=moved[:, :live])
-            cp.add(moved[:, :live], offset[:, k], out=moved[:, :live])
-            cp.not_equal(below[:live], flip[k], out=apply[:live])
-            cp.copyto(events, moved[:, :live], where=apply[:live])
+            position, weight, product = self.event_step(
+                events[0], events[1], limit[k], flip[k], s[k], shift[k]
+            )
+            cp.sum(product, axis=0, out=left)
+            events[0], events[1] = position, weight
             cp.multiply(gain[(live - 2) // 2], left, out=ev[1, live : live + 2])
             live += 2
         return (ev[1] * (ev[0] <= TARGET)).sum(axis=0, dtype=cp.int64).get()

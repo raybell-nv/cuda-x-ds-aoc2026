@@ -25,6 +25,12 @@ search or Day 6's four-path walk, no library path caught up.
 [Choosing a CPU baseline](#choosing-a-cpu-baseline) ·
 [Data processing feedback](feedback.md#data-processing-feedback)
 
+[December 20 L4 tuning](vroom.md): all twelve days audited, with GPU library
+improvements on nine days. Day 11 improved by 4.15× and 1.50× on the puzzle
+input; Day 12's largest batch improved by 2.46×. The report includes raw samples,
+cuDF query improvements, cuOpt model improvements and cuVS experiments. The
+tables below retain their original measurement dates.
+
 ## Where CUDA-X libraries take over
 
 [Crossover data](results/crossover.json) · [Raw samples](results/crossover/) · [Analysis script](crossover.py)

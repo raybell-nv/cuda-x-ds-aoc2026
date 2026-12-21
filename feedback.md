@@ -3,6 +3,41 @@
 These notes describe where the code spent time, what we tried and which tests
 could help explain the results. Each section links to code or measurements.
 
+**December 20 · What to test next**
+
+The [L4 tuning pass](vroom.md) improved library implementations on nine of
+twelve days. The fastest complete GPU solution for each puzzle part stayed
+the same. All [163 tests passed](results/vroom/all-gpu-validation.log).
+
+- **CuPy — show which reduction backend fusion selects.** Fusing Day 11’s
+  conditional updates [cut Part 1 from 20.75 to 5.00 ms](results/vroom/instance-2/day11-both-parts.json).
+  On 100 million bytes, fusing Day 2’s comparison and reduction
+  [increased time from 28.64 to 116.01 ms](results/vroom/instance-1/sweep-01-02-03-12.json).
+  Compare fused reduction, fused elementwise output plus a separate reduction,
+  and standard CuPy across sizes and strides. Record launches and temporary
+  bytes. Our [small-array cutoff](results/vroom/instance-1/sweep-02-03-accepted.json)
+  is specific to this workload and L4.
+- **cuDF — measure how many rows reach the join.** Filtering unknown colors
+  before joining five million symbols [cut read-to-answer time from 88.54 to
+  55.99 ms](results/vroom/instance-1/cudf-known-colors-final.json). At 20,000
+  symbols the extra work erased the gain. Vary the unknown fraction at fixed
+  size and track join output rows, peak memory and grouping time. Include
+  [all-unknown barcodes](tests/test_barcode_query.py), which still contribute one.
+- **cuVS — document stream capture support.** A warmed `cuvsSelectK` call
+  during CuPy capture on a nonblocking stream with an RMM pool surfaced
+  `cudaErrorStreamCaptureInvalidated`. Test pooled and asynchronous allocators
+  and report the first failing operation. The cause remains open. Benchmark
+  [selection and counting separately](results/vroom/instance-2/selection-probe.json).
+  Selecting three IDs from a million counts took 219 µs. Counting ten million
+  IDs with cuDF and selecting with cuVS took 17.48 ms.
+- **cuGraph — isolate graph construction and traversal.** Explicit CSR
+  construction [didn’t help Day 6](results/vroom/sweep-2/day06-csr.json).
+  Measure graph creation, frontier expansion and output ordering separately.
+  Test stopping when all four requested distances are known.
+- **cuOpt — benchmark both robot formulations.** Track model creation,
+  presolve, search and timeouts separately. The [paired model](day10_cuopt.py)
+  resolved both cases during CPU presolve. See the [repeated trials](results/vroom/instance-3/cuopt-repeated.json).
+
 <a name="data-processing-feedback"></a>
 
 ## Parquet queries, memory use and CPU comparisons
@@ -728,7 +763,14 @@ at five path lengths, with three warm-ups and 11 timed searches per case.
 
 ### How long does cuOpt take to rule out a shorter route?
 
-In the first public region, cuOpt found a valid 21-step route in **1.07 seconds**.
+On the first public region, the paired model proved 20 commands infeasible
+in **52.5 ms** and found a replay-verified 21-command route in **65.3 ms**.
+These medians include model creation over seven warm trials. The pair model
+succeeded every time. At 21 commands the individual model succeeded three
+times and hit the five-second limit four times. A timeout leaves feasibility
+unresolved. Run `uv run vroom_cuopt.py --output repeated.json` to compare them.
+
+In the original single-call test, cuOpt found a valid 21-step route in **1.07 seconds**.
 With 20 steps it reached the **60-second limit**. An [independent search](tests/test_day10.py)
 proved that 21 is the minimum.
 

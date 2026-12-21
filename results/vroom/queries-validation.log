@@ -1,0 +1,17 @@
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 3.512s
+
+OK
+example 40 cudf {'baseline': 20364.352, 'candidate': 19391.397} 1.0501745696815963
+example 40 pandas {'baseline': 16146.731, 'candidate': 17479.384} 0.9237585832544214
+input 20000 cudf {'baseline': 21239.962, 'candidate': 21521.507} 0.9869179700101856
+input 20000 pandas {'baseline': 55221.031, 'candidate': 34088.241} 1.6199436926064914
+synthetic 50000 cudf {'baseline': 21731.862, 'candidate': 21004.925} 1.0346079312351746
+synthetic 50000 pandas {'baseline': 118451.315, 'candidate': 59202.43} 2.000784680628819
+synthetic 500000 cudf {'baseline': 26015.985, 'candidate': 23741.918} 1.0957827838509087
+synthetic 500000 pandas {'baseline': 1011475.614, 'candidate': 458185.548} 2.207567694823932
+synthetic 2000000 cudf {'baseline': 42921.561, 'candidate': 28819.311} 1.489333350127628
+synthetic 2000000 pandas {'baseline': 4673222.69, 'candidate': 1725081.071} 2.708987286777782
+synthetic 5000000 cudf {'baseline': 88539.957, 'candidate': 55993.449} 1.581255639387386
+synthetic 5000000 pandas {'baseline': 12118981.394, 'candidate': 5459584.863} 2.219762435809215

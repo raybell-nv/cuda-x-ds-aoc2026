@@ -34,16 +34,28 @@ def tables(symbols, offsets):
     }
 
 
-def dataframe(read):
-    """Run the same operations in pandas, cudf.pandas or native cuDF."""
+def dataframe(read, *, known_only=False):
+    """Run in pandas, cudf.pandas or cuDF; optionally omit unknown-color rows.
+
+    Filtering helps large joins but adds overhead on small GPU inputs.
+    """
     symbols = read("symbols")
-    known = symbols["color"] != UNKNOWN
-    # Unknowns cannot change either bound. An entirely unknown slot has
-    # lo=255 and hi=0, so it never triggers a conflict.
-    symbols = symbols.assign(
-        lo=symbols["color"].where(known, 255),
-        hi=symbols["color"].where(known, 0),
-    ).drop(columns=["color"])
+    barcodes = 0
+    if known_only:
+        # Every period still appears for every barcode with a known color.
+        # Barcodes with no known colors have period 1 and are restored below.
+        barcodes = symbols["barcode"].nunique()
+        symbols = symbols[symbols["color"] != UNKNOWN]
+        symbols = symbols.assign(lo=symbols["color"], hi=symbols["color"])
+    else:
+        known = symbols["color"] != UNKNOWN
+        # Unknowns cannot change either bound. An entirely unknown slot has
+        # lo=255 and hi=0, so it never triggers a conflict.
+        symbols = symbols.assign(
+            lo=symbols["color"].where(known, 255),
+            hi=symbols["color"].where(known, 0),
+        )
+    symbols = symbols.drop(columns=["color"])
     expanded = symbols.merge(read("slots"), on=["width", "pos"])
     bounds = expanded.groupby(
         ["barcode", "period", "slot"], sort=False, as_index=False
@@ -54,7 +66,8 @@ def dataframe(read):
     )
     valid = periods[periods["invalid"] == 0]
     best = valid.groupby("barcode", sort=False)["period"].min()
-    return int(best.astype("int64").sum())
+    total = int(best.astype("int64").sum())
+    return total + int(barcodes) - len(best) if known_only else total
 
 
 def polars(scan):

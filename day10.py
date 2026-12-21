@@ -484,11 +484,22 @@ def host(a):
     return a if isinstance(a, np.ndarray) else a.get()
 
 
-def room_distances(xp, moves, goals):
+def room_distances(xp, moves, goals, check_every=1):
     """Breadth-first layers from every shelter at once. Each cell pulls from its
     neighbors, so a layer is a few whole-array operations without compaction."""
     dist = xp.full(len(moves), -1, xp.int32)
     dist[goals] = 0
+    if check_every > 1:
+        # Once a layer reaches no cells, subsequent layers also reach none.
+        # Checking in small groups cuts synchronizations without many extra layers.
+        level = 0
+        while True:
+            for _ in range(check_every):
+                reach = (dist < 0) & (dist[moves] == level).any(axis=1)
+                level += 1
+                dist = xp.where(reach, level, dist)
+            if not reach.any():
+                return dist
     level = 0
     while True:
         reach = (dist < 0) & (dist[moves] == level).any(axis=1)
@@ -645,7 +656,7 @@ def library_solve(problem, part, *, graph=False):
     if graph:
         dist = graph_distances(moves, goals)
     else:
-        dist = room_distances(cp, moves, goals)
+        dist = room_distances(cp, moves, goals, check_every=4)
     if part == 1:
         return checked(region_sums(cp, dist, robots, regions).get())
     return checked(region_broadcasts(cp, moves, robots, regions, dist))

@@ -1,0 +1,13 @@
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 12.273s
+
+OK
+START 10 input 1
+DONE 10 input 1 {'baseline': 140386.896, 'candidate': 100906.408} 1.3912584818201041
+START 10 input 2
+DONE 10 input 2 {'baseline': 1752508.028, 'candidate': 1727655.446} 1.0143851495722371
+START 10 synthetic_1024 1
+DONE 10 synthetic_1024 1 {'baseline': 5567.076, 'candidate': 4854.96} 1.146678036482278
+START 10 synthetic_1024 2
+DONE 10 synthetic_1024 2 {'baseline': 57166.611, 'candidate': 56384.05} 1.0138791200703035

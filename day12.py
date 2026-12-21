@@ -325,9 +325,17 @@ def synthetic(size, seed):
 def array_solve(xp, routes, costs, levels):
     """Gather the child lengths for each route, then sum its steps."""
     batch = xp.arange(len(costs), dtype=xp.int32)[:, None, None]
+    indices = None
+    if xp is not np:
+        dtype = xp.int32 if costs.size < 1 << 31 else xp.int64
+        indices = routes.astype(dtype) + batch.astype(dtype, copy=False) * costs.shape[1]
     for level in range(levels):
         rows = routes[:, :1] if level == levels - 1 else routes
-        total = costs[batch, rows].sum(axis=2)
+        if indices is None:
+            total = costs[batch, rows].sum(axis=2)
+        else:
+            gather = indices[:, :1] if level == levels - 1 else indices
+            total = xp.take(costs.ravel(), gather).sum(axis=2)
         if level == levels - 1:
             return total[:, 0] - 1
         costs = xp.concatenate((costs[:, :1], total), axis=1)

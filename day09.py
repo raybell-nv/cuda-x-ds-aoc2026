@@ -421,14 +421,20 @@ class Library:
     table lookups on shifted views of the flat board. Part 2 then labels the
     paths of fixed links, with cupyx.scipy.ndimage.label on a doubled grid or
     with pylibcugraph, and removes links between two unknown ends of one path.
-    Every buffer is allocated once: each temporary from the RMM pool costs
-    more host time than the operation itself.
+    Reuse lookup and labeling buffers, and fuse the neighbor expressions to
+    reduce the number of launches in each sweep.
     """
 
     def __init__(self, shape, graph=False):
         import cupy as cp
 
         self.cp, self.shape, self.graph = cp, shape, graph
+
+        @cp.fuse()
+        def neighbor_offers(north, east, south, west):
+            return (north & 0x11) | (east & 0x22) | (south & 0x44) | (west & 0x88)
+
+        self.neighbor_offers = neighbor_offers
         h, w = shape
         self.h, self.w = h + 2, w + 2
         n = self.n = self.h * self.w
@@ -436,7 +442,6 @@ class Library:
         self.core = slice(self.w, n - self.w)
         self.a, self.b, self.q, self.diff = (cp.zeros(n, cp.uint8) for _ in range(4))
         inner = n - 2 * self.w
-        self.offers, self.tmp = cp.empty(inner, cp.uint8), cp.empty(inner, cp.uint8)
         self.key = cp.empty(inner, cp.uint16)
         self.status = cp.empty(2, cp.uint8)
         self.spread, self.step, self.high, self.unknown = map(
@@ -480,16 +485,12 @@ class Library:
 
     def sweep(self, slot):
         """Sweep a into b, swap them and record the largest cell byte."""
-        cp, q, o, t, n, w = self.cp, self.q, self.offers, self.tmp, self.n, self.w
+        cp, q, n, w = self.cp, self.q, self.n, self.w
         cp.take(self.spread, self.a, out=q)
-        cp.bitwise_and(q[: n - 2 * w], 0x11, out=o)
-        for view, bits in (
-            (q[w + 1 : n - w + 1], 0x22),
-            (q[2 * w :], 0x44),
-            (q[w - 1 : n - w - 1], 0x88),
-        ):
-            cp.bitwise_and(view, bits, out=t)
-            cp.bitwise_or(o, t, out=o)
+        o = self.neighbor_offers(
+            q[: n - 2 * w], q[w + 1 : n - w + 1],
+            q[2 * w :], q[w - 1 : n - w - 1],
+        )
         cp.take(self.high, self.a[self.core], out=self.key)
         cp.bitwise_or(self.key, o, out=self.key)
         cp.take(self.step, self.key, out=self.b[self.core])
@@ -515,7 +516,7 @@ class Library:
         for table, out in zip(self.links, self.ends):
             cp.take(table, board, out=out)
         if self.graph:
-            n, w = self.n, self.w
+            w = self.w
             north, east, south, west = (x.ravel() for x in self.ends)
             keep = cp.concatenate((east[:-1] | west[1:], south[:-w] | north[w:]))
             near, far = self.near[keep], self.far[keep]

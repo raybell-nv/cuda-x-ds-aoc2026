@@ -352,6 +352,25 @@ def main():
         "<!-- End calendar -->",
         calendar_chart(original_times(first, daily)),
     )
+    # Use the same full, host-to-host timings as the calendar.
+    times = original_times(first, daily)
+
+    def gpu_cell(match):
+        day, part = int(match[3]), int(match[2])
+        label = "CuPy" if (day, part) == (1, 1) else "Custom CuPy kernel"
+        return (
+            f'{match[1]}{label}</a><span class="time">'
+            f'{times[day, part][1]:,.3f} µs</span></td>'
+        )
+
+    updated, count = re.subn(
+        r'(<td data-label="GPU · Part (\d)"><a href="#day-(\d+)[^"]*">)'
+        r'[^<]*</a><span class="time">[^<]*</span></td>',
+        gpu_cell,
+        updated,
+    )
+    if count != len(times):
+        raise ValueError("Missing GPU result cells")
     queries = json.loads((ROOT / "results/data-processing-l4.json").read_text())
     updated = replace_block(
         updated,

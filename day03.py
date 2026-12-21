@@ -40,7 +40,16 @@ def numpy_count(grid, xp=np):
     a = xp.asarray(grid)
     total = 0
     for d in range(1, min(a.shape)):
-        total += xp.count_nonzero(a[:-d, :-d] & a[d:, :-d] & a[:-d, d:] & a[d:, d:])
+        if xp is np:
+            total += xp.count_nonzero(a[:-d, :-d] & a[d:, :-d] & a[:-d, d:] & a[d:, d:])
+        else:
+            from gpu_ops import kernels
+
+            views = (a[:-d, :-d], a[d:, :-d], a[:-d, d:], a[d:, d:])
+            if views[0].size <= 1 << 18:
+                total += kernels().squares(*views)
+            else:
+                total += kernels().square_hits(*views).sum(dtype=xp.int64)
     return int(total)
 
 
@@ -246,6 +255,8 @@ def library_rotated(grid, tile_words=1 << 25):
     import cupy as cp
     from cupy.lib.stride_tricks import as_strided
 
+    from gpu_ops import kernels
+
     grid = cp.asarray(grid)
     h, w = grid.shape
     m, k = min(h, w), (w + 63) // 64
@@ -277,10 +288,18 @@ def library_rotated(grid, tile_words=1 << 25):
             d = a0 + b0
             n = min(t, m - d)
             shape = (n, n, h - d, (w - d + 63) // 64)
-            hits = view(shape, b0, 0, 0, 0, 1, 0) & view(shape, d, b0, 1, 0, 1, 1)
-            hits &= view(shape, a0, d, 1, 1, 0, 1)
-            hits &= view(shape, 0, a0, 0, 1, 0, 0)
-            total += cp.bitwise_count(hits).sum(dtype=cp.int64)
+            views = (
+                view(shape, b0, 0, 0, 0, 1, 0), view(shape, d, b0, 1, 0, 1, 1),
+                view(shape, a0, d, 1, 1, 0, 1), view(shape, 0, a0, 0, 1, 0, 0),
+            )
+            if m <= 160:
+                total += kernels().corners(*views)
+            else:
+                # CuPy's tuned reduction wins on the larger strided tiles.
+                hits = views[0] & views[1]
+                hits &= views[2]
+                hits &= views[3]
+                total += cp.bitwise_count(hits).sum(dtype=cp.int64)
     return int(total)
 
 

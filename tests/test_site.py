@@ -77,6 +77,14 @@ class TestSite(unittest.TestCase):
                 if row["case"] == "input":
                     parts[day, row["part"]] = row.get("complete", row)
 
+        cells = re.findall(
+            r'<td data-label="GPU · Part (\d)"><a href="#day-(\d+)[^"]*">[^<]+</a>'
+            r'<span class="time">([0-9,.]+) µs</span></td>',
+            self.page.html,
+        )
+        gpu_times = {(int(day), int(part)): time for part, day, time in cells}
+        self.assertEqual(len(cells), len(parts))
+        self.assertEqual(set(gpu_times), set(parts))
         cpu_methods = ("python", "numba", "numpy", "scipy", "pandas", "bytes")
         for (day, part), (href, title, body) in zip(sorted(parts), links, strict=True):
             with self.subTest(day=day, part=part):
@@ -93,6 +101,7 @@ class TestSite(unittest.TestCase):
                     and "resident" not in k
                     and "pinned" not in k
                 )
+                self.assertEqual(gpu_times[day, part], f"{gpu:,.3f}")
                 target = f"#day-{day:02d}-times"
                 if day == 1:
                     target = "#day-01-arrays" if part == 1 else "#day-01-part-2"

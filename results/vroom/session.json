@@ -1,0 +1,48 @@
+{
+  "date_local": "2026-12-20",
+  "baseline_commit": "99a864066f66b4dfa2557ad5470ab6bc8d215399",
+  "created_l4_instances": 6,
+  "instance_type": "g2-standard-4:nvidia-l4:1",
+  "quoted_compute_usd_per_hour_each": 0.845421,
+  "storage_gb_each": 100,
+  "tests": {
+    "total": 163,
+    "skipped": 0,
+    "outcome": "passed",
+    "gpu_enabled": true,
+    "seconds": 130.293
+  },
+  "days_with_accepted_improvements": [
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "days_without_accepted_improvements": [
+    1,
+    6,
+    7
+  ],
+  "accepted_reports": {
+    "2,3": "instance-1/sweep-02-03-accepted.json",
+    "4,5": "sweep-1/sweep.json",
+    "8": "sweep-3/sweep.json",
+    "9": "instance-2/day09-fusion.json",
+    "10": "sweep-3/day10-final.json",
+    "11": "instance-2/day11-both-parts.json",
+    "12": "instance-1/sweep-01-02-03-12.json",
+    "cudf_queries": "instance-1/cudf-known-colors-final.json",
+    "cuopt": "instance-3/cuopt-repeated.json"
+  },
+  "notes": [
+    "Some reports also retain rejected candidates; see vroom.md for the accepted paths.",
+    "cuOpt pair models were resolved in CPU presolve.",
+    "Warm timing includes host input upload and host answer return where applicable; constructors are excluded."
+  ],
+  "final_instance_status": "All six STOPPED, verified through Brev"
+}

@@ -1,5 +1,6 @@
 """CPU checks for the Day 4 join and reductions, independent of file order."""
 
+import os
 import unittest
 from importlib.util import find_spec
 from itertools import product
@@ -45,9 +46,23 @@ class TestBarcodeQuery(unittest.TestCase):
     def test_pandas(self):
         import pandas as pd
 
-        self.check_query(
-            lambda data: barcode_query.dataframe(lambda name: pd.DataFrame(data[name]))
-        )
+        for known_only in (False, True):
+            self.check_query(
+                lambda data, known_only=known_only: barcode_query.dataframe(
+                    lambda name: pd.DataFrame(data[name]), known_only=known_only
+                )
+            )
+
+    @unittest.skipUnless(os.getenv("BARCODE_TEST_GPU") == "1", "requires CUDA")
+    def test_cudf(self):
+        import cudf
+
+        for known_only in (False, True):
+            self.check_query(
+                lambda data, known_only=known_only: barcode_query.dataframe(
+                    lambda name: cudf.DataFrame(data[name]), known_only=known_only
+                )
+            )
 
     @unittest.skipUnless(find_spec("polars"), "requires Polars")
     def test_polars(self):
